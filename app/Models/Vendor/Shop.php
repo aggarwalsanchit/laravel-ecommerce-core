@@ -12,6 +12,7 @@ use App\Models\Country;
 use App\Models\State;
 use App\Models\City;
 use App\Models\Vendor;
+use App\Models\Product;
 
 class Shop extends Model
 {
@@ -43,6 +44,8 @@ class Shop extends Model
         'verified_at',
         'verification_notes',
         'verified_by',
+        'suspension_reason',
+        'suspended_at',
         'total_products',
         'total_orders',
         'total_revenue',
@@ -58,8 +61,12 @@ class Shop extends Model
 
     protected $casts = [
         'verified_at' => 'datetime',
+        'suspended_at' => 'datetime',
         'accepts_cod' => 'boolean',
         'is_featured' => 'boolean',
+        'ready_for_approve' => 'boolean',
+        'profile_completed' => 'integer',
+        'commission_rate' => 'integer',
     ];
 
     public function users(): HasMany
@@ -147,5 +154,54 @@ class Shop extends Model
     public function grandparentCategory()
     {
         return $this->belongsTo(Category::class, 'grandparent_category_id');
+    }
+
+    public function isOwnStore(): bool
+    {
+        return $this->vendor_type === 'own_store';
+    }
+
+    public function isThirdParty(): bool
+    {
+        return $this->vendor_type === 'third_party';
+    }
+
+    public function getEffectiveCommissionRate(): int
+    {
+        return $this->isOwnStore()
+            ? 0
+            : (int) $this->commission_rate;
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->account_status === 'verified';
+    }
+
+    public function scopeOwnStore($query)
+    {
+        return $query->where('vendor_type', 'own_store');
+    }
+
+    public function scopeThirdParty($query)
+    {
+        return $query->where('vendor_type', 'third_party');
+    }
+
+    public function scopeVerified($query)
+    {
+        return $query->where('account_status', 'verified');
+    }
+
+    public function getStoreTypeLabelAttribute(): string
+    {
+        return $this->isOwnStore()
+            ? 'Official Store'
+            : 'Third Party Store';
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'shop_id');
     }
 }

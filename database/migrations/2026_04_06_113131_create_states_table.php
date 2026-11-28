@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('states', function (Blueprint $table) {
             $table->mediumIncrements('id');
             $table->string('name', 191);
-            $table->foreignId('country_id')->constrained('countries')->onDelete('cascade');
+            $table->unsignedMediumInteger('country_id');
             $table->char('country_code', 2);
             $table->string('fips_code')->nullable();
             $table->string('iso2')->nullable();

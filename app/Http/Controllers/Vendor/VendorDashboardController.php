@@ -54,7 +54,9 @@ class VendorDashboardController extends Controller
         // $chartData = $this->getChartData($vendor);
 
         // Profile completion
-        $profileCompletion = $vendor->profile_completed ?? 0;
+        $profileCompletion = (int) (
+            $vendor->shop?->profile_completed ?? 0
+        );
 
         // Reviews
         // $totalReviews = $vendor->reviews()->count();
@@ -123,7 +125,15 @@ class VendorDashboardController extends Controller
 
     public function payouts()
     {
-        $vendor = Auth::user()->vendor;
+        $vendor = Auth::guard('vendor')->user();
+
+        abort_unless(
+            $vendor
+                && $vendor->shop?->isVerified()
+                && $vendor->shop->isThirdParty()
+                && $vendor->can('view_withdrawals'),
+            403
+        );
 
         $payouts = $vendor->commissionLogs()
             ->orderBy('created_at', 'desc')

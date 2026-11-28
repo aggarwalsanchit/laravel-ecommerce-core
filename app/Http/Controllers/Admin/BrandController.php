@@ -347,7 +347,7 @@ class BrandController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:brands,name',
             'code' => 'nullable|string|max:50|unique:brands,code',
             'description' => 'nullable|string',
@@ -366,7 +366,7 @@ class BrandController extends Controller implements HasMiddleware
         DB::beginTransaction();
 
         // try {
-        $data = $request->except(['logo', 'banner', 'categories']);
+        $data = \Illuminate\Support\Arr::except($validated, ['logo', 'banner', 'categories']);
 
         // Generate slug if not set
         $data['slug'] = Str::slug($request->name);
@@ -453,7 +453,7 @@ class BrandController extends Controller implements HasMiddleware
     {
         $oldData = $brand->toArray();
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:brands,name,' . $brand->id,
             'code' => 'nullable|string|max:50|unique:brands,code,' . $brand->id,
             'description' => 'nullable|string',
@@ -472,7 +472,7 @@ class BrandController extends Controller implements HasMiddleware
         DB::beginTransaction();
 
         try {
-            $data = $request->except(['logo', 'banner', 'categories', 'remove_logo', 'remove_banner']);
+            $data = \Illuminate\Support\Arr::except($validated, ['logo', 'banner', 'categories', 'remove_logo', 'remove_banner']);
 
             // Handle logo
             if ($request->hasFile('logo')) {

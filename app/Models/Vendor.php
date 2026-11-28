@@ -38,7 +38,8 @@ class Vendor extends Authenticatable
         'email_verified_at',
         'last_login_at',
         'last_login_ip',
-        'birth_date'
+        'birth_date',
+        'is_owner'
     ];
 
     protected $hidden = [
@@ -52,6 +53,7 @@ class Vendor extends Authenticatable
         'email_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
         'birth_date' => 'date',
+        'is_owner' => 'boolean',
     ];
 
     /**
@@ -173,4 +175,14 @@ class Vendor extends Authenticatable
     {
         $this->notify(new \App\Notifications\VendorResetPasswordNotification($token));
     }
-}
+
+    public function belongsToOwnStore(): bool
+    {
+        return $this->shop?->isOwnStore() ?? false;
+    }
+
+    public function belongsToThirdPartyStore(): bool
+    {
+        return $this->shop?->isThirdParty() ?? false;
+    }
+    }

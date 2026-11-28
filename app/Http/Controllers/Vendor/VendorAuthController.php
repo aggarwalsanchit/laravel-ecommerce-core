@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Models\Vendor;
 use App\Models\Vendor\Shop;
 use Illuminate\Http\Request;
@@ -27,31 +28,68 @@ class VendorAuthController extends Controller
     {
         $credentials = $request->validate([
             'email' => 'required|email',
-            'password' => 'required',
+            'password' => 'required|string',
         ]);
 
-        if (Auth::guard('vendor')->attempt($credentials, $request->remember)) {
-            $vendor = Auth::guard('vendor')->user();
+        $throttleKey = 'vendor-login:' . Str::lower(
+            $credentials['email']
+        ) . '|' . $request->ip();
 
-            // Log login activity
-            $this->logLogin('Vendor logged into dashboard');
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
 
-            if ($vendor->account_status === 'suspended' || $vendor->account_status === 'banned') {
-                Auth::guard('vendor')->logout();
-                return back()->withErrors(['email' => 'Your account has been ' . $vendor->account_status . '. Please contact support.']);
-            }
+            $seconds = RateLimiter::availableIn($throttleKey);
 
-            if ($vendor->account_status === 'pending') {
-                Auth::guard('vendor')->logout();
-                return back()->withErrors(['email' => 'Your account is pending approval. Please wait for admin approval.']);
-            }
-
-            return redirect()->intended(route('vendor.dashboard'));
+            return back()->withErrors([
+                'email' => "Too many login attempts. Try again in {$seconds} seconds.",
+            ])->onlyInput('email');
         }
 
-        return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
-        ])->onlyInput('email');
+        if (!Auth::guard('vendor')->attempt(
+            $credentials,
+            $request->boolean('remember')
+        )) {
+
+            RateLimiter::hit($throttleKey, 60);
+
+            return back()->withErrors([
+                'email' => 'The provided credentials do not match our records.',
+            ])->onlyInput('email');
+        }
+
+        $vendor = Auth::guard('vendor')->user();
+
+        $shop = $vendor->shop;
+
+        if (
+            !$vendor->is_active ||
+            !$shop ||
+            $shop->account_status === 'suspended'
+        ) {
+
+            Auth::guard('vendor')->logout();
+
+            $request->session()->regenerate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'Your account or shop is inactive. Please contact support.',
+            ])->onlyInput('email');
+        }
+
+        RateLimiter::clear($throttleKey);
+
+        $request->session()->regenerate();
+
+        $vendor->forceFill([
+            'last_login_at' => now(),
+            'last_login_ip' => $request->ip(),
+        ])->save();
+
+        $this->logLogin(
+            'Vendor logged into dashboard'
+        );
+
+        return redirect()->route('vendor.dashboard');
     }
 
     public function showRegisterForm()
@@ -88,7 +126,7 @@ class VendorAuthController extends Controller
         }
 
         $validated = $validator->validated();
-
+        
         DB::beginTransaction();
 
         try {
@@ -101,13 +139,12 @@ class VendorAuthController extends Controller
             while (Shop::where('shop_slug', $slug)->exists()) {
                 $slug = $originalSlug . '-' . $count++;
             }
-
+            
             // Create Shop
             $shop = Shop::create([
                 'shop_name' => $validated['shop_name'],
                 'shop_slug' => $slug,
                 'account_status' => 'pending',
-                'verification_status' => 'pending',
                 'vendor_type' => 'third_party',
                 'profile_completed' => '10',
             ]);
@@ -118,18 +155,20 @@ class VendorAuthController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
-                'account_status' => 'pending',
-                'verification_status' => 'pending',
-                'role' => 'vendor',
+                // 'account_status' => 'pending',
+                // 'verification_status' => 'pending',
+                'vendor_role' => 'vendor',
                 'is_owner' => 1
             ]);
 
-            $vendor->assignRole('vendor');
+            $vendor->syncRoles(['vendor']);
 
             DB::commit();
 
             // Login the vendor
             Auth::guard('vendor')->login($vendor);
+
+            $request->session()->regenerate();
 
             return redirect()->route('vendor.dashboard')->with('success', 'Registration successful! Welcome to ' . $shop->shop_name);
         } catch (\Exception $e) {
@@ -142,10 +181,18 @@ class VendorAuthController extends Controller
         }
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-        Auth::guard('vendor')->logout();
-        $this->logLogout('Vendor logged out');
+        if (Auth::guard('vendor')->check()) {
+
+            $this->logLogout('Vendor logged out');
+
+            Auth::guard('vendor')->logout();
+        }
+
+        $request->session()->regenerate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('vendor.login');
     }
 }

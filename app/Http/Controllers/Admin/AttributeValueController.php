@@ -354,19 +354,23 @@ class AttributeValueController extends Controller
 
     public function quickStore(Request $request)
     {
-        $request->validate([
-            'attribute_id' => 'required|exists:attributes,id',
-            'value' => 'required|unique:attribute_values,value,NULL,id,attribute_id,' . $request->attribute_id,
-            'color_code' => 'nullable|regex:/^#[a-fA-F0-9]{6}$/',
+        abort_unless(auth('admin')->user()->can('create_attributes'), 403);
+        $data = $request->validate([
+            'attribute_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('attributes', 'id')->where('status', true)->where('approval_status', 'approved')],
+            'value' => 'required|string|max:255',
+            'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
+            'is_default' => 'sometimes|boolean',
         ]);
-
-        $value = AttributeValue::create([
-            'attribute_id' => $request->attribute_id,
-            'value' => $request->value,
-            'color_code' => $request->color_code,
-            'is_default' => $request->is_default ?? false,
-        ]);
-
+        $value = \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
+            $attribute = Attribute::active()->lockForUpdate()->findOrFail($data['attribute_id']);
+            if ($attribute->values()->where('value', $data['value'])->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['value' => 'This value already exists.']);
+            }
+            if ($data['is_default'] ?? false) {
+                $attribute->values()->update(['is_default' => false]);
+            }
+            return $attribute->values()->create($data + ['status' => true]);
+        });
         return response()->json(['success' => true, 'value' => $value]);
     }
 }

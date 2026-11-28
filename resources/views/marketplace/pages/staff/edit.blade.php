@@ -217,14 +217,21 @@
                                     <div class="mb-3">
                                         <label for="role" class="form-label">Select Role <span
                                                 class="text-danger">*</span></label>
-                                        <select class="form-select" id="role" name="role">
-                                            <option value="">-- Select Role --</option>
+                                        <select class="form-select" id="role" name="role" required>
+                                            <option value="">-- Select Staff Role --</option>
+
                                             @foreach ($roles as $role)
-                                                <option value="{{ $role->name }}"
-                                                    data-permissions="{{ json_encode($role->permissions->pluck('name')) }}"
-                                                    {{ old('role', $staffRole) == $role->name ? 'selected' : '' }}>
-                                                    {{ $role->name }}
-                                                </option>
+                                                @if (in_array($role->name, config('marketplace.staff_roles', []), true))
+
+                                                    <option value="{{ $role->name }}"
+                                                        data-permissions="{{ json_encode($role->permissions->pluck('name')) }}"
+                                                        @selected(old('role', $staff->vendor_role) === $role->name)>
+
+                                                        {{ ucwords(str_replace('_', ' ', $role->name)) }}
+
+                                                    </option>
+
+                                                @endif
                                             @endforeach
                                         </select>
                                         <div class="invalid-feedback" id="role-error"></div>

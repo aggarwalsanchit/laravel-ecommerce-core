@@ -1,86 +1,211 @@
 <?php
-// database/seeders/RoleTableSeeder.php
-
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+use RuntimeException;
 
 class RoleTableSeeder extends Seeder
 {
     public function run(): void
     {
-        // Get all permissions
-        $allPermissions = Permission::all();
+        app(PermissionRegistrar::class)
+            ->forgetCachedPermissions();
 
-        // 1. SUPER ADMIN - Has all permissions
-        $superAdmin = Role::create(['name' => 'Super Admin', 'guard_name' => 'admin']);
-        $superAdmin->givePermissionTo($allPermissions);
-        $this->command->info('✓ Super Admin role created with all permissions');
+        $guard = 'admin';
 
-        // 2. ADMIN - Has most permissions except system configuration
-        $admin = Role::create(['name' => 'Admin', 'guard_name' => 'admin']);
-        // $adminPermissions = Permission::whereNotIn('name', [
-        //     'configure system',
-        //     'impersonate users',
-        //     'delete permissions',
-        // ])->get();
-        $admin->givePermissionTo($allPermissions);
-        $this->command->info('✓ Admin role created');
+        $allPermissions = Permission::where(
+            'guard_name', $guard
+        )->pluck('name')->all();
 
-        // 3. MANAGER - Can manage users and content
-        $manager = Role::create(['name' => 'Manager', 'guard_name' => 'admin']);
-        // $managerPermissions = Permission::whereIn('name', [
-        //     'view users',
-        //     'create users',
-        //     'edit users',
-        //     'activate users',
-        //     'deactivate users',
-        //     'view roles',
-        //     'view posts',
-        //     'create posts',
-        //     'edit posts',
-        //     'delete posts',
-        //     'publish posts',
-        //     'view reports',
-        //     'export reports',
-        //     'view dashboard',
-        //     'view analytics',
-        //     'edit own profile',
-        //     'change own password',
-        //     'upload avatar',
-        // ])->get();
-        $manager->givePermissionTo($allPermissions);
-        $this->command->info('✓ Manager role created');
+        $commonPermissions = [
+            'view_dashboard',
+            'view_profile',
+            'edit_profile',
+            'change_password',
+        ];
 
-        // 4. EDITOR - Can manage content only
-        $editor = Role::create(['name' => 'Editor', 'guard_name' => 'admin']);
-        // $editorPermissions = Permission::whereIn('name', [
-        //     'view posts',
-        //     'create posts',
-        //     'edit posts',
-        //     'delete posts',
-        //     'view dashboard',
-        //     'edit own profile',
-        //     'change own password',
-        //     'upload avatar',
-        // ])->get();
-        $editor->givePermissionTo($allPermissions);
-        $this->command->info('✓ Editor role created');
+        $catalogPermissions = [
+            'view_categories',
+            'create_categories',
+            'edit_categories',
 
-        // 5. VIEWER - Can only view content
-        $viewer = Role::create(['name' => 'Viewer', 'guard_name' => 'admin']);
-        // $viewerPermissions = Permission::whereIn('name', [
-        //     'view posts',
-        //     'view dashboard',
-        //     'edit own profile',
-        //     'change own password',
-        //     'upload avatar',
-        // ])->get();
-        $viewer->givePermissionTo($allPermissions);
-        $this->command->info('✓ Viewer role created');
+            'view_brands',
+            'create_brands',
+            'edit_brands',
 
-        $this->command->info('✅ All roles created and permissions assigned successfully!');
+            'view_colors',
+            'create_colors',
+            'edit_colors',
+
+            'view_sizes',
+            'create_sizes',
+            'edit_sizes',
+
+            'view_attributes',
+            'create_attributes',
+            'edit_attributes',
+        ];
+
+        $productPermissions = [
+            'view_all_products',
+            'create_all_products',
+            'edit_all_products',
+            'feature_products',
+            'export_products',
+            'import_products',
+        ];
+
+        $vendorPermissions = [
+            'view_vendors',
+            'edit_vendors',
+            'approve_vendors',
+            'suspend_vendors',
+        ];
+
+        $orderPermissions = [
+            'view_all_orders',
+            'update_all_orders',
+            'cancel_all_orders',
+        ];
+
+        $discountPermissions = [
+            'view_discounts',
+            'create_discounts',
+            'edit_discounts',
+        ];
+
+        $reportPermissions = [
+            'view_reports',
+            'export_reports',
+        ];
+
+        $supportPermissions = [
+            'view_tickets',
+            'reply_tickets',
+            'resolve_tickets',
+        ];
+
+        $roles = [
+
+            'super_admin' => $allPermissions,
+
+            'Admin' => array_merge(
+                $commonPermissions,
+                $catalogPermissions,
+                $productPermissions,
+                $vendorPermissions,
+                $orderPermissions,
+                $discountPermissions,
+                $reportPermissions,
+                $supportPermissions,
+                [
+                    'create_vendors',
+                    'delete_all_products',
+                    'delete_categories',
+                    'delete_brands',
+                    'delete_colors',
+                    'delete_sizes',
+                    'delete_attributes',
+                    'delete_discounts',
+                    'view_commissions',
+                    'view_payments',
+                    'view_logs',
+                ]
+            ),
+
+            'Manager' => array_merge(
+                $commonPermissions,
+                $vendorPermissions,
+                $orderPermissions,
+                $reportPermissions,
+                $supportPermissions,
+                [
+                    'view_all_products',
+                    'edit_all_products',
+                    'view_categories',
+                    'view_brands',
+                    'view_discounts',
+                ]
+            ),
+
+            'Editor' => array_merge(
+                $commonPermissions,
+                $catalogPermissions,
+                $productPermissions,
+                $discountPermissions
+            ),
+
+            'Viewer' => array_merge(
+                $commonPermissions,
+                [
+                    'view_vendors',
+                    'view_all_products',
+                    'view_all_orders',
+                    'view_categories',
+                    'view_brands',
+                    'view_colors',
+                    'view_sizes',
+                    'view_attributes',
+                    'view_discounts',
+                    'view_reports',
+                ]
+            ),
+        ];
+
+        if (empty($allPermissions)) {
+            throw new RuntimeException(
+                'Admin permissions are missing. Run PermissionTableSeeder first.'
+            );
+        }
+
+        DB::transaction(function () use ($roles, $guard) {
+
+            foreach ($roles as $roleName => $permissions) {
+
+                $permissions = array_values(
+                    array_unique($permissions)
+                );
+
+                $permissionModels = Permission::where(
+                    'guard_name', $guard
+                )->whereIn('name', $permissions)->get();
+
+                if ($permissionModels->count() !== count($permissions)) {
+                    throw new RuntimeException(
+                        "Missing permissions for role: {$roleName}"
+                    );
+                }
+
+                $role = Role::firstOrCreate([
+                    'name' => $roleName,
+                    'guard_name' => $guard,
+                ]);
+
+                $role->syncPermissions($permissionModels);
+
+                $actualCount = $role->permissions()->count();
+
+                if ($actualCount !== count($permissions)) {
+                    throw new RuntimeException(
+                        "Permission assignment failed for {$roleName}"
+                    );
+                }
+
+                $this->command->info(
+                    "{$roleName}: {$actualCount} permissions assigned."
+                );
+            }
+        });
+
+        app(PermissionRegistrar::class)
+            ->forgetCachedPermissions();
+
+        $this->command->info(
+            'Admin roles seeded successfully!'
+        );
     }
 }

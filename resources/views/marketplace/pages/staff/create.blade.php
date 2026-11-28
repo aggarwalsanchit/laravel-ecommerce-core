@@ -198,14 +198,23 @@
                                     <div class="mb-3">
                                         <label for="role" class="form-label">Select Role <span
                                                 class="text-danger">*</span></label>
-                                        <select class="form-select" id="role" name="role">
-                                            <option value="">-- Select Role --</option>
+                                        <select name="role" class="form-select" required>
+
+                                            <option value="">Select Staff Role</option>
+
                                             @foreach ($roles as $role)
+
                                                 <option value="{{ $role->name }}"
-                                                    data-permissions="{{ json_encode($role->permissions->pluck('name')) }}">
-                                                    {{ $role->name }}
+                                                    {{ old('role', $staffRole ?? '') === $role->name
+                                                        ? 'selected'
+                                                        : '' }}>
+
+                                                    {{ ucwords(str_replace('_', ' ', $role->name)) }}
+
                                                 </option>
+
                                             @endforeach
+
                                         </select>
                                         <div class="invalid-feedback" id="role-error"></div>
                                     </div>

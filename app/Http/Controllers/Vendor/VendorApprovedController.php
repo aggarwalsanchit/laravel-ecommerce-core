@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\Country;
 use App\Models\State;
 use App\Models\Vendor\BusinessType;
@@ -17,7 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Spatie\Permission\Middleware\PermissionMiddleware;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -34,15 +35,39 @@ class VendorApprovedController extends Controller implements HasMiddleware
     {
         return [
             'auth:vendor',
-            new Middleware('permission:complete_profile|vendor', only: ['showCompleteForm', 'saveTab']),
+
+            new Middleware(
+                'permission:complete_profile,vendor',
+                only: ['showCompleteForm', 'saveTab']
+            ),
         ];
     }
 
+    private function onboardingOwner(): Vendor
+    {
+        $vendor = Auth::guard('vendor')->user();
 
+        abort_unless(
+            $vendor &&
+                $vendor->is_owner &&
+                $vendor->is_active &&
+                $vendor->can('complete_profile') &&
+                $vendor->shop &&
+                in_array(
+                    $vendor->shop->account_status,
+                    ['pending', 'rejected'],
+                    true
+                ),
+            403,
+            'You cannot modify this business application.'
+        );
+
+        return $vendor;
+    }
 
     public function showCompleteForm()
     {
-        $vendor = Auth::guard('vendor')->user();
+        $vendor = $this->onboardingOwner();
 
         $vendor->load([
             'shop.taxInfo',
@@ -57,78 +82,206 @@ class VendorApprovedController extends Controller implements HasMiddleware
         $countries = Country::orderBy('name')->get();
         $states = State::where('country_id', $shop->shop_country)->orderBy('name')->get();
         $businessTypes = BusinessType::where('is_active', true)->orderBy('name')->get();
-        $mainCategories = Category::with('children')->whereNull('parent_id')->where('status', true)->orderBy('name')->get();
+        $mainCategories = Category::with([
+            'children' => function ($query) {
+                $query->where('status', true)
+                    ->where('approval_status', 'approved');
+            },
+            'children.children' => function ($query) {
+                $query->where('status', true)
+                    ->where('approval_status', 'approved');
+            },
+        ])
+            ->whereNull('parent_id')
+            ->where('status', true)
+            ->where('approval_status', 'approved')
+            ->orderBy('name')
+            ->get();
 
         // Get selected category IDs
         $selectedCategories = $shop->categories->pluck('id')->toArray();
 
         // Calculate completion percentage
-        $completionPercentage = $this->calculateCompletion($shop);
-        $shop->update(['profile_completed' => $completionPercentage]);
+        // Calculate completion percentage for display
+        $completion = $this->calculateCompletion($shop);
+
+        $completionPercentage = $completion['percentage'];
+        $shop->setRelation('documents', $shop->documents->filter(fn($doc) => filled($doc->document_path) && Storage::disk('verification')->exists($doc->document_path)));
 
         return view('marketplace.pages.profile.complete', compact('shop', 'vendor', 'completionPercentage', 'countries', 'states', 'businessTypes', 'mainCategories', 'selectedCategories'));
     }
 
     public function saveTab(Request $request)
     {
-        $vendor = Auth::guard('vendor')->user();
-        $shop = $vendor->shop;
-        $tab = $request->tab;
+        $vendor = $this->onboardingOwner();
+
+        $request->validate([
+            'tab' => 'required|in:personal,shop,tax,bank,documents',
+        ]);
+
+        $tab = $request->input('tab');
+
+        // Normalize shop slug before validation
+        if ($tab === 'shop') {
+
+            $request->merge([
+                'shop_slug' => \Illuminate\Support\Str::slug(
+                    $request->input('shop_slug')
+                        ?: $request->input('shop_name')
+                ),
+            ]);
+        }
 
         $rules = $this->getValidationRules($tab);
         $validated = $request->validate($rules);
 
-        DB::beginTransaction();
-
         try {
-            switch ($tab) {
-                case 'personal':
-                    $this->savePersonalTab($vendor, $request);
-                    break;
-                case 'shop':
-                    $this->saveShopTab($shop, $request);
-                    break;
-                case 'tax':
-                    $this->saveTaxTab($shop, $request);
-                    break;
-                case 'bank':
-                    $this->saveBankTab($shop, $request);
-                    break;
-                case 'documents':
-                    $this->saveDocumentsTab($shop, $request);
-                    break;
-            }
 
-            // Calculate new completion percentage
-            $shop->load(['taxInfo', 'bankInfo', 'documents', 'categories']);
-            $completionPercentage = $this->calculateCompletion($shop);
+            $result = DB::transaction(function () use (
+                $vendor,
+                $request,
+                $tab,
+                $validated
+            ) {
 
-            $shop->update(['profile_completed' => $completionPercentage]);
-            if ($completionPercentage >= 70.0) {
-                $shop->update(['ready_for_approve' => true]);
-            }
+                // Prevent concurrent approval and profile modification
+                $shop = Shop::query()
+                    ->lockForUpdate()
+                    ->findOrFail($vendor->shop_id);
 
+                abort_unless(
+                    in_array(
+                        $shop->account_status,
+                        ['pending', 'rejected'],
+                        true
+                    ),
+                    403,
+                    'This business application cannot be modified.'
+                );
 
-            DB::commit();
+                switch ($tab) {
 
-            $nextTab = $this->getNextTab($tab);
-            $isComplete = $completionPercentage >= 70; // 70% for mandatory fields
+                    case 'personal':
+                        $this->savePersonalTab($vendor, $request);
+                        break;
+
+                    case 'shop':
+                        $this->saveShopTab($shop, $request);
+                        $this->saveCategoriesTab($shop, $validated);
+                        break;
+
+                    case 'tax':
+                        $this->saveTaxTab($shop, $request);
+                        break;
+
+                    case 'bank':
+                        $this->saveBankTab($shop, $request);
+                        break;
+
+                    case 'documents':
+                        $this->saveDocumentsTab($shop, $request);
+                        break;
+                }
+
+                // Recalculate mandatory profile completion
+                $completion = $this->calculateCompletion($shop);
+
+                $completionPercentage = $completion['percentage'];
+
+                $isComplete = $completion['is_ready'];
+
+                $updates = [
+                    'profile_completed' => $completionPercentage,
+                    'ready_for_approve' => $isComplete,
+                ];
+
+                if (
+                    $isComplete &&
+                    $shop->account_status === 'rejected'
+                ) {
+                    $updates['account_status'] = 'pending';
+                }
+
+                $shop->update($updates);
+
+                return [
+                    'completion_percentage' => $completionPercentage,
+                    'is_complete' => $isComplete,
+                ];
+            });
 
             return response()->json([
                 'success' => true,
-                'message' => ucfirst($tab) . ' information saved successfully!',
-                'completion_percentage' => $completionPercentage,
-                'next_tab' => $nextTab,
-                'is_complete' => $isComplete,
-                'redirect_url' => $isComplete ? route('vendor.dashboard') : null
+
+                'message' => $result['is_complete']
+                    ? 'Mandatory profile completed. Your application is ready for approval.'
+                    : ucfirst($tab) . ' information saved successfully!',
+
+                'completion_percentage' =>
+                $result['completion_percentage'],
+
+                'next_tab' => $this->getNextTab($tab),
+
+                'is_complete' => $result['is_complete'],
+
+                'redirect_url' => $result['is_complete'] && $tab === 'documents'
+                    ? route('vendor.dashboard')
+                    : null,
             ]);
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (ValidationException $e) {
+
+            throw $e;
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+
+            throw $e;
+        } catch (\Throwable $e) {
+
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
+                'message' => 'Unable to save your information. Please try again.',
             ], 500);
         }
+    }
+
+    protected function saveCategoriesTab(
+        $shop,
+        array $validated
+    ): void {
+
+        $selectedIds = $validated['categories'];
+
+        $categories = Category::with('parent.parent')
+            ->whereIn('id', $selectedIds)
+            ->where('status', true)
+            ->where('approval_status', 'approved')
+            ->get();
+
+        if ($categories->count() !== count($selectedIds)) {
+
+            throw ValidationException::withMessages([
+                'categories' =>
+                'One or more selected categories are unavailable.',
+            ]);
+        }
+
+        $pivotData = [];
+
+        foreach ($categories as $category) {
+
+            $pivotData[$category->id] = [
+                'level' => (int) $category->level + 1,
+
+                'parent_category_id' =>
+                $category->parent_id,
+
+                'grandparent_category_id' =>
+                $category->parent?->parent_id,
+            ];
+        }
+
+        $shop->categories()->sync($pivotData);
     }
 
     protected function getValidationRules($tab)
@@ -136,29 +289,55 @@ class VendorApprovedController extends Controller implements HasMiddleware
         $rules = [
             'personal' => [
                 'name' => 'required|string|max:255',
-                'email' => 'required|email',
                 'phone' => 'nullable|string|max:20',
                 'avatar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             ],
             'shop' => [
                 'shop_name' => 'required|string|max:255',
-                'shop_slug' => 'nullable|string',
+                'shop_slug' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    'alpha_dash:ascii',
+
+                    Rule::unique('shops', 'shop_slug')
+                        ->ignore(auth('vendor')->user()->shop_id),
+                ],
                 'shop_description' => 'nullable|string',
-                'shop_logo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+                'shop_logo' => [Rule::requiredIf(fn() => !auth('vendor')->user()->shop->shop_logo || !Storage::disk('public')->exists(auth('vendor')->user()->shop->shop_logo)), 'nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
                 'shop_banner' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
                 'shop_email' => 'required|email',
                 'country_id' => 'required|exists:countries,id',
-                'shop_phone_code' => 'nullable|string',
+                'shop_phone_code' => 'required|string|max:20',
                 'shop_phone' => 'required|string|max:20',
                 'shop_whatsapp' => 'nullable|string|max:20',
                 'shop_website' => 'nullable|url',
-                'business_type' => 'required|string',
+                'business_type' => [
+                    'required',
+                    Rule::exists('business_types', 'slug')
+                        ->where('is_active', true),
+                ],
                 'shop_address' => 'required|string',
                 'shop_city' => 'required|string',
-                'state_id' => 'required|string',
-                'country_id' => 'required|string',
+
+                'state_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('states', 'id')
+                        ->where('country_id', request('country_id')),
+                ],
                 'shop_postal_code' => 'required|string',
                 'accepts_cod' => 'nullable|boolean',
+                'categories' => 'required|array|min:1|max:100',
+
+                'categories.*' => [
+                    'required',
+                    'integer',
+                    'distinct',
+                    Rule::exists('categories', 'id')
+                        ->where('status', true)
+                        ->where('approval_status', 'approved'),
+                ],
             ],
             'tax' => [
                 'gst_number' => 'nullable|string',
@@ -189,6 +368,10 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 'razorpay_account_id' => 'nullable|string',
             ],
             'documents' => [
+                'documents' => [
+                    'nullable',
+                    'array:pan_card,gst_certificate,cancelled_cheque,bank_statement,business_registration,business_license,address_proof,identity_proof,trade_license,other'
+                ],
                 'documents.pan_card' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
                 'documents.gst_certificate' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
                 'documents.cancelled_cheque' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
@@ -201,8 +384,17 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 'documents.other' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
             ],
             'categories' => [
-                'categories' => 'required|array|min:1',
-                'categories.*' => 'exists:categories,id',
+                'categories' => 'required|array|min:1|max:100',
+
+                'categories.*' => [
+                    'required',
+                    'integer',
+                    'distinct',
+
+                    Rule::exists('categories', 'id')
+                        ->where('status', true)
+                        ->where('approval_status', 'approved'),
+                ],
             ],
         ];
 
@@ -211,19 +403,57 @@ class VendorApprovedController extends Controller implements HasMiddleware
 
     protected function savePersonalTab($vendor, $request)
     {
-        $vendor->update([
+        $data = [
             'name' => $request->name,
-        ]);
+        ];
+
+        if ($request->has('phone')) {
+            $data['phone'] = $request->phone;
+        }
+
+        if ($request->hasFile('avatar')) {
+
+            $oldAvatar = $vendor->avatar;
+
+            $compressed = $this->imageCompressor->compress(
+                $request->file('avatar'),
+                'vendor/avatars',
+                200,
+                85
+            );
+
+            if (!$compressed['success']) {
+                throw ValidationException::withMessages([
+                    'avatar' => 'Unable to process the profile image.',
+                ]);
+            }
+
+            $newAvatar =
+                'vendor/avatars/' . $compressed['filename'];
+
+            $data['avatar'] = $newAvatar;
+
+            if ($oldAvatar && $oldAvatar !== $newAvatar) {
+
+                DB::afterCommit(function () use ($oldAvatar) {
+
+                    try {
+                        Storage::disk('public')->delete($oldAvatar);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                });
+            }
+        }
+
+        $vendor->update($data);
     }
 
     protected function saveShopTab($shop, $request)
     {
-        // Generate slug if empty
-        $slug = $request->shop_slug ?: \Illuminate\Support\Str::slug($request->shop_name);
-
         $shop->update([
             'shop_name' => $request->shop_name,
-            'shop_slug' => $slug,
+            'shop_slug' => $request->shop_slug,
             'shop_description' => $request->shop_description,
             'shop_email' => $request->shop_email,
             'shop_phone' => $request->shop_phone,
@@ -236,36 +466,78 @@ class VendorApprovedController extends Controller implements HasMiddleware
             'shop_state' => $request->state_id,
             'shop_country' => $request->country_id,
             'shop_postal_code' => $request->shop_postal_code,
-            'accepts_cod' => $request->accepts_cod ? true : false,
+            'accepts_cod' => $request->boolean('accepts_cod'),
         ]);
 
+        // Shop logo
         if ($request->hasFile('shop_logo')) {
-            if ($shop->shop_logo && Storage::disk('public')->exists($shop->shop_logo)) {
-                Storage::disk('public')->delete($shop->shop_logo);
-            }
-            $compressed = $this->imageCompressor->compress($request->file('shop_logo'), 'shop/logos', 300, 85);
-            if ($compressed['success']) {
-                $shop->update(['shop_logo' => 'shop/logos/' . $compressed['filename']]);
-            }
+
+            $this->saveShopImage(
+                $shop,
+                $request->file('shop_logo'),
+                'shop_logo',
+                'shop/logos',
+                300
+            );
         }
 
+        // Shop banner
         if ($request->hasFile('shop_banner')) {
-            if ($shop->shop_banner && Storage::disk('public')->exists($shop->shop_banner)) {
-                Storage::disk('public')->delete($shop->shop_banner);
-            }
-            $compressed = $this->imageCompressor->compress($request->file('shop_banner'), 'shop/banners', 1200, 80);
-            if ($compressed['success']) {
-                $shop->update(['shop_banner' => 'shop/banners/' . $compressed['filename']]);
-            }
+
+            $this->saveShopImage(
+                $shop,
+                $request->file('shop_banner'),
+                'shop_banner',
+                'shop/banners',
+                1200
+            );
+        }
+    }
+
+    protected function saveShopImage(
+        $shop,
+        $file,
+        string $column,
+        string $directory,
+        int $width
+    ): void {
+
+        $oldPath = $shop->{$column};
+
+        $compressed = $this->imageCompressor->compress(
+            $file,
+            $directory,
+            $width,
+            85
+        );
+
+        if (!$compressed['success']) {
+
+            throw ValidationException::withMessages([
+                $column => 'Unable to process the uploaded image.',
+            ]);
         }
 
-        $selectedCategories = $request->categories;
+        $newPath =
+            $directory . '/' . $compressed['filename'];
 
-        if (empty($selectedCategories)) {
-            throw new \Exception('Please select at least one category');
+        $shop->update([
+            $column => $newPath,
+        ]);
+
+        if ($oldPath && $oldPath !== $newPath) {
+
+            DB::afterCommit(function () use ($oldPath) {
+
+                try {
+
+                    Storage::disk('public')->delete($oldPath);
+                } catch (\Throwable $e) {
+
+                    report($e);
+                }
+            });
         }
-
-        $shop->categories()->sync($selectedCategories);
     }
 
     protected function saveTaxTab($shop, $request)
@@ -312,31 +584,54 @@ class VendorApprovedController extends Controller implements HasMiddleware
 
     protected function saveDocumentsTab($shop, $request)
     {
-        if ($request->hasFile('documents')) {
-            foreach ($request->file('documents') as $type => $file) {
-                $documentType = $this->mapDocumentType($type);
+        $files = $request->file('documents', []);
 
-                // Check if document already exists and delete old
-                $oldDoc = ShopDocument::where('shop_id', $shop->id)
-                    ->where('document_type', $documentType)
-                    ->first();
+        $allowedTypes = [
+            'pan_card',
+            'gst_certificate',
+            'cancelled_cheque',
+            'bank_statement',
+            'business_registration',
+            'business_license',
+            'address_proof',
+            'identity_proof',
+            'trade_license',
+            'other',
+        ];
 
-                if ($oldDoc && $oldDoc->document_path && Storage::disk('public')->exists($oldDoc->document_path)) {
-                    Storage::disk('public')->delete($oldDoc->document_path);
-                }
+        foreach ($files as $type => $file) {
 
-                $isImage = in_array($file->getClientOriginalExtension(), ['jpg', 'jpeg', 'png']);
-                $path = '';
+            if (!in_array($type, $allowedTypes, true)) {
 
-                if ($isImage) {
-                    $compressed = $this->imageCompressor->compress($file, 'shop/documents', 800, 85);
-                    if ($compressed['success']) {
-                        $path = 'shop/documents/' . $compressed['filename'];
-                    }
-                } else {
-                    $originalName = time() . '_' . $file->getClientOriginalName();
-                    $path = $file->storeAs('shop/documents', $originalName, 'public');
-                }
+                throw ValidationException::withMessages([
+                    'documents' => 'Invalid document type.',
+                ]);
+            }
+
+            $documentType = $this->mapDocumentType($type);
+
+            $oldDocument = ShopDocument::where(
+                'shop_id',
+                $shop->id
+            )->where(
+                'document_type',
+                $documentType
+            )->first();
+
+            $oldPath = $oldDocument?->document_path;
+
+            $path = $file->store(
+                'shops/' . $shop->id,
+                'verification'
+            );
+
+            if (!$path) {
+                throw new \RuntimeException(
+                    'Unable to store verification document.'
+                );
+            }
+
+            try {
 
                 ShopDocument::updateOrCreate(
                     [
@@ -344,21 +639,55 @@ class VendorApprovedController extends Controller implements HasMiddleware
                         'document_type' => $documentType,
                     ],
                     [
-                        'document_name' => str_replace('_', ' ', ucfirst($type)),
+                        'document_name' => ucwords(
+                            str_replace('_', ' ', $type)
+                        ),
                         'document_path' => $path,
-                        'verification_status' => 'pending',
                     ]
                 );
+            } catch (\Throwable $e) {
+
+                Storage::disk('verification')->delete($path);
+
+                throw $e;
+            }
+
+            if ($oldPath && $oldPath !== $path) {
+
+                DB::afterCommit(function () use ($oldPath) {
+
+                    try {
+
+                        Storage::disk('verification')->delete($oldPath);
+                    } catch (\Throwable $e) {
+
+                        report($e);
+                    }
+                });
             }
         }
     }
 
     protected function getNextTab($currentTab)
     {
-        $tabs = ['personal', 'shop', 'tax', 'bank', 'documents', 'categories'];
-        $currentIndex = array_search($currentTab, $tabs);
+        $tabs = [
+            'personal',
+            'shop',
+            'tax',
+            'bank',
+            'documents',
+        ];
 
-        if ($currentIndex !== false && isset($tabs[$currentIndex + 1])) {
+        $currentIndex = array_search(
+            $currentTab,
+            $tabs,
+            true
+        );
+
+        if (
+            $currentIndex !== false &&
+            isset($tabs[$currentIndex + 1])
+        ) {
             return $tabs[$currentIndex + 1];
         }
 
@@ -388,72 +717,146 @@ class VendorApprovedController extends Controller implements HasMiddleware
      * 70% of 100 = 70 total points from mandatory fields
      * Each mandatory field is worth 1 point
      */
-    protected function calculateCompletion($shop)
+    public static function calculateCompletion($shop): array
     {
-        $vendor = Auth::guard('vendor')->user();
-        $totalMandatoryPoints = 28; // Total mandatory fields
-        $earnedPoints = 0;
+        $shop->load([
+            'owner',
+            'taxInfo',
+            'bankInfo',
+            'documents',
+            'categories',
+        ]);
 
-        // Personal Info (2 points)
-        if ($vendor->name) $earnedPoints++;
-        if ($vendor->email) $earnedPoints++;
+        $owner = $shop->owner;
+        $tax = $shop->taxInfo;
+        $bank = $shop->bankInfo;
 
-        // Shop Info (14 points)
-        if ($shop->shop_name) $earnedPoints++;
-        if ($shop->shop_email) $earnedPoints++;
-        if ($shop->shop_phone) $earnedPoints++;
-        if ($shop->shop_address) $earnedPoints++;
-        if ($shop->shop_city) $earnedPoints++;
-        if ($shop->shop_state) $earnedPoints++;
-        if ($shop->shop_country) $earnedPoints++;
-        if ($shop->shop_postal_code) $earnedPoints++;
-        if ($shop->shop_logo) $earnedPoints++;
-        if ($shop->business_type) $earnedPoints++;
-        if ($shop->country_id) $earnedPoints++;
-        if ($shop->shop_phone_code) $earnedPoints++;
+        $documentTypes = $shop->documents
+            ->filter(
+                fn($document) =>
+                filled($document->document_path) &&
+                    Storage::disk('verification')
+                    ->exists($document->document_path)
+            )
+            ->pluck('document_type')
+            ->all();
 
-        // Tax Info (3 points)
-        if ($shop->taxInfo) {
-            if ($shop->taxInfo->pan_number) $earnedPoints++;
-            if ($shop->taxInfo->pan_holder_name) $earnedPoints++;
-            if ($shop->taxInfo->business_registration_date) $earnedPoints++;
-        }
+        // Mandatory fields: 70%
+        $mandatory = [
 
-        // Bank Info (7 points)
-        if ($shop->bankInfo) {
-            if ($shop->bankInfo->account_holder_name) $earnedPoints++;
-            if ($shop->bankInfo->account_number) $earnedPoints++;
-            if ($shop->bankInfo->bank_name) $earnedPoints++;
-            if ($shop->bankInfo->bank_branch) $earnedPoints++;
-            if ($shop->bankInfo->ifsc_code) $earnedPoints++;
-            if ($shop->bankInfo->bank_address) $earnedPoints++;
-        }
+            // Personal information
+            'owner_name' => filled($owner?->name),
+            'owner_email' => filled($owner?->email),
 
-        // Documents (5 points)
-        if ($shop->documents) {
-            $uploadedDocs = $shop->documents->pluck('document_type')->toArray();
-            $mandatoryDocs = ['pan_card', 'cancelled_cheque', 'bank_statement', 'address_proof', 'identity_proof'];
-            foreach ($mandatoryDocs as $doc) {
-                if (in_array($doc, $uploadedDocs)) {
-                    $earnedPoints++;
-                }
-            }
-        }
+            // Shop information
+            'shop_name' => filled($shop->shop_name),
+            'shop_logo' => filled($shop->shop_logo)
+                && Storage::disk('public')->exists($shop->shop_logo),
 
-        // Categories (1 point)
-        if ($shop->categories && $shop->categories->count() > 0) {
-            $earnedPoints++;
-        }
+            'shop_email' => filled($shop->shop_email),
+            'shop_phone_code' => filled($shop->shop_phone_code),
+            'shop_phone' => filled($shop->shop_phone),
+            'business_type' => filled($shop->business_type),
+            'shop_address' => filled($shop->shop_address),
+            'shop_city' => filled($shop->shop_city),
+            'shop_state' => filled($shop->shop_state),
+            'shop_country' => filled($shop->shop_country),
+            'shop_postal_code' => filled($shop->shop_postal_code),
+            'categories' => $shop->categories->isNotEmpty(),
 
-        // Calculate percentage (earnedPoints / totalMandatoryPoints * 70)
-        $percentage = round(($earnedPoints / $totalMandatoryPoints) * 70);
+            // Tax information
+            'pan_number' => filled($tax?->pan_number),
+            'pan_holder_name' => filled($tax?->pan_holder_name),
+            'business_registration_date' =>
+            filled($tax?->business_registration_date),
 
-        // Cap at 100
-        $percentage = min(100, $percentage);
+            // Bank information
+            'account_holder_name' => filled($bank?->account_holder_name),
+            'account_number' => filled($bank?->account_number),
+            'bank_name' => filled($bank?->bank_name),
+            'bank_branch' => filled($bank?->bank_branch),
+            'ifsc_code' => filled($bank?->ifsc_code),
+            'bank_address' => filled($bank?->bank_address),
 
-        // Update profile completed status
-        $shop->update(['profile_completed' => $percentage]);
+            // Mandatory documents
+            'pan_card' =>
+            in_array('pan_card', $documentTypes, true),
 
-        return $percentage;
+            'cancelled_cheque' =>
+            in_array('cancelled_cheque', $documentTypes, true),
+
+            'bank_statement' =>
+            in_array('bank_statement', $documentTypes, true),
+
+            'address_proof' =>
+            in_array('address_proof', $documentTypes, true),
+
+            'identity_proof' =>
+            in_array('identity_proof', $documentTypes, true),
+        ];
+
+        // Optional fields: 30%
+        $optional = [
+
+            // Shop information
+            filled($shop->shop_description),
+            filled($shop->shop_banner)
+                && Storage::disk('public')->exists($shop->shop_banner),
+            filled($shop->shop_whatsapp),
+            filled($shop->shop_website),
+
+            // Tax information
+            filled($tax?->gst_number),
+            filled($tax?->gst_type),
+            filled($tax?->gst_registration_date),
+            filled($tax?->vat_number),
+            filled($tax?->ein_number),
+            filled($tax?->tax_id),
+            filled($tax?->business_registration_number),
+            filled($tax?->business_license_number),
+
+            // Bank information
+            filled($bank?->swift_code),
+            filled($bank?->routing_number),
+            filled($bank?->iban_number),
+            filled($bank?->upi_id),
+            filled($bank?->paypal_email),
+            filled($bank?->stripe_account_id),
+            filled($bank?->razorpay_account_id),
+
+            // Optional documents
+            in_array('gst_certificate', $documentTypes, true),
+            in_array('business_registration', $documentTypes, true),
+            in_array('business_license', $documentTypes, true),
+            in_array('trade_license', $documentTypes, true),
+            in_array('other', $documentTypes, true),
+        ];
+
+        $mandatoryCompleted = count(array_filter($mandatory));
+        $optionalCompleted = count(array_filter($optional));
+
+        $mandatoryPercentage = (int) floor(
+            ($mandatoryCompleted / count($mandatory)) * 70
+        );
+
+        $optionalPercentage = (int) floor(
+            ($optionalCompleted / count($optional)) * 30
+        );
+
+        $isReady = $mandatoryCompleted === count($mandatory);
+
+        return [
+            'percentage' => $mandatoryPercentage + $optionalPercentage,
+
+            'mandatory_percentage' => $mandatoryPercentage,
+
+            'optional_percentage' => $optionalPercentage,
+
+            'is_ready' => $isReady,
+
+            'missing_fields' => array_keys(
+                array_filter($mandatory, fn($value) => !$value)
+            ),
+        ];
     }
 }

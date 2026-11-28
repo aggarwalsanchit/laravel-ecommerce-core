@@ -42,10 +42,12 @@ class ProductController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            // new Middleware('permission:view_all_products', only: ['index', 'show', 'analytics']),
-            // new Middleware('permission:create_all_products', only: ['create', 'store']),
-            // new Middleware('permission: edit_all_products', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'bulkAction', 'approveProduct', 'rejectProduct']),
-            // new Middleware('permission:delete_all_products', only: ['destroy']),
+            new Middleware('permission:view_all_products,admin', only: ['index', 'show', 'analytics']),
+            new Middleware('permission:create_all_products,admin', only: ['create', 'store']),
+            new Middleware('permission:edit_all_products,admin', only: ['edit', 'update', 'toggleStatus', 'approveProduct', 'rejectProduct']),
+            new Middleware('permission:feature_products,admin', only: ['toggleFeatured']),
+            new Middleware('permission:delete_all_products,admin', only: ['destroy']),
+            new Middleware('permission:export_products,admin', only: ['exportLowStock']),
         ];
     }
 
@@ -166,7 +168,7 @@ class ProductController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:products,name',
             'slug' => 'nullable|string|max:255|unique:products,slug',
             'barcode' => 'nullable|string|max:100',
@@ -174,7 +176,7 @@ class ProductController extends Controller implements HasMiddleware
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
             'brand_id' => 'nullable|exists:brands,id',
-            'vendor_id' => 'nullable|exists:vendors,id',
+            'vendor_id' => 'required|exists:vendors,id',
             'sku' => 'nullable|string|max:100|unique:products,sku',
             'price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',
@@ -241,26 +243,11 @@ class ProductController extends Controller implements HasMiddleware
 
         try {
             // Prepare product data
-            $data = $request->except([
-                'images',
-                'videos',
-                'variants',
-                'attributes',
-                'tier_prices',
-                'discounts',
-                'categories',
-                'tags',
-                'new_tags',
-                'og_image',
-                'additional_categories',
-                'primary_category_id',
-                'images_alt',
-                'images_is_main',
-                'variants'
-            ]);
+            $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
+            unset($data['og_image'], $data['primary_category_id'], $data['vendor_id']);
 
             $data['slug'] = $request->slug ?: Str::slug($request->name);
-            $data['highlights'] = $request->highlights ? json_encode($request->highlights) : null;
+            $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
             $data['is_wholesale'] = $request->has('is_wholesale');
@@ -269,10 +256,21 @@ class ProductController extends Controller implements HasMiddleware
             $data['allow_backorder'] = $request->has('allow_backorder');
             $data['free_shipping'] = $request->has('free_shipping');
             $data['status'] = $request->has('status');
-            $data['is_featured'] = $request->has('is_featured');
+            if (auth('admin')->user()->can('feature_products')) {
+                $data['is_featured'] = $request->boolean('is_featured');
+            } else {
+                unset($data['is_featured']);
+            }
             $data['is_bestseller'] = $request->has('is_bestseller');
             $data['is_new'] = $request->has('is_new');
 
+            $seller = Vendor::with('shop')->findOrFail($validated['vendor_id']);
+            if (!$seller->is_active || !$seller->shop?->isVerified()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['vendor_id' => 'Select an active vendor belonging to a verified shop.']);
+            }
+            $data['vendor_id'] = $seller->id;
+            $data['shop_id'] = $seller->shop_id;
+            $data['approval_status'] = 'pending';
             $product = Product::create($data);
 
             // Handle Primary Category
@@ -729,7 +727,7 @@ class ProductController extends Controller implements HasMiddleware
      */
     public function update(Request $request, Product $product)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:products,name,' . $product->id,
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'barcode' => 'nullable|string|max:100',
@@ -806,31 +804,11 @@ class ProductController extends Controller implements HasMiddleware
             $oldData = $product->toArray();
 
             // Prepare product data
-            $data = $request->except([
-                'images',
-                'videos',
-                'new_variants',
-                'existing_variants',
-                'attributes',
-                'new_tiers',
-                'existing_tiers',
-                'discounts',
-                'categories',
-                'tags',
-                'new_tags',
-                'og_image',
-                'remove_images',
-                'remove_videos',
-                'remove_variants',
-                'remove_tiers',
-                'images_alt',
-                'existing_images_alt',
-                'additional_categories',
-                'primary_category_id'
-            ]);
+            $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
+            unset($data['og_image'], $data['primary_category_id'], $data['vendor_id']);
 
             $data['slug'] = $request->slug ?: Str::slug($request->name);
-            $data['highlights'] = $request->highlights ? json_encode($request->highlights) : null;
+            $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
             $data['is_wholesale'] = $request->has('is_wholesale');
@@ -839,7 +817,11 @@ class ProductController extends Controller implements HasMiddleware
             $data['allow_backorder'] = $request->has('allow_backorder');
             $data['free_shipping'] = $request->has('free_shipping');
             $data['status'] = $request->has('status');
-            $data['is_featured'] = $request->has('is_featured');
+            if (auth('admin')->user()->can('feature_products')) {
+                $data['is_featured'] = $request->boolean('is_featured');
+            } else {
+                unset($data['is_featured']);
+            }
             $data['is_bestseller'] = $request->has('is_bestseller');
             $data['is_new'] = $request->has('is_new');
 
@@ -1207,195 +1189,130 @@ class ProductController extends Controller implements HasMiddleware
      */
     public function destroy(Product $product)
     {
-        // Delete all associated images from storage
-        foreach ($product->images as $image) {
-            $this->deleteImageIfExists('products/' . $image->image);
-        }
-        foreach ($product->videos as $video) {
-            // if video thumbnail is stored locally, delete it
-        }
-        $this->deleteImageIfExists('products/og/' . $product->og_image);
-
-        $productName = $product->name;
-        $product->delete();
-
-        $this->logActivity(
-            'delete',
-            'product',
-            'admin',
-            $product->id,
-            $productName,
-            null,
-            null,
-            "Deleted product: {$productName}"
-        );
-
-        return response()->json(['success' => true, 'message' => 'Product deleted successfully.']);
+        return $this->moderateOne($product, 'delete');
     }
 
-    /**
-     * Toggle product status (active/inactive).
-     */
     public function toggleStatus(Product $product)
     {
-        $oldStatus = $product->status;
-        $product->update(['status' => !$product->status]);
-
-        $this->logActivity(
-            'toggle_status',
-            'product',
-            'admin',
-            $product->id,
-            $product->name,
-            ['status' => $oldStatus],
-            ['status' => $product->status],
-            "Toggled product status for '{$product->name}' to " . ($product->status ? 'Active' : 'Inactive')
-        );
-
-        return response()->json(['success' => true, 'message' => 'Product status updated.', 'status' => $product->status]);
+        return $this->moderateOne($product, 'toggle_status');
     }
 
-    /**
-     * Toggle featured status.
-     */
     public function toggleFeatured(Product $product)
     {
-        $product->update(['is_featured' => !$product->is_featured]);
-        return response()->json(['success' => true, 'message' => 'Featured status updated.', 'is_featured' => $product->is_featured]);
+        return $this->moderateOne($product, 'toggle_featured');
     }
 
-    /**
-     * Approve a vendor-submitted product.
-     */
     public function approveProduct(Product $product)
     {
-        if ($product->approval_status !== 'pending') {
-            return response()->json(['success' => false, 'message' => 'Product is not pending approval.'], 422);
-        }
-
-        $oldStatus = $product->approval_status;
-        $product->update([
-            'approval_status' => 'approved',
-            'approved_by' => auth('admin')->id(),
-            'approved_at' => now(),
-            'status' => true,
-        ]);
-
-        $this->logActivity(
-            'approve',
-            'product',
-            'admin',
-            $product->id,
-            $product->name,
-            ['approval_status' => $oldStatus],
-            ['approval_status' => 'approved'],
-            "Approved product: {$product->name}"
-        );
-
-        return response()->json(['success' => true, 'message' => 'Product approved successfully.']);
+        return $this->moderateOne($product, 'approve');
     }
 
-    /**
-     * Reject a vendor-submitted product.
-     */
     public function rejectProduct(Request $request, Product $product)
     {
-        if ($product->approval_status !== 'pending') {
-            return response()->json(['success' => false, 'message' => 'Product is not pending approval.'], 422);
-        }
+        $data = $request->validate(['rejection_reason' => 'required|string|max:500']);
+        return $this->moderateOne($product, 'reject', $data['rejection_reason']);
+    }
 
-        $request->validate(['rejection_reason' => 'required|string|max:500']);
-
-        $oldStatus = $product->approval_status;
-        $product->update([
-            'approval_status' => 'rejected',
-            'approved_by' => auth('admin')->id(),
-            'approved_at' => now(),
-            'rejection_reason' => $request->rejection_reason,
-            'status' => false,
+    private function moderateOne(Product $product, string $action, ?string $reason = null)
+    {
+        $product = DB::transaction(function () use ($product, $action, $reason) {
+            $locked = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $this->applyModeration($locked, $action, $reason);
+            return $locked;
+        });
+        return response()->json([
+            'success' => true,
+            'message' => 'Product updated successfully.',
+            'status' => $product->status,
+            'is_featured' => $product->is_featured
         ]);
+    }
 
+    private function applyModeration(Product $product, string $action, ?string $reason): void
+    {
+        $old = $product->only(['approval_status', 'status', 'is_featured', 'rejection_reason']);
+        $changes = [];
+        if (in_array($action, ['approve', 'reject'], true)) {
+            abort_unless($product->approval_status === 'pending', 422, 'Product is not pending approval.');
+            if ($action === 'approve') {
+                abort_unless($product->shop?->isVerified(), 422, 'Shop must be verified.');
+                $changes = [
+                    'approval_status' => 'approved',
+                    'approved_by' => auth('admin')->id(),
+                    'approved_at' => now(),
+                    'rejection_reason' => null
+                ];
+            } else {
+                $changes = [
+                    'approval_status' => 'rejected',
+                    'approved_by' => null,
+                    'approved_at' => null,
+                    'rejection_reason' => $reason
+                ];
+            }
+        } elseif ($action === 'delete') {
+            // Soft deletion retains files for restoration.
+            $product->delete();
+        } elseif (in_array($action, ['activate', 'deactivate', 'toggle_status'], true)) {
+            $changes['status'] = $action === 'toggle_status' ? !$product->status : $action === 'activate';
+        } elseif (in_array($action, ['feature', 'unfeature', 'toggle_featured'], true)) {
+            $changes['is_featured'] = $action === 'toggle_featured' ? !$product->is_featured : $action === 'feature';
+            if ($changes['is_featured']) {
+                abort_unless(
+                    $product->approval_status === 'approved' && $product->shop?->isVerified(),
+                    422,
+                    'Only approved products from verified shops can be featured.'
+                );
+            }
+        }
+        if ($changes) {
+            $product->update($changes);
+        }
         $this->logActivity(
-            'reject',
+            $action,
             'product',
             'admin',
             $product->id,
             $product->name,
-            ['approval_status' => $oldStatus],
-            ['approval_status' => 'rejected', 'rejection_reason' => $request->rejection_reason],
-            "Rejected product: {$product->name} - Reason: {$request->rejection_reason}"
+            $old,
+            $changes,
+            'Product moderation: ' . $action
         );
-
-        return response()->json(['success' => true, 'message' => 'Product rejected successfully.']);
     }
 
-    /**
-     * Bulk action on products.
-     */
     public function bulkAction(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'action' => 'required|in:activate,deactivate,delete,feature,unfeature,approve,reject',
-            'product_ids' => 'required|string',
+            'product_ids' => 'required',
+            'rejection_reason' => 'required_if:action,reject|nullable|string|max:500',
         ]);
-
-        $action = $request->action;
-        $productIds = json_decode($request->product_ids);
-        $products = Product::whereIn('id', $productIds)->get();
-        $count = 0;
-        $errors = [];
-
-        foreach ($products as $product) {
-            try {
-                switch ($action) {
-                    case 'activate':
-                        $product->update(['status' => true]);
-                        $count++;
-                        break;
-                    case 'deactivate':
-                        $product->update(['status' => false]);
-                        $count++;
-                        break;
-                    case 'feature':
-                        $product->update(['is_featured' => true]);
-                        $count++;
-                        break;
-                    case 'unfeature':
-                        $product->update(['is_featured' => false]);
-                        $count++;
-                        break;
-                    case 'approve':
-                        if ($product->approval_status === 'pending') {
-                            $product->update(['approval_status' => 'approved', 'approved_by' => auth('admin')->id(), 'approved_at' => now(), 'status' => true]);
-                            $count++;
-                        }
-                        break;
-                    case 'reject':
-                        if ($product->approval_status === 'pending') {
-                            $product->update(['approval_status' => 'rejected', 'approved_by' => auth('admin')->id(), 'approved_at' => now(), 'status' => false]);
-                            $count++;
-                        }
-                        break;
-                    case 'delete':
-                        // Delete images from storage
-                        foreach ($product->images as $image) {
-                            $this->deleteImageIfExists('products/' . $image->image);
-                        }
-                        $product->delete();
-                        $count++;
-                        break;
-                }
-            } catch (\Exception $e) {
-                $errors[] = "Error processing '{$product->name}': " . $e->getMessage();
+        $action = $data['action'];
+        $permission = match ($action) {
+            'delete' => 'delete_all_products',
+            'feature', 'unfeature' => 'feature_products',
+            default => 'edit_all_products',
+        };
+        abort_unless(auth('admin')->user()->can($permission), 403);
+        $ids = is_string($data['product_ids']) ? json_decode($data['product_ids'], true) : $data['product_ids'];
+        \Illuminate\Support\Facades\Validator::make(['ids' => $ids], [
+            'ids' => 'required|array|min:1|max:100',
+            'ids.*' => 'required|integer|distinct|min:1',
+        ])->validate();
+        $count = DB::transaction(function () use ($ids, $action, $data) {
+            $products = Product::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            abort_unless($products->count() === count($ids), 422, 'One or more products are unavailable.');
+            foreach ($products as $product) {
+                $this->applyModeration($product, $action, $data['rejection_reason'] ?? null);
             }
-        }
-
-        $message = "{$count} products processed successfully.";
-        if (!empty($errors)) {
-            $message .= ' Errors: ' . implode(' ', $errors);
-        }
-
-        return response()->json(['success' => true, 'message' => $message, 'count' => $count, 'errors' => $errors]);
+            return $products->count();
+        });
+        return response()->json([
+            'success' => true,
+            'message' => "{$count} products processed successfully.",
+            'count' => $count,
+            'errors' => []
+        ]);
     }
 
     /**

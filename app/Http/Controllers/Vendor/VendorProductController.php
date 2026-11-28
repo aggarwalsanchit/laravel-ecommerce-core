@@ -31,6 +31,7 @@ class VendorProductController extends Controller implements HasMiddleware
     use LogsVendorActivity;
 
     protected $imageCompressor;
+    private array $newImagePaths = [];
 
     public function __construct(ImageCompressionService $imageCompressor)
     {
@@ -41,10 +42,27 @@ class VendorProductController extends Controller implements HasMiddleware
     {
         return [
             'auth:vendor',
-            // new Middleware('permission:view_products', only: ['index', 'show']),
-            // new Middleware('permission:create_products', only: ['create', 'store']),
-            // new Middleware('permission:edit_products', only: ['edit', 'update', 'toggleStatus']),
-            // new Middleware('permission:delete_products', only: ['destroy']),
+            'vendor.verified',
+
+            new Middleware(
+                'permission:view_products,vendor',
+                only: ['index', 'show', 'analytics']
+            ),
+
+            new Middleware(
+                'permission:create_products,vendor',
+                only: ['create', 'store']
+            ),
+
+            new Middleware(
+                'permission:edit_products,vendor',
+                only: ['edit', 'update', 'toggleStatus']
+            ),
+
+            new Middleware(
+                'permission:delete_products,vendor',
+                only: ['destroy']
+            ),
         ];
     }
 
@@ -53,9 +71,16 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $vendorId = auth('vendor')->id();
+        $vendor = auth('vendor')->user();
 
-        $query = Product::where('vendor_id', $vendorId)
+        abort_unless(
+            $vendor && $vendor->shop?->isVerified(),
+            403
+        );
+
+        $shopId = $vendor->shop_id;
+
+        $query = Product::where('shop_id', $shopId)
             ->with(['brand', 'mainImage']);
 
         // Search
@@ -108,18 +133,18 @@ class VendorProductController extends Controller implements HasMiddleware
 
         // Statistics
         $statistics = [
-            'total' => Product::where('vendor_id', $vendorId)->count(),
-            'active' => Product::where('vendor_id', $vendorId)->where('status', true)->count(),
-            'inactive' => Product::where('vendor_id', $vendorId)->where('status', false)->count(),
-            'pending_approval' => Product::where('vendor_id', $vendorId)->where('approval_status', 'pending')->count(),
-            'approved' => Product::where('vendor_id', $vendorId)->where('approval_status', 'approved')->count(),
-            'rejected' => Product::where('vendor_id', $vendorId)->where('approval_status', 'rejected')->count(),
-            'low_stock' => Product::where('vendor_id', $vendorId)
+            'total' => Product::where('shop_id', $shopId)->count(),
+            'active' => Product::where('shop_id', $shopId)->where('status', true)->count(),
+            'inactive' => Product::where('shop_id', $shopId)->where('status', false)->count(),
+            'pending_approval' => Product::where('shop_id', $shopId)->where('approval_status', 'pending')->count(),
+            'approved' => Product::where('shop_id', $shopId)->where('approval_status', 'approved')->count(),
+            'rejected' => Product::where('shop_id', $shopId)->where('approval_status', 'rejected')->count(),
+            'low_stock' => Product::where('shop_id', $shopId)
                 ->where('track_stock', true)
                 ->whereColumn('stock_quantity', '<=', 'low_stock_threshold')
                 ->where('stock_quantity', '>', 0)
                 ->count(),
-            'out_of_stock' => Product::where('vendor_id', $vendorId)
+            'out_of_stock' => Product::where('shop_id', $shopId)
                 ->where('stock_quantity', 0)
                 ->count(),
         ];
@@ -165,14 +190,23 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $vendor = auth('vendor')->user();
+
+        abort_unless(
+            $vendor && $vendor->shop?->isVerified(),
+            403
+        );
+
+        $this->normalizeAdditionalCategories($request);
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:products,name',
             'slug' => 'nullable|string|max:255|unique:products,slug',
             'barcode' => 'nullable|string|max:100',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
-            'brand_id' => 'nullable|exists:brands,id',
+            'brand_id' => 'nullable|integer|exists:brands,id,status,1',
             'sku' => 'nullable|string|max:100|unique:products,sku',
             'price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',
@@ -187,10 +221,10 @@ class VendorProductController extends Controller implements HasMiddleware
             'track_stock' => 'boolean',
             'allow_backorder' => 'boolean',
             'stock_status' => 'required|in:instock,outofstock,backorder',
-            'weight' => 'nullable|numeric',
-            'length' => 'nullable|numeric',
-            'width' => 'nullable|numeric',
-            'height' => 'nullable|numeric',
+            'weight' => 'nullable|numeric|min:0',
+            'length' => 'nullable|numeric|min:0',
+            'width' => 'nullable|numeric|min:0',
+            'height' => 'nullable|numeric|min:0',
             'free_shipping' => 'boolean',
             'status' => 'boolean',
             'is_featured' => 'boolean',
@@ -206,61 +240,59 @@ class VendorProductController extends Controller implements HasMiddleware
             'og_title' => 'nullable|string|max:255',
             'og_description' => 'nullable|string',
             'og_image' => 'nullable|image|max:2048',
-            'primary_category_id' => 'nullable|exists:categories,id',
-            'additional_categories' => 'nullable',
+            'primary_category_id' => 'nullable|integer|exists:categories,id,status,1,approval_status,approved',
+            'additional_categories' => 'nullable|array',
+            'additional_categories.*' => 'integer|distinct|exists:categories,id,status,1,approval_status,approved',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:tags,id',
             'new_tags' => 'nullable|array',
             'new_tags.*' => 'nullable|string',
-            'images' => 'nullable|array',
+            'images' => 'nullable|array|max:30',
             'images.*' => 'image|max:5120',
             'images_alt' => 'nullable|array',
-            'images_alt.*' => 'nullable|string',
+            'images_alt.*' => 'nullable|string|max:255',
             'images_is_main' => 'nullable|array',
+            'images_is_main.*' => 'nullable|boolean',
             'videos' => 'nullable|array',
             'videos.*.url' => 'nullable|url',
             'videos.*.title' => 'nullable|string',
-            'variants' => 'nullable|array',
-            'variants.*.color_id' => 'nullable|exists:colors,id',
-            'variants.*.size_id' => 'nullable|exists:sizes,id',
-            'variants.*.sku' => 'nullable|string',
-            'variants.*.price' => 'nullable|numeric',
-            'variants.*.compare_price' => 'nullable|numeric',
-            'variants.*.wholesale_price' => 'nullable|numeric',
+            'variants' => 'nullable|array|max:200',
+            'variants.*' => 'array:color_id,size_id,sku,price,compare_price,wholesale_price,stock_quantity,image,image_alt,remove_image',
+            'variants.*.color_id' => 'nullable|integer|exists:colors,id,status,1,approval_status,approved',
+            'variants.*.size_id' => 'nullable|integer|exists:sizes,id,status,1,approval_status,approved',
+            'variants.*.sku' => 'nullable|string|max:100',
+            'variants.*.price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'variants.*.compare_price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'variants.*.wholesale_price' => 'nullable|numeric|min:0|max:9999999999.99',
             'variants.*.stock_quantity' => 'nullable|integer|min:0',
             'variants.*.image' => 'nullable|image|max:2048',
-            'variants.*.image_alt' => 'nullable|string',
+            'variants.*.image_alt' => 'nullable|string|max:255',
             'attributes' => 'nullable|array',
-            'tier_prices' => 'nullable|array',
+            'tier_prices' => 'nullable|array|max:100',
+            'tier_prices.*' => 'array:min_quantity,max_quantity,price',
+            'tier_prices.*.min_quantity' => 'required|integer|min:1|max:2147483647',
+            'tier_prices.*.max_quantity' => 'nullable|integer|min:1|max:2147483647',
+            'tier_prices.*.price' => 'required|numeric|min:0|max:9999999999.99',
             'discounts' => 'nullable|array',
         ]);
+
+        $this->validateCatalogAttributes($validated);
 
         DB::beginTransaction();
 
         try {
+            $this->validateVariantPlan($validated);
             // Prepare product data
-            $data = $request->except([
-                'images',
-                'videos',
-                'variants',
-                'attributes',
-                'tier_prices',
-                'discounts',
-                'categories',
-                'tags',
-                'new_tags',
-                'og_image',
-                'additional_categories',
-                'primary_category_id',
-                'images_alt',
-                'images_is_main',
-                'variants'
-            ]);
+            $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
+            unset($data['og_image'], $data['primary_category_id'], $data['is_featured'], $data['is_bestseller'], $data['is_new']);
 
-            $vendorId = auth('vendor')->id();
+            $vendorId = $vendor->id;
+
             $data['vendor_id'] = $vendorId;
+            $data['shop_id'] = $vendor->shop_id;
+
             $data['slug'] = $request->slug ?: Str::slug($request->name);
-            $data['highlights'] = $request->highlights ? json_encode($request->highlights) : null;
+            $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
             $data['is_wholesale'] = $request->has('is_wholesale');
@@ -269,10 +301,14 @@ class VendorProductController extends Controller implements HasMiddleware
             $data['allow_backorder'] = $request->has('allow_backorder');
             $data['free_shipping'] = $request->has('free_shipping');
             $data['status'] = $request->has('status');
-            $data['is_featured'] = $request->has('is_featured');
-            $data['is_bestseller'] = $request->has('is_bestseller');
-            $data['is_new'] = $request->has('is_new');
 
+
+            $data['approval_status'] = 'pending';
+            $data['approved_by'] = null;
+            $data['approved_at'] = null;
+            $data['is_featured'] = false;
+            $data['is_bestseller'] = false;
+            $data['is_new'] = true;
             $product = Product::create($data);
 
             // Handle Primary Category
@@ -338,7 +374,7 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Handle OG image
             if ($request->hasFile('og_image')) {
-                $compressed = $this->imageCompressor->compress($request->file('og_image'), 'products/og', 1200, 85);
+                $compressed = $this->compressProductImage($request->file('og_image'), 'products/og', 1200, 85);
                 if ($compressed['success']) {
                     $product->update(['og_image' => $compressed['filename']]);
                 }
@@ -351,7 +387,7 @@ class VendorProductController extends Controller implements HasMiddleware
                 $isMains = $request->images_is_main ?? [];
 
                 foreach ($imageFiles as $index => $imageFile) {
-                    $compressed = $this->imageCompressor->compress($imageFile, 'products', 800, 85);
+                    $compressed = $this->compressProductImage($imageFile, 'products', 800, 85);
                     if ($compressed['success']) {
 
                         ProductImage::create([
@@ -376,15 +412,22 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Handle variants (colors, sizes)
             if ($request->has('variants') && is_array($request->variants)) {
-                foreach ($request->variants as $variantData) {
+                foreach ($validated['variants'] as $variantData) {
+                    // Only server-generated image paths may be persisted.
+                    if (isset($variantData['image']) && !($variantData['image'] instanceof \Illuminate\Http\UploadedFile)) {
+                        unset($variantData['image']);
+                    }
                     // Handle variant image if present
                     if (isset($variantData['image']) && $variantData['image'] instanceof \Illuminate\Http\UploadedFile) {
-                        $compressed = $this->imageCompressor->compress($variantData['image'], 'variants', 300, 85);
+                        $compressed = $this->compressProductImage($variantData['image'], 'variants', 300, 85);
                         if ($compressed['success']) {
                             $variantData['image'] = $compressed['filename'];
                         }
                     }
                     $variantData['product_id'] = $product->id;
+                    $variantData['sku'] = filled($variantData['sku'] ?? null) ? $variantData['sku'] : ('VAR-' . Str::uuid());
+                    $variantData['stock_quantity'] = $variantData['stock_quantity'] ?? 0;
+                    $variantData['stock_status'] = $variantData['stock_quantity'] > 0 ? 'instock' : 'outofstock';
                     ProductVariant::create($variantData);
                 }
             }
@@ -405,11 +448,13 @@ class VendorProductController extends Controller implements HasMiddleware
 
                         // Check if this attribute has predefined values in attribute_values table
                         $attribute = Attribute::find($attrId);
-                        if ($attribute && $attribute->values()->exists()) {
+                        if (!is_array($value) && $attribute && $attribute->values()->exists()) {
                             // Find the attribute_value_id that matches the selected value
                             $attributeValue = $attribute->values()
-                                ->where('value', $value)
-                                ->orWhere('label', $value)
+                                ->where('status', true)
+                                ->where(function ($query) use ($value) {
+                                    $query->where('value', $value)->orWhere('label', $value);
+                                })
                                 ->first();
 
                             if ($attributeValue) {
@@ -437,15 +482,18 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Handle tier pricing
             if ($request->has('tier_prices') && is_array($request->tier_prices)) {
-                foreach ($request->tier_prices as $tier) {
-                    if (!empty($tier['min_quantity']) && !empty($tier['price'])) {
+                foreach ($validated['tier_prices'] as $tier) {
+                    if (!empty($tier['min_quantity']) && isset($tier['price'])) {
                         $tier['product_id'] = $product->id;
+                        unset($tier['variant_id']);
                         ProductTierPrice::create($tier);
                     }
                 }
             }
 
+            $this->normalizeMainImage($product);
             DB::commit();
+            $this->newImagePaths = [];
 
             $this->logActivity(
                 'create',
@@ -466,17 +514,25 @@ class VendorProductController extends Controller implements HasMiddleware
             }
 
             return redirect()->route('vendor.products.index')->with('success', 'Product created successfully.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
+            foreach ($this->newImagePaths as $path) {
+                $this->removeStoredImage($path);
+            }
+            $this->newImagePaths = [];
+            report($e);
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                throw $e;
+            }
 
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to create product: ' . $e->getMessage()
+                    'message' => 'Failed to create product.'
                 ], 500);
             }
 
-            return back()->with('error', 'Failed to create product: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Failed to create product.')->withInput();
         }
     }
 
@@ -485,11 +541,13 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function show($id)
     {
-        $vendorId = auth('vendor')->id();
+        $vendor = auth('vendor')->user();
 
-        $product = Product::where('vendor_id', $vendorId)
+        $product = Product::where('shop_id', $vendor->shop_id)
             ->with(['brand', 'primaryCategory', 'categories', 'tags', 'images', 'variants.color', 'variants.size', 'tierPrices'])
             ->findOrFail($id);
+
+        $this->authorizeShopProduct($product);
 
         // Get analytics
         $totalViews = $product->dailyAnalytics()->sum('views');
@@ -504,6 +562,9 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function edit(Product $product)
     {
+
+        $this->authorizeShopProduct($product);
+
         // Load relationships
         $product->load(['categories', 'tags', 'images', 'videos', 'variants', 'attributeValues.attribute', 'tierPrices']);
 
@@ -573,14 +634,18 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function update(Request $request, Product $product)
     {
-        $request->validate([
+        $this->authorizeShopProduct($product);
+
+        $this->normalizeAdditionalCategories($request);
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:products,name,' . $product->id,
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'barcode' => 'nullable|string|max:100',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
-            'brand_id' => 'nullable|exists:brands,id',
+            'brand_id' => 'nullable|integer|exists:brands,id,status,1',
             'sku' => 'nullable|string|max:100|unique:products,sku,' . $product->id,
             'price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',
@@ -595,10 +660,10 @@ class VendorProductController extends Controller implements HasMiddleware
             'track_stock' => 'boolean',
             'allow_backorder' => 'boolean',
             'stock_status' => 'required|in:instock,outofstock,backorder',
-            'weight' => 'nullable|numeric',
-            'length' => 'nullable|numeric',
-            'width' => 'nullable|numeric',
-            'height' => 'nullable|numeric',
+            'weight' => 'nullable|numeric|min:0',
+            'length' => 'nullable|numeric|min:0',
+            'width' => 'nullable|numeric|min:0',
+            'height' => 'nullable|numeric|min:0',
             'free_shipping' => 'boolean',
             'status' => 'boolean',
             'is_featured' => 'boolean',
@@ -614,66 +679,87 @@ class VendorProductController extends Controller implements HasMiddleware
             'og_title' => 'nullable|string|max:255',
             'og_description' => 'nullable|string',
             'og_image' => 'nullable|image|max:2048',
-            'primary_category_id' => 'nullable|exists:categories,id',
+            'primary_category_id' => 'nullable|integer|exists:categories,id,status,1,approval_status,approved',
             'additional_categories' => 'nullable|array',
-            'additional_categories.*' => 'exists:categories,id',
+            'additional_categories.*' => 'integer|distinct|exists:categories,id,status,1,approval_status,approved',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:tags,id',
             'new_tags' => 'nullable|array',
             'new_tags.*' => 'nullable|string|max:255',
-            'images' => 'nullable|array',
+            'images' => 'nullable|array|max:30',
             'images.*' => 'image|max:5120',
             'images_alt' => 'nullable|array',
-            'images_alt.*' => 'nullable|string',
+            'images_alt.*' => 'nullable|string|max:255',
             'existing_images_alt' => 'nullable|array',
             'remove_images' => 'nullable|array',
-            'remove_images.*' => 'exists:product_images,id',
+            'remove_images.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('product_images', 'id')->where('product_id', $product->id)],
+            'main_image_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('product_images', 'id')->where('product_id', $product->id)],
+            'existing_images_alt.*' => 'nullable|string|max:255',
+            'new_images_is_main' => 'nullable|array',
+            'new_images_is_main.*' => 'nullable|boolean',
             'videos' => 'nullable|array',
             'videos.*.url' => 'nullable|url',
             'videos.*.title' => 'nullable|string',
             'existing_videos' => 'nullable|array',
             'remove_videos' => 'nullable|array',
-            'new_variants' => 'nullable|array',
-            'existing_variants' => 'nullable|array',
-            'remove_variants' => 'nullable|array',
-            'new_tiers' => 'nullable|array',
-            'existing_tiers' => 'nullable|array',
-            'remove_tiers' => 'nullable|array',
+            'new_variants' => 'nullable|array|max:200',
+            'new_variants.*' => 'array:color_id,size_id,sku,price,compare_price,wholesale_price,stock_quantity,image,image_alt,remove_image',
+            'new_variants.*.color_id' => 'nullable|integer|exists:colors,id,status,1,approval_status,approved',
+            'new_variants.*.size_id' => 'nullable|integer|exists:sizes,id,status,1,approval_status,approved',
+            'new_variants.*.price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'new_variants.*.compare_price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'new_variants.*.wholesale_price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'new_variants.*.stock_quantity' => 'nullable|integer|min:0',
+            'new_variants.*.sku' => 'nullable|string|max:100',
+            'new_variants.*.image' => 'nullable|image|max:2048',
+            'new_variants.*.image_alt' => 'nullable|string|max:255',
+            'new_variants.*.remove_image' => 'nullable|boolean',
+            'existing_variants' => 'nullable|array|max:200',
+            'existing_variants.*' => 'array:color_id,size_id,sku,price,compare_price,wholesale_price,stock_quantity,image,image_alt,remove_image,current_image',
+            'existing_variants.*.color_id' => 'nullable|integer|exists:colors,id,status,1,approval_status,approved',
+            'existing_variants.*.size_id' => 'nullable|integer|exists:sizes,id,status,1,approval_status,approved',
+            'existing_variants.*.price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'existing_variants.*.compare_price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'existing_variants.*.wholesale_price' => 'nullable|numeric|min:0|max:9999999999.99',
+            'existing_variants.*.stock_quantity' => 'nullable|integer|min:0',
+            'existing_variants.*.sku' => 'nullable|string|max:100',
+            'existing_variants.*.image' => 'nullable|image|max:2048',
+            'existing_variants.*.image_alt' => 'nullable|string|max:255',
+            'existing_variants.*.remove_image' => 'nullable|boolean',
+            'existing_variants.*.current_image' => 'nullable|string|max:255',
+            'remove_variants' => 'nullable|array|max:200',
+            'remove_variants.*' => 'required|integer|distinct|min:1',
+            'new_tiers' => 'nullable|array|max:100',
+            'new_tiers.*' => 'array:min_quantity,max_quantity,price',
+            'new_tiers.*.min_quantity' => 'required|integer|min:1|max:2147483647',
+            'new_tiers.*.max_quantity' => 'nullable|integer|min:1|max:2147483647',
+            'new_tiers.*.price' => 'required|numeric|min:0|max:9999999999.99',
+            'existing_tiers' => 'nullable|array|max:100',
+            'existing_tiers.*' => 'array:min_quantity,max_quantity,price',
+            'existing_tiers.*.min_quantity' => 'required|integer|min:1|max:2147483647',
+            'existing_tiers.*.max_quantity' => 'nullable|integer|min:1|max:2147483647',
+            'existing_tiers.*.price' => 'required|numeric|min:0|max:9999999999.99',
+            'remove_tiers' => 'nullable|array|max:200',
+            'remove_tiers.*' => 'required|integer|distinct|min:1',
             'attributes' => 'nullable|array',
             'discounts' => 'nullable|array',
         ]);
 
+        $this->validateCatalogAttributes($validated);
+
         DB::beginTransaction();
 
         try {
+            $product = Product::whereKey($product->id)->where('shop_id', auth('vendor')->user()->shop_id)->lockForUpdate()->firstOrFail();
+            $this->validateVariantPlan($validated, $product);
             $oldData = $product->toArray();
 
             // Prepare product data
-            $data = $request->except([
-                'images',
-                'videos',
-                'new_variants',
-                'existing_variants',
-                'attributes',
-                'new_tiers',
-                'existing_tiers',
-                'discounts',
-                'categories',
-                'tags',
-                'new_tags',
-                'og_image',
-                'remove_images',
-                'remove_videos',
-                'remove_variants',
-                'remove_tiers',
-                'images_alt',
-                'existing_images_alt',
-                'additional_categories',
-                'primary_category_id'
-            ]);
+            $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
+            unset($data['og_image'], $data['primary_category_id'], $data['is_featured'], $data['is_bestseller'], $data['is_new']);
 
             $data['slug'] = $request->slug ?: Str::slug($request->name);
-            $data['highlights'] = $request->highlights ? json_encode($request->highlights) : null;
+            $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
             $data['is_wholesale'] = $request->has('is_wholesale');
@@ -682,15 +768,17 @@ class VendorProductController extends Controller implements HasMiddleware
             $data['allow_backorder'] = $request->has('allow_backorder');
             $data['free_shipping'] = $request->has('free_shipping');
             $data['status'] = $request->has('status');
-            $data['is_featured'] = $request->has('is_featured');
-            $data['is_bestseller'] = $request->has('is_bestseller');
-            $data['is_new'] = $request->has('is_new');
+
 
             // Set primary_category_id in products table (NOT in pivot)
             if ($request->has('primary_category_id')) {
                 $data['primary_category_id'] = $request->primary_category_id;
             }
 
+            $data['approval_status'] = 'pending';
+            $data['approved_by'] = null;
+            $data['approved_at'] = null;
+            $data['rejection_reason'] = null;
             $product->update($data);
 
             // Handle Additional Categories (for product_categories pivot table)
@@ -742,7 +830,7 @@ class VendorProductController extends Controller implements HasMiddleware
                 if ($product->og_image) {
                     $this->deleteImageIfExists('products/og/' . $product->og_image);
                 }
-                $compressed = $this->imageCompressor->compress($request->file('og_image'), 'products/og', 1200, 85);
+                $compressed = $this->compressProductImage($request->file('og_image'), 'products/og', 1200, 85);
                 if ($compressed['success']) {
                     $product->update(['og_image' => $compressed['filename']]);
                 }
@@ -759,7 +847,7 @@ class VendorProductController extends Controller implements HasMiddleware
             }
 
             // Handle main image selection
-            if ($request->has('main_image_id')) {
+            if ($request->filled('main_image_id')) {
                 // Reset all images to not main
                 ProductImage::where('product_id', $product->id)->update(['is_main' => false]);
                 // Set the selected image as main
@@ -788,7 +876,7 @@ class VendorProductController extends Controller implements HasMiddleware
                 $currentMaxOrder = $product->images()->max('sort_order') ?? 0;
 
                 foreach ($imageFiles as $index => $imageFile) {
-                    $compressed = $this->imageCompressor->compress($imageFile, 'products', 800, 85);
+                    $compressed = $this->compressProductImage($imageFile, 'products', 800, 85);
                     if ($compressed['success']) {
                         $image = ProductImage::create([
                             'product_id' => $product->id,
@@ -850,9 +938,10 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Update existing variants
             if ($request->has('existing_variants') && is_array($request->existing_variants)) {
-                foreach ($request->existing_variants as $variantId => $variantData) {
+                foreach ($validated['existing_variants'] as $variantId => $variantData) {
                     $variant = ProductVariant::find($variantId);
                     if ($variant && $variant->product_id == $product->id) {
+                        $variantData['image'] = $variantData['image'] ?? $variant->image;
                         // Handle variant image removal
                         if (isset($variantData['remove_image']) && $variantData['remove_image'] == '1') {
                             if ($variant->image) {
@@ -866,7 +955,7 @@ class VendorProductController extends Controller implements HasMiddleware
                             if ($variant->image) {
                                 $this->deleteImageIfExists('variants/' . $variant->image);
                             }
-                            $compressed = $this->imageCompressor->compress($variantData['image'], 'variants', 300, 85);
+                            $compressed = $this->compressProductImage($variantData['image'], 'variants', 300, 85);
                             if ($compressed['success']) {
                                 $variantData['image'] = $compressed['filename'];
                             }
@@ -882,6 +971,7 @@ class VendorProductController extends Controller implements HasMiddleware
                             'compare_price' => $variantData['compare_price'] ?? $variant->compare_price,
                             'wholesale_price' => $variantData['wholesale_price'] ?? $variant->wholesale_price,
                             'stock_quantity' => $variantData['stock_quantity'] ?? $variant->stock_quantity,
+                            'stock_status' => ($variantData['stock_quantity'] ?? $variant->stock_quantity) > 0 ? 'instock' : 'outofstock',
                             'image' => $variantData['image'],
                             'image_alt' => $variantData['image_alt'] ?? $variant->image_alt,
                         ]);
@@ -891,15 +981,22 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Add new variants
             if ($request->has('new_variants') && is_array($request->new_variants)) {
-                foreach ($request->new_variants as $variantData) {
+                foreach ($validated['new_variants'] as $variantData) {
+                    // Only server-generated image paths may be persisted.
+                    if (isset($variantData['image']) && !($variantData['image'] instanceof \Illuminate\Http\UploadedFile)) {
+                        unset($variantData['image']);
+                    }
                     // Handle variant image if present
                     if (isset($variantData['image']) && $variantData['image'] instanceof \Illuminate\Http\UploadedFile) {
-                        $compressed = $this->imageCompressor->compress($variantData['image'], 'variants', 300, 85);
+                        $compressed = $this->compressProductImage($variantData['image'], 'variants', 300, 85);
                         if ($compressed['success']) {
                             $variantData['image'] = $compressed['filename'];
                         }
                     }
                     $variantData['product_id'] = $product->id;
+                    $variantData['sku'] = filled($variantData['sku'] ?? null) ? $variantData['sku'] : ('VAR-' . Str::uuid());
+                    $variantData['stock_quantity'] = $variantData['stock_quantity'] ?? 0;
+                    $variantData['stock_status'] = $variantData['stock_quantity'] > 0 ? 'instock' : 'outofstock';
                     ProductVariant::create($variantData);
                 }
             }
@@ -952,11 +1049,13 @@ class VendorProductController extends Controller implements HasMiddleware
 
                         // Check if this attribute has predefined values in attribute_values table
                         $attribute = Attribute::find($attrId);
-                        if ($attribute && $attribute->values()->exists()) {
+                        if (!is_array($value) && $attribute && $attribute->values()->exists()) {
                             // Find the attribute_value_id that matches the selected value
                             $attributeValue = $attribute->values()
-                                ->where('value', $value)
-                                ->orWhere('label', $value)
+                                ->where('status', true)
+                                ->where(function ($query) use ($value) {
+                                    $query->where('value', $value)->orWhere('label', $value);
+                                })
                                 ->first();
 
                             if ($attributeValue) {
@@ -988,12 +1087,12 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Update existing tiers
             if ($request->has('existing_tiers') && is_array($request->existing_tiers)) {
-                foreach ($request->existing_tiers as $tierId => $tierData) {
+                foreach ($validated['existing_tiers'] as $tierId => $tierData) {
                     $tier = ProductTierPrice::find($tierId);
                     if ($tier && $tier->product_id == $product->id) {
                         $tier->update([
                             'min_quantity' => $tierData['min_quantity'] ?? $tier->min_quantity,
-                            'max_quantity' => $tierData['max_quantity'] ?? $tier->max_quantity,
+                            'max_quantity' => $tierData['max_quantity'] ?? null,
                             'price' => $tierData['price'] ?? $tier->price,
                         ]);
                     }
@@ -1002,15 +1101,18 @@ class VendorProductController extends Controller implements HasMiddleware
 
             // Add new tiers
             if ($request->has('new_tiers') && is_array($request->new_tiers)) {
-                foreach ($request->new_tiers as $tierData) {
-                    if (!empty($tierData['min_quantity']) && !empty($tierData['price'])) {
+                foreach ($validated['new_tiers'] as $tierData) {
+                    if (!empty($tierData['min_quantity']) && isset($tierData['price'])) {
                         $tierData['product_id'] = $product->id;
+                        unset($tierData['variant_id']);
                         ProductTierPrice::create($tierData);
                     }
                 }
             }
 
+            $this->normalizeMainImage($product);
             DB::commit();
+            $this->newImagePaths = [];
 
             $this->logActivity(
                 'update',
@@ -1031,17 +1133,25 @@ class VendorProductController extends Controller implements HasMiddleware
             }
 
             return redirect()->route('vendor.products.index')->with('success', 'Product updated successfully.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
+            foreach ($this->newImagePaths as $path) {
+                $this->removeStoredImage($path);
+            }
+            $this->newImagePaths = [];
+            report($e);
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                throw $e;
+            }
 
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to update product: ' . $e->getMessage()
+                    'message' => 'Failed to update product.'
                 ], 500);
             }
 
-            return back()->with('error', 'Failed to update product: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Failed to update product.')->withInput();
         }
     }
 
@@ -1050,14 +1160,14 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function destroy($id)
     {
-        $vendorId = auth('vendor')->id();
+        $vendor = auth('vendor')->user();
 
-        $product = Product::where('vendor_id', $vendorId)->findOrFail($id);
+        $product = Product::where('shop_id', $vendor->shop_id)
+            ->findOrFail($id);
 
-        // Delete images from storage
-        foreach ($product->images as $image) {
-            $this->deleteImageIfExists('products/' . $image->image);
-        }
+        $this->authorizeShopProduct($product);
+
+        // Product uses SoftDeletes: retain media for restoration.
 
         $productName = $product->name;
         $product->delete();
@@ -1080,9 +1190,12 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function toggleStatus($id)
     {
-        $vendorId = auth('vendor')->id();
+        $vendor = auth('vendor')->user();
 
-        $product = Product::where('vendor_id', $vendorId)->findOrFail($id);
+        $product = Product::where('shop_id', $vendor->shop_id)
+            ->findOrFail($id);
+
+        $this->authorizeShopProduct($product);
         $oldStatus = $product->status;
         $product->update(['status' => !$product->status]);
 
@@ -1102,6 +1215,126 @@ class VendorProductController extends Controller implements HasMiddleware
             'status' => $product->status
         ]);
     }
+
+    private function normalizeAdditionalCategories(Request $request): void
+    {
+        $value = $request->input('additional_categories');
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                $request->merge(['additional_categories' => $decoded]);
+            }
+        }
+    }
+
+    private function validateVariantPlan(array $data, ?Product $product = null): void
+    {
+        $fail = static function (string $field, string $message): void {
+            throw \Illuminate\Validation\ValidationException::withMessages([$field => $message]);
+        };
+        $variants = $product ? $product->variants()->get()->keyBy('id') : collect();
+        $removed = array_map('intval', $data['remove_variants'] ?? []);
+        foreach ($removed as $id) {
+            if (!$variants->has($id)) $fail('remove_variants', 'Invalid variant ID.');
+        }
+        $rows = [];
+        foreach ($data['existing_variants'] ?? [] as $id => $row) {
+            if (!$variants->has($id) || in_array((int) $id, $removed, true)) $fail('existing_variants', 'Invalid or removed variant ID.');
+        }
+        foreach ($variants as $id => $variant) {
+            if (in_array((int) $id, $removed, true)) continue;
+            $row = array_filter($data['existing_variants'][$id] ?? [], static fn($v) => $v !== null);
+            $rows[] = [array_replace($variant->toArray(), $row), $id];
+        }
+        foreach ($data['variants'] ?? $data['new_variants'] ?? [] as $row) $rows[] = [$row, null];
+        $pairs = $skus = [];
+        foreach ($rows as [$row, $id]) {
+            $color = (int) ($row['color_id'] ?? 0);
+            $size = (int) ($row['size_id'] ?? 0);
+            if (!$color && !$size) $fail('variants', 'Select a color or size for every variant.');
+            $pair = "$color:$size";
+            if (isset($pairs[$pair])) $fail('variants', 'Duplicate color and size combination.');
+            $pairs[$pair] = true;
+            if (!empty($row['sku'])) {
+                $sku = strtolower($row['sku']);
+                if (isset($skus[$sku])) $fail('variants', 'Duplicate variant SKU.');
+                $skus[$sku] = true;
+                $query = ProductVariant::where('sku', $row['sku']);
+                if ($id !== null) $query->where('id', '!=', $id);
+                if ($query->exists()) $fail('variants', 'Variant SKU already exists.');
+            }
+        }
+        $tiers = $product ? $product->tierPrices()->whereNull('variant_id')->get()->keyBy('id') : collect();
+        $removed = array_map('intval', $data['remove_tiers'] ?? []);
+        foreach ($removed as $id) if (!$tiers->has($id)) $fail('remove_tiers', 'Invalid product tier ID.');
+        foreach ($data['existing_tiers'] ?? [] as $id => $row) {
+            if (!$tiers->has($id) || in_array((int) $id, $removed, true)) $fail('existing_tiers', 'Invalid or removed tier ID.');
+        }
+        $ranges = [];
+        foreach ($tiers as $id => $tier) {
+            if (!in_array((int) $id, $removed, true)) $ranges[] = array_replace($tier->toArray(), $data['existing_tiers'][$id] ?? []);
+        }
+        foreach ($data['tier_prices'] ?? $data['new_tiers'] ?? [] as $row) $ranges[] = $row;
+        usort($ranges, static fn($a, $b) => $a['min_quantity'] <=> $b['min_quantity']);
+        $previous = 0;
+        foreach ($ranges as $row) {
+            $min = (int) $row['min_quantity'];
+            $max = isset($row['max_quantity']) ? (int) $row['max_quantity'] : PHP_INT_MAX;
+            if ($min < 1 || $max < $min || $min <= $previous) $fail('tier_prices', 'Tier quantity ranges must be valid and must not overlap.');
+            $previous = $max;
+        }
+    }
+
+    private function validateCatalogAttributes(array $data): void
+    {
+        $categories = array_filter(array_merge(
+            [$data['primary_category_id'] ?? null],
+            $data['additional_categories'] ?? []
+        ));
+        foreach ($data['attributes'] ?? [] as $id => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $attribute = ctype_digit((string) $id)
+                ? Attribute::active()->whereHas('categories', function ($query) use ($categories) {
+                    $query->whereIn('categories.id', $categories);
+                })->find($id) : null;
+            $values = is_array($value) ? $value : [$value];
+            $valid = $attribute !== null;
+            foreach ($values as $entry) {
+                if (!is_scalar($entry)) {
+                    $valid = false;
+                    break;
+                }
+                if ($attribute && $attribute->values()->exists() && !$attribute->values()
+                    ->where('status', true)->where(function ($query) use ($entry) {
+                        $query->where('value', $entry)->orWhere('label', $entry);
+                    })->exists()) {
+                    $valid = false;
+                    break;
+                }
+            }
+            if (!$valid) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'attributes.' . $id => 'Select a valid attribute and value for the selected categories.',
+                ]);
+            }
+        }
+    }
+
+    private function authorizeShopProduct(Product $product): void
+    {
+        $vendor = auth('vendor')->user();
+
+        abort_unless(
+            $vendor
+                && $vendor->shop_id
+                && $vendor->shop?->isVerified()
+                && (int) $product->shop_id === (int) $vendor->shop_id,
+            403
+        );
+    }
+
 
     /**
      * Generate SKU for product
@@ -1129,7 +1362,7 @@ class VendorProductController extends Controller implements HasMiddleware
         $imageFiles = array_values($images);
 
         foreach ($imageFiles as $index => $imageFile) {
-            $compressed = $this->imageCompressor->compress($imageFile, 'products', 800, 85);
+            $compressed = $this->compressProductImage($imageFile, 'products', 800, 85);
             if ($compressed['success']) {
                 $isMain = isset($isMainFlags[$index]) && $isMainFlags[$index] == '1';
                 $altText = $altTexts[$index] ?? $product->name;
@@ -1187,7 +1420,7 @@ class VendorProductController extends Controller implements HasMiddleware
     private function handleTierPrices($tierPrices, $product)
     {
         foreach ($tierPrices as $tierData) {
-            if (!empty($tierData['min_quantity']) && !empty($tierData['price'])) {
+            if (!empty($tierData['min_quantity']) && isset($tierData['price'])) {
                 $product->tierPrices()->create([
                     'min_quantity' => $tierData['min_quantity'],
                     'max_quantity' => $tierData['max_quantity'] ?? null,
@@ -1200,10 +1433,47 @@ class VendorProductController extends Controller implements HasMiddleware
     /**
      * Delete image if exists
      */
-    private function deleteImageIfExists($path)
+    private function compressProductImage($file, $folder, $width, $quality): array
     {
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
+        $result = $this->imageCompressor->compress($file, $folder, $width, $quality);
+        if (empty($result['success'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'images' => 'An image could not be processed. Please try another image.',
+            ]);
+        }
+        $this->newImagePaths[] = $result['path'];
+        return $result;
+    }
+
+    private function normalizeMainImage(Product $product): void
+    {
+        $main = $product->images()->where('is_main', true)->first()
+            ?? $product->images()->first();
+        if ($main) {
+            $product->images()->where('id', '!=', $main->id)->update(['is_main' => false]);
+            $main->update(['is_main' => true]);
+        }
+    }
+
+    private function deleteImageIfExists($path): void
+    {
+        DB::afterCommit(fn() => $this->removeStoredImage($path));
+    }
+
+    private function removeStoredImage($path): void
+    {
+        if (
+            !is_string($path) || !preg_match('~^(products/(og/)?|variants/)[A-Za-z0-9_.-]+$~D', $path)
+            || in_array(basename($path), ['.', '..'], true)
+        ) {
+            return;
+        }
+        try {
+            if (Storage::disk('public')->exists($path) && !Storage::disk('public')->delete($path)) {
+                report(new \RuntimeException('Product image cleanup failed: ' . $path));
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 
@@ -1212,14 +1482,21 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function analytics(Request $request)
     {
-        $vendorId = auth('vendor')->id();
+        $vendor = auth('vendor')->user();
+
+        abort_unless(
+            $vendor && $vendor->shop?->isVerified(),
+            403
+        );
+
+        $shopId = $vendor->shop_id;
 
         // Date range
         $startDate = $request->get('start_date', now()->subDays(30)->format('Y-m-d'));
         $endDate = $request->get('end_date', now()->format('Y-m-d'));
 
         // Get products with analytics
-        $products = Product::where('vendor_id', $vendorId)
+        $products = Product::where('shop_id', $shopId)
             ->with(['images' => function ($q) {
                 $q->where('is_main', true);
             }])
@@ -1250,7 +1527,7 @@ class VendorProductController extends Controller implements HasMiddleware
         $topOrdersProducts = $products->sortByDesc('total_orders')->take(10);
 
         // Low stock products
-        $lowStockProducts = Product::where('vendor_id', $vendorId)
+        $lowStockProducts = Product::where('shop_id', $shopId)
             ->where('track_stock', true)
             ->whereColumn('stock_quantity', '<=', 'low_stock_threshold')
             ->where('stock_quantity', '>', 0)
@@ -1258,8 +1535,8 @@ class VendorProductController extends Controller implements HasMiddleware
 
         // Statistics
         $totalProducts = $products->count();
-        $activeProducts = Product::where('vendor_id', $vendorId)->where('status', true)->count();
-        $pendingApproval = Product::where('vendor_id', $vendorId)->where('approval_status', 'pending')->count();
+        $activeProducts = Product::where('shop_id', $shopId)->where('status', true)->count();
+        $pendingApproval = Product::where('shop_id', $shopId)->where('approval_status', 'pending')->count();
         $lowStockCount = $lowStockProducts->count();
         $avgOrderValue = $totalOrders > 0 ? $totalRevenue / $totalOrders : 0;
 

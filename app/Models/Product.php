@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use App\Models\Vendor\Shop;
 
 class Product extends Model
 {
@@ -24,6 +25,7 @@ class Product extends Model
         'highlights',
         'brand_id',
         'vendor_id',
+        'shop_id',
         'sku',
         'barcode',
         'price',
@@ -176,6 +178,19 @@ class Product extends Model
         return $query->where('status', true)->where('approval_status', 'approved');
     }
 
+    public function scopeStorefrontVisible($query)
+    {
+        return $query->active()->whereHas('shop', function ($shop) {
+            $shop->where('account_status', 'verified');
+        });
+    }
+
+    public function getStorefrontImageAttribute(): ?string
+    {
+        $image = $this->mainImage?->image ?? $this->images->first()?->image;
+        return $image ? (str_starts_with($image, 'products/') ? $image : 'products/' . $image) : null;
+    }
+
     public function scopeInStock($query)
     {
         return $query->where('stock_status', 'instock');
@@ -215,5 +230,20 @@ class Product extends Model
                 $product->slug = Str::slug($product->name);
             }
         });
+    }
+
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
+    public function scopeForShop($query, $shopId)
+    {
+        return $query->where('shop_id', $shopId);
+    }
+
+    public function isOwnStoreProduct(): bool
+    {
+        return $this->shop?->isOwnStore() ?? false;
     }
 }

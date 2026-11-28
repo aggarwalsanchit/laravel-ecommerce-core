@@ -133,13 +133,13 @@ class DiscountService
         $totalDiscount = 0;
 
         foreach ($cartItems as $item) {
-            if ($discount->isProductEligible($item['product'])) {
+            if ($discount->isValid($item['product'], $user, $cartTotal)) {
                 $applicableProducts[] = $item['product']->id;
                 $totalDiscount += $discount->calculateDiscount($item['product']->price, $item['quantity']);
             }
         }
 
-        if (empty($applicableProducts) && $discount->target_type !== 'all_products') {
+        if (empty($applicableProducts)) {
             return [
                 'has_discount' => false,
                 'original_total' => $cartTotal,
@@ -160,6 +160,7 @@ class DiscountService
             ];
         }
 
+        $totalDiscount = min(max(0, $cartTotal), $totalDiscount);
         $finalTotal = max(0, $cartTotal - $totalDiscount);
 
         return [
@@ -169,7 +170,7 @@ class DiscountService
             'discount_amount' => $totalDiscount,
             'discount_name' => $discount->name,
             'discount_code' => $discount->code,
-            'discount_percentage' => $discount->discount_type === 'percentage' ? $discount->discount_value : round(($totalDiscount / $cartTotal) * 100, 2),
+            'discount_percentage' => $discount->discount_type === 'percentage' ? $discount->discount_value : ($cartTotal > 0 ? round(($totalDiscount / $cartTotal) * 100, 2) : 0),
             'message' => 'Coupon applied successfully!'
         ];
     }

@@ -52,7 +52,7 @@ class Discount extends Model
 
     public function isValid($product = null, $user = null, $cartTotal = null)
     {
-        if (!$this->status) return false;
+        if (!$this->status || $this->max_usage_per_user) return false;
 
         $now = now();
         if ($this->start_date && $now < $this->start_date) return false;
@@ -60,9 +60,10 @@ class Discount extends Model
 
         if ($this->total_usage_limit && $this->used_count >= $this->total_usage_limit) return false;
 
-        if ($this->min_purchase_amount && $cartTotal && $cartTotal < $this->min_purchase_amount) return false;
+        if ($this->min_purchase_amount && ($cartTotal === null || $cartTotal < $this->min_purchase_amount)) return false;
 
-        if ($this->user_groups && !empty($this->user_groups) && $user) {
+        if ($this->user_groups && !empty($this->user_groups)) {
+            if (!$user) return false;
             $userGroup = $user->group ?? 'regular';
             if (!in_array($userGroup, $this->user_groups)) return false;
         }
@@ -78,6 +79,8 @@ class Discount extends Model
             return true;
         }
 
+        if (in_array($this->target_type, ['user_groups', 'min_purchase', 'holiday_special'], true)) return true;
+
         if (!$this->target_ids || empty($this->target_ids)) {
             return false;
         }
@@ -87,18 +90,18 @@ class Discount extends Model
                 return in_array($product->id, $this->target_ids);
 
             case 'categories':
-                return in_array($product->category_id, $this->target_ids);
+                return in_array($product->primary_category_id, $this->target_ids) || $product->categories()->whereIn('categories.id', $this->target_ids)->exists();
 
             case 'subcategories':
-                $productSubcategoryIds = $product->subcategories->pluck('id')->toArray();
+                $productSubcategoryIds = $product->categories()->whereNotNull('categories.parent_id')->pluck('categories.id')->toArray();
                 return !empty(array_intersect($productSubcategoryIds, $this->target_ids));
 
             case 'colors':
-                $productColorIds = $product->colors->pluck('id')->toArray();
+                $productColorIds = $product->variants()->pluck('color_id')->toArray();
                 return !empty(array_intersect($productColorIds, $this->target_ids));
 
             case 'sizes':
-                $productSizeIds = $product->sizes->pluck('id')->toArray();
+                $productSizeIds = $product->variants()->pluck('size_id')->toArray();
                 return !empty(array_intersect($productSizeIds, $this->target_ids));
 
             case 'custom_attributes':
@@ -110,7 +113,7 @@ class Discount extends Model
                     return false;
                 }
 
-                $productAttributeValues = $product->customAttributes()
+                $productAttributeValues = $product->attributeValues()
                     ->where('attribute_id', $attributeId)
                     ->pluck('attribute_value_id')
                     ->toArray();
@@ -118,7 +121,7 @@ class Discount extends Model
                 return !empty(array_intersect($productAttributeValues, $attributeValueIds));
 
             case 'clearance':
-                return $product->is_clearance || $product->clearance == true;
+                return false;
 
             default:
                 return false;
@@ -127,7 +130,8 @@ class Discount extends Model
 
     public function calculateDiscount($price, $quantity = 1)
     {
-        $subtotal = $price * $quantity;
+        $subtotal = max(0, $price) * max(0, $quantity);
+        if ($this->free_shipping_only) return 0;
 
         switch ($this->discount_type) {
             case 'percentage':
@@ -148,11 +152,12 @@ class Discount extends Model
                 $discount = 0;
         }
 
-        return $discount;
+        return round(max(0, min($subtotal, $discount)), 2);
     }
 
     public function getDiscountInfo($product, $quantity = 1)
     {
+        $quantity = max(1, (int) $quantity);
         $discountAmount = $this->calculateDiscount($product->price, $quantity);
         $finalPrice = max(0, $product->price - ($discountAmount / $quantity));
 

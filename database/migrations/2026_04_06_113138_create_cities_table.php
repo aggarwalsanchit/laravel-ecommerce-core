@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('cities', function (Blueprint $table) {
             $table->mediumIncrements('id');
             $table->string('name', 191);
-            $table->foreignId('state_id')->constrained('states')->onDelete('cascade');
+            $table->unsignedMediumInteger('state_id');
             $table->string('state_code', 191);
-            $table->foreignId('country_id')->constrained('countries')->onDelete('cascade');
+            $table->unsignedMediumInteger('country_id');
             $table->char('country_code', 2);
             $table->decimal('latitude', 10, 8);
             $table->decimal('longitude', 11, 8);

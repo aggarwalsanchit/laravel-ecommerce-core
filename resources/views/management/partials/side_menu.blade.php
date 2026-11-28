@@ -198,7 +198,7 @@
                         <li class="side-nav-item">
                             <a href="{{ route('admin.discounts.index') }}" class="side-nav-link">
                                 <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
-                                <span class="menu-text"> Discounts </span>
+                                <span class="menu-text"> Discounts1 </span>
                             </a>
                         </li>
                     @endif
@@ -211,203 +211,223 @@
                         </li>
                     @endif
                 @elseif(Auth::guard('vendor')->check())
-                    @php $vendor = auth()->guard('vendor')->user(); @endphp
+                    @php
+                        $vendor = Auth::guard('vendor')->user();
+                        $shop = $vendor->shop;
+
+                        $isVerified = $shop &&
+                            $shop->account_status === 'verified';
+                    @endphp
                     @if ($vendor->can('view_dashboard'))
                         <li class="side-nav-item">
                             <a href="{{ route('vendor.dashboard') }}"
                                 class="side-nav-link {{ request()->routeIs('vendor.dashboard') ? 'active' : '' }}">
-                                <span class="menu-icon"><i class="ti ti-dashboard"></i></span>
-                                <span class="menu-text"> Dashboard </span>
+
+                                <span class="menu-icon">
+                                    <i class="ti ti-dashboard"></i>
+                                </span>
+
+                                <span class="menu-text">
+                                    Dashboard
+                                </span>
                             </a>
                         </li>
                     @endif
                     <li class="side-nav-title mt-2">Apps & Pages</li>
                     {{-- Complete Profile Menu (Show for pending vendors OR if profile not complete) --}}
-                    @if ($vendor->shop->account_status === 'pending' || $vendor->shop->profile_completed < 70)
-                        @if ($vendor->can('complete_profile'))
-                            <li class="side-nav-item">
-                                <a href="{{ route('vendor.complete-profile') }}"
-                                    class="side-nav-link {{ request()->routeIs('vendor.complete-profile') ? 'active' : '' }}">
-                                    <span class="menu-icon"><i class="ti ti-edit"></i></span>
-                                    <span class="menu-text">Complete Profile</span>
-                                    @if ($vendor->profile_completed > 0)
-                                        <span class="badge bg-warning ms-0">{{ $vendor->profile_completed }}%</span>
-                                    @endif
-                                </a>
-                            </li>
-                        @endif
+                    @if (
+                        $shop &&
+                        in_array($shop->account_status, ['pending', 'rejected']) &&
+                        $vendor->is_owner &&
+                        $vendor->can('complete_profile')
+                    )
+                        <li class="side-nav-item">
+                            <a href="{{ route('vendor.complete-profile') }}"
+                                class="side-nav-link {{ request()->routeIs('vendor.complete-profile') ? 'active' : '' }}">
+
+                                <span class="menu-icon">
+                                    <i class="ti ti-user-check"></i>
+                                </span>
+
+                                <span class="menu-text">
+                                    Complete Profile
+                                </span>
+                            </a>
+                        </li>
                     @endif
 
-                    @if ($vendor->can('view_staff'))
+                    @if ($isVerified)
+                        @if ($vendor->can('view_staff'))
+                            <li class="side-nav-item">
+                                <a data-bs-toggle="collapse" href="#sidebarEcommerce" aria-expanded="false"
+                                    aria-controls="sidebarEcommerce" class="side-nav-link">
+                                    <span class="menu-icon"><i class="ti ti-user-filled"></i></span>
+                                    <span class="menu-text"> Staff </span>
+                                    <span class="menu-arrow"></span>
+                                </a>
+                                <div class="collapse" id="sidebarEcommerce">
+                                    <ul class="sub-menu">
+                                        <li class="side-nav-item">
+                                            <a href="{{ route('vendor.staff.index') }}" class="side-nav-link">
+                                                <span class="menu-text">Staff</span>
+                                            </a>
+                                        </li>
+                                        <li class="side-nav-item">
+                                            <a href="{{ route('vendor.permissions.index') }}" class="side-nav-link">
+                                                <span class="menu-text">Permissions</span>
+                                            </a>
+                                        </li>
+                                        <li class="side-nav-item">
+                                            <a href="{{ route('vendor.roles.index') }}" class="side-nav-link">
+                                                <span class="menu-text">Roles</span>
+                                            </a>
+                                        </li>
+
+                                    </ul>
+                                </div>
+                            </li>
+                        @endif
+                        @if (
+                            $vendor->can('view_categories') ||
+                                $vendor->can('view_colors') ||
+                                $vendor->can('view_sizes') ||
+                                $vendor->can('view_attributes'))
+                            <li class="side-nav-item">
+                                <a data-bs-toggle="collapse" href="#sidebarAttributes" aria-expanded="false"
+                                    aria-controls="sidebarAttributes"
+                                    class="side-nav-link {{ request()->routeIs('vendor.users.index') ? 'active' : '' }}">
+                                    <span class="menu-icon"><i class="ti ti-user-filled"></i></span>
+                                    <span class="menu-text"> Attributes</span>
+                                    <span class="menu-arrow"></span>
+                                </a>
+                                <div class="collapse" id="sidebarAttributes">
+                                    <ul class="sub-menu">
+                                        @if ($vendor->can('view_categories'))
+                                            <li
+                                                class="side-nav-item {{ request()->routeIs('vendor.users.index') ? 'active' : '' }}">
+                                                <a href="{{ route('vendor.categories.index') }}" class="side-nav-link">
+                                                    <span class="menu-text">Categories</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($vendor->can('view_colors'))
+                                            <li
+                                                class="side-nav-item {{ request()->routeIs('vendor.permissions.index') ? 'active' : '' }}">
+                                                <a href="{{ route('vendor.colors.index') }}" class="side-nav-link">
+                                                    <span class="menu-text">Colors</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($vendor->can('view_sizes'))
+                                            <li
+                                                class="side-nav-item {{ request()->routeIs('vendor.roles.index') ? 'active' : '' }}">
+                                                <a href="{{ route('vendor.sizes.index') }}" class="side-nav-link">
+                                                    <span class="menu-text">Sizes</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($vendor->can('view_brands'))
+                                            <li
+                                                class="side-nav-item {{ request()->routeIs('vendor.permissions.index') ? 'active' : '' }}">
+                                                <a href="{{ route('vendor.brands.index') }}" class="side-nav-link">
+                                                    <span class="menu-text">Brands</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($vendor->can('view_attributes'))
+                                            <li
+                                                class="side-nav-item {{ request()->routeIs('vendor.roles.index') ? 'active' : '' }}">
+                                                <a href="{{ route('vendor.attributes.index') }}" class="side-nav-link">
+                                                    <span class="menu-text">Custom Attributes</span>
+                                                </a>
+                                            </li>
+                                        @endif
+
+                                    </ul>
+                                </div>
+                            </li>
+                        @endif
+                        {{-- @if ($vendor->can('view_discounts'))
+                            <li class="side-nav-item">
+                                <a href="{{ route('vendor.discounts.index') }}" class="side-nav-link">
+                                    <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
+                                    <span class="menu-text"> Discounts </span>
+                                </a>
+                            </li>
+                        @endif --}}
+                        @if ($vendor->can('view_products'))
                         <li class="side-nav-item">
+                            <a href="{{ route('vendor.products.index') }}" class="side-nav-link">
+                                <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
+                                <span class="menu-text"> Products </span>
+                            </a>
+                        </li>
+                        @endif
+                        {{-- <li class="side-nav-item">
                             <a data-bs-toggle="collapse" href="#sidebarEcommerce" aria-expanded="false"
                                 aria-controls="sidebarEcommerce" class="side-nav-link">
                                 <span class="menu-icon"><i class="ti ti-user-filled"></i></span>
-                                <span class="menu-text"> Staff </span>
+                                <span class="menu-text"> Product Attributes </span>
                                 <span class="menu-arrow"></span>
                             </a>
                             <div class="collapse" id="sidebarEcommerce">
                                 <ul class="sub-menu">
                                     <li class="side-nav-item">
-                                        <a href="{{ route('vendor.staff.index') }}" class="side-nav-link">
-                                            <span class="menu-text">Staff</span>
+                                        <a href="{{ route('vendor.categories.index') }}" class="side-nav-link">
+                                            <span class="menu-text">Categories</span>
                                         </a>
                                     </li>
                                     <li class="side-nav-item">
-                                        <a href="{{ route('vendor.permissions.index') }}" class="side-nav-link">
-                                            <span class="menu-text">Permissions</span>
+                                        <a href="{{ route('vendor.sizes.index') }}" class="side-nav-link">
+                                            <span class="menu-text">Sizes</span>
                                         </a>
                                     </li>
                                     <li class="side-nav-item">
-                                        <a href="{{ route('vendor.roles.index') }}" class="side-nav-link">
-                                            <span class="menu-text">Roles</span>
+                                        <a href="{{ route('vendor.colors.index') }}" class="side-nav-link">
+                                            <span class="menu-text">Colour</span>
                                         </a>
                                     </li>
-
                                 </ul>
                             </div>
                         </li>
-                    @endif
-                    @if (
-                        $vendor->can('view_categories') ||
-                            $vendor->can('view_colors') ||
-                            $vendor->can('view_sizes') ||
-                            $vendor->can('view_attributes'))
+
                         <li class="side-nav-item">
-                            <a data-bs-toggle="collapse" href="#sidebarAttributes" aria-expanded="false"
-                                aria-controls="sidebarAttributes"
-                                class="side-nav-link {{ request()->routeIs('vendor.users.index') ? 'active' : '' }}">
+                            <a data-bs-toggle="collapse" href="#sidebarEcommerce" aria-expanded="false"
+                                aria-controls="sidebarEcommerce" class="side-nav-link">
                                 <span class="menu-icon"><i class="ti ti-user-filled"></i></span>
-                                <span class="menu-text"> Attributes</span>
+                                <span class="menu-text"> Custom Attributes </span>
                                 <span class="menu-arrow"></span>
                             </a>
-                            <div class="collapse" id="sidebarAttributes">
+                            <div class="collapse" id="sidebarEcommerce">
                                 <ul class="sub-menu">
-                                    @if ($vendor->can('view_categories'))
-                                        <li
-                                            class="side-nav-item {{ request()->routeIs('vendor.users.index') ? 'active' : '' }}">
-                                            <a href="{{ route('vendor.categories.index') }}" class="side-nav-link">
-                                                <span class="menu-text">Categories</span>
-                                            </a>
-                                        </li>
-                                    @endif
-                                    @if ($vendor->can('view_colors'))
-                                        <li
-                                            class="side-nav-item {{ request()->routeIs('vendor.permissions.index') ? 'active' : '' }}">
-                                            <a href="{{ route('vendor.colors.index') }}" class="side-nav-link">
-                                                <span class="menu-text">Colors</span>
-                                            </a>
-                                        </li>
-                                    @endif
-                                    @if ($vendor->can('view_sizes'))
-                                        <li
-                                            class="side-nav-item {{ request()->routeIs('vendor.roles.index') ? 'active' : '' }}">
-                                            <a href="{{ route('vendor.sizes.index') }}" class="side-nav-link">
-                                                <span class="menu-text">Sizes</span>
-                                            </a>
-                                        </li>
-                                    @endif
-                                    @if ($vendor->can('view_brands'))
-                                        <li
-                                            class="side-nav-item {{ request()->routeIs('vendor.permissions.index') ? 'active' : '' }}">
-                                            <a href="{{ route('vendor.brands.index') }}" class="side-nav-link">
-                                                <span class="menu-text">Brands</span>
-                                            </a>
-                                        </li>
-                                    @endif
-                                    @if ($vendor->can('view_attributes'))
-                                        <li
-                                            class="side-nav-item {{ request()->routeIs('vendor.roles.index') ? 'active' : '' }}">
-                                            <a href="{{ route('vendor.attributes.index') }}" class="side-nav-link">
-                                                <span class="menu-text">Custom Attributes</span>
-                                            </a>
-                                        </li>
-                                    @endif
-
+                                    <li class="side-nav-item">
+                                        <a href="{{ route('vendor.attributes.index') }}" class="side-nav-link">
+                                            <span class="menu-text">Add Attributes</span>
+                                        </a>
+                                    </li>
+                                    <li class="side-nav-item">
+                                        <a href="{{ route('vendor.attribute-groups.index') }}" class="side-nav-link">
+                                            <span class="menu-text">Attributes Groups</span>
+                                        </a>
+                                    </li>
                                 </ul>
                             </div>
                         </li>
-                    @endif
-                    {{-- @if ($vendor->can('view_discounts'))
+
                         <li class="side-nav-item">
                             <a href="{{ route('vendor.discounts.index') }}" class="side-nav-link">
                                 <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
-                                <span class="menu-text"> Discounts </span>
+                                <span class="menu-text"> Discount </span>
                             </a>
                         </li>
-                    @endif --}}
 
-                    <li class="side-nav-item">
-                        <a href="{{ route('vendor.products.index') }}" class="side-nav-link">
-                            <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
-                            <span class="menu-text"> Products </span>
-                        </a>
-                    </li>
-
-                    {{-- <li class="side-nav-item">
-                        <a data-bs-toggle="collapse" href="#sidebarEcommerce" aria-expanded="false"
-                            aria-controls="sidebarEcommerce" class="side-nav-link">
-                            <span class="menu-icon"><i class="ti ti-user-filled"></i></span>
-                            <span class="menu-text"> Product Attributes </span>
-                            <span class="menu-arrow"></span>
-                        </a>
-                        <div class="collapse" id="sidebarEcommerce">
-                            <ul class="sub-menu">
-                                <li class="side-nav-item">
-                                    <a href="{{ route('vendor.categories.index') }}" class="side-nav-link">
-                                        <span class="menu-text">Categories</span>
-                                    </a>
-                                </li>
-                                <li class="side-nav-item">
-                                    <a href="{{ route('vendor.sizes.index') }}" class="side-nav-link">
-                                        <span class="menu-text">Sizes</span>
-                                    </a>
-                                </li>
-                                <li class="side-nav-item">
-                                    <a href="{{ route('vendor.colors.index') }}" class="side-nav-link">
-                                        <span class="menu-text">Colour</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
-
-                    <li class="side-nav-item">
-                        <a data-bs-toggle="collapse" href="#sidebarEcommerce" aria-expanded="false"
-                            aria-controls="sidebarEcommerce" class="side-nav-link">
-                            <span class="menu-icon"><i class="ti ti-user-filled"></i></span>
-                            <span class="menu-text"> Custom Attributes </span>
-                            <span class="menu-arrow"></span>
-                        </a>
-                        <div class="collapse" id="sidebarEcommerce">
-                            <ul class="sub-menu">
-                                <li class="side-nav-item">
-                                    <a href="{{ route('vendor.attributes.index') }}" class="side-nav-link">
-                                        <span class="menu-text">Add Attributes</span>
-                                    </a>
-                                </li>
-                                <li class="side-nav-item">
-                                    <a href="{{ route('vendor.attribute-groups.index') }}" class="side-nav-link">
-                                        <span class="menu-text">Attributes Groups</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
-
-                    <li class="side-nav-item">
-                        <a href="{{ route('vendor.discounts.index') }}" class="side-nav-link">
-                            <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
-                            <span class="menu-text"> Discount </span>
-                        </a>
-                    </li>
-
-                    <li class="side-nav-item">
-                        <a href="{{ route('vendor.products.index') }}" class="side-nav-link">
-                            <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
-                            <span class="menu-text"> Products </span>
-                        </a>
-                    </li> --}}
+                        <li class="side-nav-item">
+                            <a href="{{ route('vendor.products.index') }}" class="side-nav-link">
+                                <span class="menu-icon"><i class="ti ti-folder-filled"></i></span>
+                                <span class="menu-text"> Products </span>
+                            </a>
+                        </li> --}}
+                    @endif
                 @endif
                 <li class="side-nav-item">
                     <a data-bs-toggle="collapse" href="#sidebarEcommerce" aria-expanded="false"

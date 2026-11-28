@@ -72,7 +72,6 @@ return new class extends Migration
 
             // Indexes
             $table->index('account_status');
-            $table->index('verification_status');
             $table->index('shop_slug');
             $table->index('shop_email');
         });

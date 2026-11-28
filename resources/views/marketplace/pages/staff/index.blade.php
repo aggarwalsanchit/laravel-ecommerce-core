@@ -96,10 +96,20 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Staff Management</h3>
-                            @php $vendor = Auth::guard('vendor')->user(); @endphp
-                            @if ($vendor->can('create_staff'))
-                                <a href="{{ route('vendor.staff.create') }}" class="btn btn-primary">
+                           @php
+                                $vendor = Auth::guard('vendor')->user();
+
+                                $canManageStaff = $vendor->is_owner &&
+                                    $vendor->hasRole('store_owner', 'vendor') &&
+                                    $vendor->is_active &&
+                                    $vendor->shop?->account_status === 'verified';
+                            @endphp
+                            @if ($canManageStaff && $vendor->can('create_staff'))
+                                <a href="{{ route('vendor.staff.create') }}"
+                                    class="btn btn-primary">
+
                                     <i class="ti ti-plus me-1"></i> Add New Staff
+
                                 </a>
                             @endif
                         </div>
@@ -155,32 +165,57 @@
                             </div>
 
                             {{-- Bulk Actions --}}
-                            @if ($vendor->can('activate_staff') || $vendor->can('deactivate_staff') || $vendor->can('delete_staff'))
+
+                            @if (
+                                $canManageStaff &&
+                                (
+                                    $vendor->can('edit_staff') ||
+                                    $vendor->can('delete_staff')
+                                )
+                            )
                                 <div class="row mb-3">
                                     <div class="col-12">
                                         <div class="btn-group">
-                                            @if ($vendor->can('activate_staff'))
-                                                <button type="button" class="btn btn-outline-success btn-sm"
+
+                                            @if ($vendor->can('edit_staff'))
+
+                                                <button type="button"
+                                                    class="btn btn-outline-success btn-sm"
                                                     onclick="bulkAction('activate')">
-                                                    <i class="ti ti-check"></i> Activate Selected
+
+                                                    <i class="ti ti-check"></i>
+                                                    Activate Selected
+
                                                 </button>
-                                            @endif
-                                            @if ($vendor->can('deactivate_staff'))
-                                                <button type="button" class="btn btn-outline-warning btn-sm"
+
+                                                <button type="button"
+                                                    class="btn btn-outline-warning btn-sm"
                                                     onclick="bulkAction('deactivate')">
-                                                    <i class="ti ti-x"></i> Deactivate Selected
+
+                                                    <i class="ti ti-x"></i>
+                                                    Deactivate Selected
+
                                                 </button>
+
                                             @endif
+
                                             @if ($vendor->can('delete_staff'))
-                                                <button type="button" class="btn btn-outline-danger btn-sm"
+
+                                                <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
                                                     onclick="bulkAction('delete')">
-                                                    <i class="ti ti-trash"></i> Delete Selected
+
+                                                    <i class="ti ti-trash"></i>
+                                                    Delete Selected
+
                                                 </button>
+
                                             @endif
+
                                         </div>
                                     </div>
                                 </div>
-                            @endcanany
+                            @endif
 
                             {{-- Staff Table --}}
                             <div class="table-responsive" id="staffTableContainer">
@@ -330,20 +365,34 @@
 
         // Select All Checkbox
         $(document).on('change', '#selectAll', function() {
-            $('.staff-checkbox').prop('checked', $(this).prop('checked'));
+
+            $('.staff-checkbox:not(:disabled)')
+                .prop('checked', $(this).prop('checked'));
+
             updateBulkActionButtons();
         });
 
         // Individual checkbox change
         $(document).on('change', '.staff-checkbox', function() {
-            let allChecked = $('.staff-checkbox:checked').length === $('.staff-checkbox').length;
-            $('#selectAll').prop('checked', allChecked);
+
+            let totalSelectable =
+                $('.staff-checkbox:not(:disabled)').length;
+
+            let totalSelected =
+                $('.staff-checkbox:not(:disabled):checked').length;
+
+            $('#selectAll').prop(
+                'checked',
+                totalSelectable > 0 &&
+                totalSelected === totalSelectable
+            );
+
             updateBulkActionButtons();
         });
 
         // Update bulk action buttons state
         function updateBulkActionButtons() {
-            let selectedCount = $('.staff-checkbox:checked').length;
+            let selectedCount = $('.staff-checkbox:not(:disabled):checked').length;
             if (selectedCount > 0) {
                 $('.btn-outline-success, .btn-outline-warning, .btn-outline-danger').prop('disabled', false);
             } else {
@@ -373,7 +422,7 @@
         }).then((result) => {
             if (result.isConfirmed) {
                 let form = $('#deleteForm');
-                form.attr('action', '{{ url('vendor/staff') }}/' + staffId);
+                form.attr('action', @json(route('vendor.staff.index')) + staffId);
                 form.submit();
             }
         });
@@ -423,7 +472,7 @@
     // Bulk Action
     function bulkAction(action) {
         let selectedStaff = [];
-        $('.staff-checkbox:checked').each(function() {
+        $('.staff-checkbox:not(:disabled):checked').each(function() {
             let staffId = $(this).val();
             let staffName = $(this).closest('tr').find('.fw-semibold').first().text() || 'Staff';
             selectedStaff.push({

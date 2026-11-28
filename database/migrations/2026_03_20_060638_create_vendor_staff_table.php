@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('vendor', function (Blueprint $table) {
+        Schema::create('vendors', function (Blueprint $table) {
             $table->id();
             $table->foreignId('shop_id')->constrained('shops')->onDelete('cascade');
 
@@ -46,7 +46,7 @@ return new class extends Migration
             $table->timestamps();
 
             // Indexes
-            $table->index(['shop_id', 'role']);
+            $table->index(['shop_id', 'vendor_role']);
             $table->index('email');
             $table->index('is_active');
             $table->unique(['shop_id', 'email']);
@@ -55,6 +55,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('vendor');
+        Schema::dropIfExists('vendors');
     }
 };

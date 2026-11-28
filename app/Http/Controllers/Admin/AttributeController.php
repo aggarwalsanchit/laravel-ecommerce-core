@@ -27,11 +27,11 @@ class AttributeController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_attributes', only: ['index', 'show', 'analytics', 'manageValues', 'pendingRequests', 'valueRequests']),
-            new Middleware('permission:create_attributes', only: ['create', 'store', 'storeValue']),
-            new Middleware('permission:edit_attributes', only: ['edit', 'update', 'updateValue', 'toggleStatus', 'toggleFeatured', 'toggleFilterable', 'reorderValues', 'bulkAction']),
-            new Middleware('permission:approve_attributes', only: ['approveRequest', 'rejectRequest', 'approveValueRequest', 'rejectValueRequest']),
-            new Middleware('permission:delete_attributes', only: ['destroy', 'destroyValue', 'deleteRequest', 'deleteValueRequest']),
+            new Middleware('permission:view_attributes,admin', only: ['index', 'show', 'analytics', 'manageValues', 'pendingRequests', 'valueRequests', 'viewRequest', 'viewValueRequest', 'attributeAnalytics', 'getByCategories', 'getByCategory']),
+            new Middleware('permission:create_attributes,admin', only: ['create', 'store', 'storeValue', 'quickStore']),
+            new Middleware('permission:edit_attributes,admin', only: ['edit', 'update', 'updateValue', 'toggleStatus', 'toggleFeatured', 'toggleFilterable', 'reorderValues', 'bulkAction', 'bulkRequestAction', 'bulkValueRequestAction']),
+            new Middleware('permission:edit_attributes,admin', only: ['approveRequest', 'rejectRequest', 'approveValueRequest', 'rejectValueRequest']),
+            new Middleware('permission:delete_attributes,admin', only: ['destroy', 'destroyValue', 'deleteRequest', 'deleteValueRequest']),
         ];
     }
 
@@ -131,7 +131,11 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
+            'default_values' => 'nullable|array|max:100',
+            'default_values.*' => 'nullable|string|max:255|distinct',
+            'default_labels' => 'nullable|array|max:100',
+            'default_labels.*' => 'nullable|string|max:255',
             'name' => 'required|string|max:255|unique:attributes,name',
             'type' => 'required|in:text,textarea,number,decimal,select,multiselect,checkbox,radio,date,datetime,color,image,file,url,email,phone',
             'group_id' => 'nullable|exists:attribute_groups,id',
@@ -157,7 +161,7 @@ class AttributeController extends Controller implements HasMiddleware
             'meta_description' => 'nullable|string|max:500',
         ]);
 
-        $data = $request->except(['category_ids']);
+        $data = \Illuminate\Support\Arr::except($validated, ['category_ids', 'default_values', 'default_labels']);
         $data['slug'] = Str::slug($request->name);
         $data['approval_status'] = 'approved';
 
@@ -221,7 +225,7 @@ class AttributeController extends Controller implements HasMiddleware
     {
         $oldData = $attribute->toArray();
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:attributes,name,' . $attribute->id,
             'type' => 'required|in:text,textarea,number,decimal,select,multiselect,checkbox,radio,date,datetime,color,image,file,url,email,phone',
             'group_id' => 'nullable|exists:attribute_groups,id',
@@ -247,7 +251,7 @@ class AttributeController extends Controller implements HasMiddleware
             'meta_description' => 'nullable|string|max:500',
         ]);
 
-        $attribute->update($request->except(['category_ids']));
+        $attribute->update(\Illuminate\Support\Arr::except($validated, ['category_ids']));
 
         // Sync categories
         if ($request->has('category_ids')) {
@@ -299,17 +303,17 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function storeValue(Request $request, Attribute $attribute)
     {
-        $request->validate([
-            'value' => 'required|string|max:255',
+        $validated = $request->validate([
+            'value' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $attribute->id)],
             'label' => 'nullable|string|max:255',
-            'color_code' => 'nullable|string|max:7',
+            'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
             'image' => 'nullable|image|max:1024',
             'price_adjustment' => 'nullable|numeric',
             'weight_adjustment' => 'nullable|numeric',
             'is_default' => 'boolean',
         ]);
 
-        $data = $request->except(['image']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image']);
 
         if ($request->hasFile('image')) {
             $image = $request->file('image');
@@ -329,10 +333,10 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function updateValue(Request $request, AttributeValue $value)
     {
-        $request->validate([
-            'value' => 'required|string|max:255',
+        $validated = $request->validate([
+            'value' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $value->attribute_id)->ignore($value->id)],
             'label' => 'nullable|string|max:255',
-            'color_code' => 'nullable|string|max:7',
+            'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
             'image' => 'nullable|image|max:1024',
             'price_adjustment' => 'nullable|numeric',
             'weight_adjustment' => 'nullable|numeric',
@@ -340,7 +344,7 @@ class AttributeController extends Controller implements HasMiddleware
             'status' => 'boolean',
         ]);
 
-        $data = $request->except(['image', 'remove_image']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image', 'remove_image']);
 
         if ($request->hasFile('image')) {
             if ($value->image) {
@@ -488,6 +492,7 @@ class AttributeController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
+        abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
         $attributeIds = json_decode($request->attribute_ids);
         $attributes = Attribute::whereIn('id', $attributeIds)->get();
         $count = 0;
@@ -820,6 +825,7 @@ class AttributeController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
+        abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
         $requestIds = json_decode($request->request_ids);
         $requests = AttributeRequest::whereIn('id', $requestIds)->get();
 
@@ -1162,6 +1168,7 @@ class AttributeController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
+        abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
         $requestIds = json_decode($request->request_ids);
         $requests = AttributeValueRequest::whereIn('id', $requestIds)->get();
 
@@ -1263,6 +1270,37 @@ class AttributeController extends Controller implements HasMiddleware
             'message' => $message,
             'count' => $count,
             'errors' => $errors
+        ]);
+    }
+    public function quickStore(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255|unique:attributes,name',
+            'type' => 'required|in:text,textarea,number,decimal,select,multiselect,checkbox,radio,date,datetime,color,image,file,url,email,phone',
+            'group_id' => ['nullable', \Illuminate\Validation\Rule::exists('attribute_groups', 'id')->where('status', true)->where('approval_status', 'approved')],
+            'category_ids' => 'nullable|array|max:100',
+            'category_ids.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('categories', 'id')->where('status', true)->where('approval_status', 'approved')],
+        ]);
+        $attribute = DB::transaction(function () use ($data) {
+            $attribute = Attribute::create(array_merge(\Illuminate\Support\Arr::except($data, ['category_ids']), [
+                'slug' => Str::slug($data['name']),
+                'status' => true,
+                'approval_status' => 'approved',
+                'approved_by' => auth('admin')->id(),
+                'approved_at' => now(),
+            ]));
+            $attribute->categories()->sync($data['category_ids'] ?? []);
+            return $attribute;
+        });
+        return response()->json(['success' => true, 'attribute' => $attribute->load('values', 'categories')]);
+    }
+
+    public function attributeAnalytics(Attribute $attribute)
+    {
+        return response()->json([
+            'attribute' => $attribute->loadCount('values', 'productValues'),
+            'usage_count' => $attribute->analytics()->sum('usage_count'),
+            'view_count' => $attribute->analytics()->sum('view_count')
         ]);
     }
 }

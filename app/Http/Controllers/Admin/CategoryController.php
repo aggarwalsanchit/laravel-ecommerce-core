@@ -32,7 +32,7 @@ class CategoryController extends Controller implements HasMiddleware
         return [
             'auth:admin',
             new Middleware('permission:view_categories', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
-            new Middleware('permission:create_categories', only: ['create', 'store']),
+            new Middleware('permission:create_categories', only: ['create', 'store', 'quickStore']),
             new Middleware('permission:edit_categories', only: ['edit', 'update', 'toggleStatus', 'toggleMenu', 'toggleFeatured', 'togglePopular', 'bulkAction']),
             new Middleware('permission:approve_categories', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_categories', only: ['destroy', 'deleteRequest']),
@@ -589,7 +589,7 @@ class CategoryController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:categories,name',
             'description' => 'nullable|string',
             'short_description' => 'nullable|string|max:500',
@@ -609,7 +609,7 @@ class CategoryController extends Controller implements HasMiddleware
             'canonical_url' => 'nullable|url',
         ]);
 
-        $data = $request->except(['image', 'thumbnail_image', 'banner_image']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image', 'thumbnail_image', 'banner_image']);
 
         // Handle main image
         if ($request->hasFile('image')) {
@@ -703,7 +703,7 @@ class CategoryController extends Controller implements HasMiddleware
     {
         $oldData = $category->toArray();
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:categories,name,' . $category->id,
             'description' => 'nullable|string',
             'short_description' => 'nullable|string|max:500',
@@ -723,7 +723,7 @@ class CategoryController extends Controller implements HasMiddleware
             'canonical_url' => 'nullable|url',
         ]);
 
-        $data = $request->except(['image', 'thumbnail_image', 'banner_image', 'remove_image', 'remove_thumbnail', 'remove_banner']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image', 'thumbnail_image', 'banner_image', 'remove_image', 'remove_thumbnail', 'remove_banner']);
 
         // Handle main image
         if ($request->hasFile('image')) {

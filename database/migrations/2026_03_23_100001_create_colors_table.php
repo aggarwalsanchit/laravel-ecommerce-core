@@ -101,7 +101,7 @@ return new class extends Migration
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();
 
-            $table->foreign('vendor_id')->references('id')->on('vendors')->onDelete('cascade');
+            $table->foreign('vendor_id')->references('id')->on('shops')->onDelete('cascade');
             $table->foreign('approved_by')->references('id')->on('admins')->onDelete('set null');
             $table->foreign('created_color_id')->references('id')->on('colors')->onDelete('set null');
 

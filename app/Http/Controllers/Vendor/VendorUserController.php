@@ -4,6 +4,9 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\Vendor;
 use App\Models\Country;
 use App\Models\State;
@@ -36,10 +39,33 @@ class VendorUserController extends Controller implements HasMiddleware
     {
         return [
             'auth:vendor',
-            new Middleware('permission:view_staff', only: ['index', 'show']),
-            new Middleware('permission:create_staff', only: ['create', 'store']),
-            new Middleware('permission:edit_staff', only: ['edit', 'update']),
-            new Middleware('permission:delete_staff', only: ['destroy']),
+            'vendor.verified',
+
+            new Middleware(
+                'permission:view_staff,vendor',
+                only: ['index', 'show']
+            ),
+
+            new Middleware(
+                'permission:create_staff,vendor',
+                only: ['create', 'store']
+            ),
+
+            new Middleware(
+                'permission:edit_staff,vendor',
+                only: [
+                    'edit',
+                    'update',
+                    'activate',
+                    'deactivate',
+                    'toggleStatus',
+                ]
+            ),
+
+            new Middleware(
+                'permission:delete_staff,vendor',
+                only: ['destroy']
+            ),
         ];
     }
 
@@ -64,7 +90,7 @@ class VendorUserController extends Controller implements HasMiddleware
 
         // Filter by role
         if ($request->filled('role')) {
-            $query->where('role', $request->role);
+            $query->where('vendor_role', $request->role);
         }
 
         // Filter by status
@@ -77,7 +103,7 @@ class VendorUserController extends Controller implements HasMiddleware
         }
 
         $staffs = $query->paginate(10);
-        $roles = Role::where('guard_name', 'vendor')->get();
+        $roles = $this->assignableRoles();
 
         // Statistics
         $stats = [
@@ -117,11 +143,21 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function create()
     {
-        $roles = Role::where('guard_name', 'vendor')->get();
-        $permissions = Permission::where('guard_name', 'vendor')->get();
-        $countries = Country::all();
+        $this->authorizeStaffManagement();
 
-        return view('marketplace.pages.staff.create', compact('roles', 'permissions', 'countries'));
+        $roles = $this->assignableRoles();
+
+        $permissions = Permission::where(
+            'guard_name',
+            'vendor'
+        )->get();
+
+        $countries = Country::orderBy('name')->get();
+
+        return view(
+            'marketplace.pages.staff.create',
+            compact('roles', 'permissions', 'countries')
+        );
     }
 
     /**
@@ -129,34 +165,61 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $vendor = Auth::guard('vendor')->user();
+        $vendor = $this->authorizeStaffManagement();
 
-        $request->validate([
+        $validated = $request->validate([
+
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:vendors,email',
-            'password' => 'required|min:8|confirmed',
+
+            'email' => 'required|email|max:255|unique:vendors,email',
+
+            'password' => 'required|string|min:8|confirmed',
+
             'phone_code' => 'nullable|string|max:10',
             'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
+            'address' => 'nullable|string|max:1000',
             'city' => 'nullable|string|max:100',
+
             'country_id' => 'nullable|exists:countries,id',
-            'state_id' => 'nullable|exists:states,id',
+
+            'state_id' => [
+                'nullable',
+                Rule::exists('states', 'id')
+                    ->where('country_id', $request->country_id),
+            ],
+
             'postal_code' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date|before:today',
-            'is_active' => 'boolean',
-            'role' => 'required',
+            'is_active' => 'sometimes|boolean',
+
+            'role' => [
+                'required',
+                'string',
+                Rule::in(config('marketplace.staff_roles', [])),
+                Rule::exists('roles', 'name')
+                    ->where('guard_name', 'vendor'),
+            ],
+
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
-        $data = $request->except(['password', 'role', 'avatar']);
-        $data['password'] = Hash::make($request->password);
-        $data['is_active'] = $request->is_active ?? true;
+        $data = collect($validated)
+            ->except(['password', 'role', 'avatar'])
+            ->all();
+
+        $data['password'] = Hash::make(
+            $validated['password']
+        );
+
         $data['shop_id'] = $vendor->shop_id;
         $data['is_owner'] = false;
-        $data['vendor_role'] =  $request->role;
+        $data['vendor_role'] = $validated['role'];
+        $data['is_active'] = $validated['is_active'] ?? true;
 
-        // Handle avatar upload with compression
+        $avatarPath = null;
+
         if ($request->hasFile('avatar')) {
+
             $compressed = $this->imageCompressor->compress(
                 $request->file('avatar'),
                 'vendor/avatars',
@@ -164,18 +227,41 @@ class VendorUserController extends Controller implements HasMiddleware
                 85
             );
 
-            if ($compressed['success']) {
-                $data['avatar'] = 'vendor/avatars/' . $compressed['filename'];
-            } else {
-                $avatarPath = $request->file('avatar')->store('vendor/avatars', 'public');
-                $data['avatar'] = $avatarPath;
-            }
+            $avatarPath = $compressed['success']
+                ? 'vendor/avatars/' . $compressed['filename']
+                : $request->file('avatar')->store(
+                    'vendor/avatars',
+                    'public'
+                );
+
+            $data['avatar'] = $avatarPath;
         }
 
-        $staff = Vendor::create($data);
-        $staff->assignRole($request->role);
+        try {
 
-        // Log activity
+            $staff = DB::transaction(function () use (
+                $data,
+                $validated
+            ) {
+
+                $staff = Vendor::create($data);
+
+                $staff->syncRoles([
+                    $validated['role']
+                ]);
+
+                return $staff;
+            });
+
+        } catch (\Throwable $e) {
+
+            if ($avatarPath) {
+                Storage::disk('public')->delete($avatarPath);
+            }
+
+            throw $e;
+        }
+
         $this->logActivity(
             'create',
             'staff',
@@ -183,12 +269,12 @@ class VendorUserController extends Controller implements HasMiddleware
             $staff->name,
             null,
             $staff->toArray(),
-            "Created new staff member: {$staff->name} with role: {$request->role}"
+            "Created staff member: {$staff->name}"
         );
 
         return response()->json([
             'success' => true,
-            'message' => 'Staff member created successfully!'
+            'message' => 'Staff member created successfully!',
         ]);
     }
 
@@ -200,8 +286,15 @@ class VendorUserController extends Controller implements HasMiddleware
         $vendor = Auth::guard('vendor')->user();
 
         $staff = Vendor::where('shop_id', $vendor->shop_id)
-            ->with(['roles', 'permissions', 'shop', 'state', 'country'])
-            ->firstOrFail();
+        ->whereKey($id)
+        ->with([
+            'roles',
+            'permissions',
+            'shop',
+            'state',
+            'country'
+        ])
+        ->firstOrFail();
 
         // Log activity
         $this->logActivity(
@@ -222,15 +315,11 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function edit($id)
     {
-        $vendor = Auth::guard('vendor')->user();
-
-        $staff = Vendor::where('shop_id', $vendor->shop_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        $staff = $this->findManageableStaff($id);
 
         $countries = Country::all();
         $states = State::where('country_id', $staff->country_id)->get();
-        $roles = Role::where('guard_name', 'vendor')->get();
+        $roles = $this->assignableRoles();
         $staffRole = $staff->roles->first()->name ?? '';
 
         // Log activity
@@ -252,57 +341,90 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function update(Request $request, $id)
     {
-        $vendor = Auth::guard('vendor')->user();
+        $staff = $this->findManageableStaff($id);
 
-        $staff = Vendor::where('shop_id', $vendor->shop_id)
-            ->where('id', $id)
-            ->firstOrFail();
-
-        // Store old values for logging
         $oldValues = $staff->toArray();
 
-        $request->validate([
+        $validated = $request->validate([
+
             'name' => 'required|string|max:255',
-            'password' => 'nullable|min:8|confirmed',
+
+            'email' => [
+                'sometimes',
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('vendors', 'email')
+                    ->ignore($staff->id),
+            ],
+
+            'password' => 'nullable|string|min:8|confirmed',
+
             'phone_code' => 'nullable|string|max:10',
             'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
+            'address' => 'nullable|string|max:1000',
             'city' => 'nullable|string|max:100',
+
             'country_id' => 'nullable|exists:countries,id',
-            'state_id' => 'nullable|exists:states,id',
+
+            'state_id' => [
+                'nullable',
+                Rule::exists('states', 'id')
+                    ->where(
+                        'country_id',
+                        $request->input(
+                            'country_id',
+                            $staff->country_id
+                        )
+                    ),
+            ],
+
             'postal_code' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date|before:today',
-            'is_active' => 'boolean',
-            'role' => 'required',
+            'is_active' => 'sometimes|boolean',
+
+            'role' => [
+                'required',
+                'string',
+                Rule::in(config('marketplace.staff_roles', [])),
+                Rule::exists('roles', 'name')
+                    ->where('guard_name', 'vendor'),
+            ],
+
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+
             'remove_avatar' => 'nullable|boolean',
         ]);
 
-        $data = $request->except(['password', 'role', 'avatar', 'remove_avatar']);
+        $data = collect($validated)
+            ->except([
+                'password',
+                'role',
+                'avatar',
+                'remove_avatar'
+            ])
+            ->all();
 
-        // Update password only if provided
-        if ($request->filled('password')) {
-            $data['password'] = Hash::make($request->password);
+        if (!empty($validated['password'])) {
+            $data['password'] = Hash::make(
+                $validated['password']
+            );
         }
 
-        $data['is_active'] = $request->is_active ?? true;
+        $data['vendor_role'] = $validated['role'];
 
-        // Handle avatar removal
-        if ($request->has('remove_avatar') && $request->remove_avatar) {
-            if ($staff->avatar && Storage::disk('public')->exists($staff->avatar)) {
-                Storage::disk('public')->delete($staff->avatar);
-                $data['avatar'] = null;
-            }
+        $data['is_active'] = $validated['is_active']
+            ?? $staff->is_active;
+
+        $oldAvatar = $staff->avatar;
+        $newAvatar = null;
+
+        if ($request->boolean('remove_avatar')) {
+            $data['avatar'] = null;
         }
 
-        // Handle avatar upload with compression
         if ($request->hasFile('avatar')) {
-            // Delete old avatar
-            if ($staff->avatar && Storage::disk('public')->exists($staff->avatar)) {
-                Storage::disk('public')->delete($staff->avatar);
-            }
 
-            // Compress and upload avatar
             $compressed = $this->imageCompressor->compress(
                 $request->file('avatar'),
                 'vendor/avatars',
@@ -310,31 +432,49 @@ class VendorUserController extends Controller implements HasMiddleware
                 85
             );
 
-            if ($compressed['success']) {
-                $data['avatar'] = 'vendor/avatars/' . $compressed['filename'];
-            } else {
-                $avatarPath = $request->file('avatar')->store('vendor/avatars', 'public');
-                $data['avatar'] = $avatarPath;
-            }
+            $newAvatar = $compressed['success']
+                ? 'vendor/avatars/' . $compressed['filename']
+                : $request->file('avatar')->store(
+                    'vendor/avatars',
+                    'public'
+                );
+
+            $data['avatar'] = $newAvatar;
         }
 
-        $staff->update($data);
+        try {
 
-        // Log activity with changes
-        $changes = [];
-        foreach ($oldValues as $key => $value) {
-            if (isset($data[$key]) && $oldValues[$key] != $data[$key]) {
-                $changes[$key] = [
-                    'old' => $oldValues[$key],
-                    'new' => $data[$key]
-                ];
+            DB::transaction(function () use (
+                $staff,
+                $data,
+                $validated
+            ) {
+
+                $staff->update($data);
+
+                $staff->syncRoles([
+                    $validated['role']
+                ]);
+
+                // Staff permissions must come from roles.
+                $staff->syncPermissions([]);
+            });
+
+        } catch (\Throwable $e) {
+
+            if ($newAvatar && $newAvatar !== $oldAvatar) {
+                Storage::disk('public')->delete($newAvatar);
             }
+
+            throw $e;
         }
 
-        $description = "Updated staff member: {$staff->name}";
-        if (!empty($changes)) {
-            $fields = array_keys($changes);
-            $description .= " - Changed: " . implode(', ', $fields);
+        if (
+            array_key_exists('avatar', $data) &&
+            $oldAvatar &&
+            $oldAvatar !== $data['avatar']
+        ) {
+            Storage::disk('public')->delete($oldAvatar);
         }
 
         $this->logActivity(
@@ -343,13 +483,13 @@ class VendorUserController extends Controller implements HasMiddleware
             $staff->id,
             $staff->name,
             $oldValues,
-            $staff->toArray(),
-            $description
+            $staff->fresh()->toArray(),
+            "Updated staff member: {$staff->name}"
         );
 
         return response()->json([
             'success' => true,
-            'message' => 'Staff member updated successfully!'
+            'message' => 'Staff member updated successfully!',
         ]);
     }
 
@@ -358,11 +498,7 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function activate($id)
     {
-        $vendor = Auth::guard('vendor')->user();
-
-        $staff = Vendor::where('shop_id', $vendor->shop_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        $staff = $this->findManageableStaff($id);
 
         $oldStatus = $staff->is_active;
         $staff->update(['is_active' => true]);
@@ -388,11 +524,7 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function deactivate($id)
     {
-        $vendor = Auth::guard('vendor')->user();
-
-        $staff = Vendor::where('shop_id', $vendor->shop_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        $staff = $this->findManageableStaff($id);
 
         $oldStatus = $staff->is_active;
         $staff->update(['is_active' => false]);
@@ -418,11 +550,7 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function destroy($id)
     {
-        $vendor = Auth::guard('vendor')->user();
-
-        $staff = Vendor::where('shop_id', $vendor->shop_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        $staff = $this->findManageableStaff($id);
 
         $staffName = $staff->name;
         $staffId = $staff->id;
@@ -461,56 +589,92 @@ class VendorUserController extends Controller implements HasMiddleware
      */
     public function bulkAction(Request $request)
     {
-        $vendor = Auth::guard('vendor')->user();
+        $vendor = $this->authorizeStaffManagement();
 
-        $request->validate([
+        if (is_string($request->staff_ids)) {
+
+            $request->merge([
+                'staff_ids' => json_decode(
+                    $request->staff_ids,
+                    true
+                ),
+            ]);
+        }
+
+        $validated = $request->validate([
             'action' => 'required|in:activate,deactivate,delete',
-            'staff_ids' => 'required|string',
+            'staff_ids' => 'required|array|min:1|max:100',
+            'staff_ids.*' => 'required|integer|distinct|min:1',
         ]);
 
-        $action = $request->action;
-        $staffIds = json_decode($request->staff_ids);
+        $action = $validated['action'];
 
-        // Check permission based on action
-        if ($action === 'activate' && !$vendor->can('edit_staff')) {
-            return response()->json(['success' => false, 'message' => 'You do not have permission to activate staff.'], 403);
-        }
+        $requiredPermission = $action === 'delete'
+            ? 'delete_staff'
+            : 'edit_staff';
 
-        if ($action === 'deactivate' && !$vendor->can('edit_staff')) {
-            return response()->json(['success' => false, 'message' => 'You do not have permission to deactivate staff.'], 403);
-        }
+        abort_unless(
+            $vendor->can($requiredPermission),
+            403,
+            'You do not have permission for this action.'
+        );
 
-        if ($action === 'delete' && !$vendor->can('delete_staff')) {
-            return response()->json(['success' => false, 'message' => 'You do not have permission to delete staff.'], 403);
-        }
-
-        // Get staff members
-        $staffs = Vendor::where('shop_id', $vendor->shop_id)
-            ->whereIn('id', $staffIds)
-            ->get();
-
-        $count = 0;
+        $avatars = [];
         $affectedStaff = [];
 
-        foreach ($staffs as $staff) {
-            $affectedStaff[] = $staff->name;
+        DB::transaction(function () use (
+            $vendor,
+            $validated,
+            $action,
+            &$avatars,
+            &$affectedStaff
+        ) {
 
-            if ($action === 'activate') {
-                $staff->update(['is_active' => true]);
-                $count++;
-            } elseif ($action === 'deactivate') {
-                $staff->update(['is_active' => false]);
-                $count++;
-            } elseif ($action === 'delete') {
-                if ($staff->avatar && Storage::disk('public')->exists($staff->avatar)) {
-                    Storage::disk('public')->delete($staff->avatar);
-                }
-                $staff->delete();
-                $count++;
+            $staffs = Vendor::where(
+                'shop_id',
+                $vendor->shop_id
+            )
+                ->where('is_owner', false)
+                ->where('id', '!=', $vendor->id)
+                ->whereIn('id', $validated['staff_ids'])
+                ->lockForUpdate()
+                ->get();
+
+            if (
+                $staffs->count() !==
+                count($validated['staff_ids'])
+            ) {
+                throw ValidationException::withMessages([
+                    'staff_ids' =>
+                        'One or more selected staff accounts cannot be managed.',
+                ]);
             }
+
+            foreach ($staffs as $staff) {
+
+                $affectedStaff[] = $staff->name;
+
+                if ($action === 'delete') {
+
+                    if ($staff->avatar) {
+                        $avatars[] = $staff->avatar;
+                    }
+
+                    $staff->delete();
+
+                } else {
+
+                    $staff->update([
+                        'is_active' => $action === 'activate',
+                    ]);
+                }
+            }
+        });
+
+        foreach ($avatars as $avatar) {
+            Storage::disk('public')->delete($avatar);
         }
 
-        // Log bulk action
         $this->logActivity(
             $action,
             'staff_bulk',
@@ -518,12 +682,82 @@ class VendorUserController extends Controller implements HasMiddleware
             null,
             null,
             null,
-            "Bulk {$action} on staff: " . implode(', ', $affectedStaff)
+            'Bulk ' . $action . ': ' .
+                implode(', ', $affectedStaff)
         );
 
         return response()->json([
             'success' => true,
-            'message' => "{$count} staff member(s) {$action}d successfully."
+            'message' => count($affectedStaff) .
+                ' staff account(s) processed successfully.',
+        ]);
+    }
+
+    private function authorizeStaffManagement(): Vendor
+    {
+        $vendor = Auth::guard('vendor')->user();
+
+        abort_unless(
+            $vendor &&
+            $vendor->is_owner &&
+            $vendor->hasRole('store_owner', 'vendor') &&
+            $vendor->is_active &&
+            $vendor->shop?->account_status === 'verified',
+            403,
+            'Only an approved store owner can manage staff.'
+        );
+
+        return $vendor;
+    }
+
+    private function assignableRoles()
+    {
+        return Role::where('guard_name', 'vendor')
+            ->whereIn(
+                'name',
+                config('marketplace.staff_roles', [])
+            )
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function findManageableStaff($id): Vendor
+    {
+        $vendor = $this->authorizeStaffManagement();
+
+        return Vendor::where('shop_id', $vendor->shop_id)
+            ->where('is_owner', false)
+            ->where('id', '!=', $vendor->id)
+            ->whereKey($id)
+            ->firstOrFail();
+    }
+
+    public function toggleStatus($id)
+    {
+        $staff = $this->findManageableStaff($id);
+
+        $oldStatus = $staff->is_active;
+
+        $staff->update([
+            'is_active' => !$oldStatus,
+        ]);
+
+        $this->logActivity(
+            'update',
+            'staff',
+            $staff->id,
+            $staff->name,
+            ['is_active' => $oldStatus],
+            ['is_active' => $staff->is_active],
+            "Changed staff status: {$staff->name}"
+        );
+
+        return response()->json([
+            'success' => true,
+            'is_active' => $staff->is_active,
+            'message' => $staff->is_active
+                ? 'Staff member activated successfully.'
+                : 'Staff member deactivated successfully.',
         ]);
     }
 }

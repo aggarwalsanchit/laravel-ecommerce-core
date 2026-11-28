@@ -3,13 +3,66 @@
 @section('title', 'Vendor Dashboard')
 
 @section('content')
-
+@php
+    $currentVendor = auth('vendor')->user();
+    $currentShop = $currentVendor->shop;
+@endphp
     <!-- ============================================================== -->
     <!-- Start Page Content here -->
     <!-- ============================================================== -->
     <div class="page-content">
         <div class="page-container">
+            <div class="row">
+                <div class="col-12">
 
+                    <div class="card">
+                        <div class="card-body">
+
+                            <div class="d-flex align-items-center
+                                justify-content-between flex-wrap gap-3">
+
+                                <div>
+
+                                    <h4 class="mb-1">
+                                        {{ $currentShop->shop_name }}
+                                    </h4>
+
+                                    @if ($currentShop->isOwnStore())
+
+                                        <span class="badge bg-success-subtle text-success">
+                                            <i class="ti ti-rosette-discount-check me-1"></i>
+                                            Official Store
+                                        </span>
+
+                                    @else
+
+                                        <span class="badge bg-primary-subtle text-primary">
+                                            Third Party Store
+                                        </span>
+
+                                    @endif
+
+                                </div>
+
+                                <div class="text-end">
+
+                                    <p class="text-muted mb-1">
+                                        Commission Rate
+                                    </p>
+
+                                    <h4 class="mb-0">
+                                        {{ $currentShop->getEffectiveCommissionRate() }}%
+                                    </h4>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
             <div class="row">
                 <div class="col-12">
                     <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column">
@@ -44,7 +97,7 @@
             </div>
 
             <!-- Store Status Alert -->
-            @if (Auth::guard('vendor')->user()->verification_status !== 'verified')
+            @if (Auth::guard('vendor')->user()->shop?->account_status !== 'verified')
                 <div class="row">
                     <div class="col-12">
                         <div class="alert alert-warning alert-dismissible fade show" role="alert">
@@ -313,7 +366,7 @@
                         <div class="card-header d-flex flex-wrap align-items-center gap-2 border-bottom border-dashed">
                             <h4 class="header-title me-auto">Top Selling Products</h4>
                             @if ($vendor->can('view_products'))
-                                <a href="{{ route('vendor.products') }}" class="btn btn-sm btn-secondary">Manage
+                                <a href="{{ route('vendor.products.index') }}" class="btn btn-sm btn-secondary">Manage
                                     Products</a>
                             @endif
                         </div>

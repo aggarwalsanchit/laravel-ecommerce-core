@@ -5,6 +5,16 @@
 @section('title', 'Staff Details - ' . $staff->name)
 
 @section('content')
+@php
+    $vendor = auth('vendor')->user();
+
+    $canManageStaff = $vendor->is_owner &&
+        $vendor->hasRole('store_owner', 'vendor') &&
+        $vendor->is_active &&
+        $vendor->shop?->account_status === 'verified' &&
+        !$staff->is_owner &&
+        $staff->id !== $vendor->id;
+@endphp
     <div class="page-content">
         <div class="page-container">
 
@@ -69,32 +79,68 @@
                             </div>
 
                             <div class="d-flex justify-content-center gap-2 flex-wrap">
-                                @can('edit_staff', 'vendor')
-                                    <a href="{{ route('vendor.staff.edit', $staff->id) }}" class="btn btn-primary btn-sm">
-                                        <i class="ti ti-edit me-1"></i> Edit Staff
-                                    </a>
-                                @endcan
+                                @if ($canManageStaff)
 
-                                @if ($staff->is_active && auth()->guard('vendor')->user()->can('edit_staff'))
-                                    <button class="btn btn-warning btn-sm"
-                                        onclick="confirmDeactivate({{ $staff->id }})">
-                                        <i class="ti ti-user-x me-1"></i> Deactivate
-                                    </button>
-                                @elseif (!$staff->is_active && auth()->guard('vendor')->user()->can('edit_staff'))
-                                    <button class="btn btn-success btn-sm" onclick="confirmActivate({{ $staff->id }})">
-                                        <i class="ti ti-check me-1"></i> Activate
-                                    </button>
-                                @endif
+    @if ($vendor->can('edit_staff'))
 
-                                @can('delete_staff', 'vendor')
-                                    <button class="btn btn-danger btn-sm" onclick="confirmDelete({{ $staff->id }})">
-                                        <i class="ti ti-trash me-1"></i> Delete
-                                    </button>
-                                @endcan
+        <a href="{{ route('vendor.staff.edit', $staff->id) }}"
+            class="btn btn-primary btn-sm">
 
-                                <a href="{{ route('vendor.staff.index') }}" class="btn btn-secondary btn-sm">
-                                    <i class="ti ti-arrow-left me-1"></i> Back
-                                </a>
+            <i class="ti ti-edit me-1"></i>
+            Edit
+
+        </a>
+
+        @if ($staff->is_active)
+
+            <button type="button"
+                class="btn btn-warning btn-sm"
+                onclick="confirmDeactivate({{ $staff->id }})">
+
+                <i class="ti ti-user-x me-1"></i>
+                Deactivate
+
+            </button>
+
+        @else
+
+            <button type="button"
+                class="btn btn-success btn-sm"
+                onclick="confirmActivate({{ $staff->id }})">
+
+                <i class="ti ti-check me-1"></i>
+                Activate
+
+            </button>
+
+        @endif
+
+    @endif
+
+
+    @if ($vendor->can('delete_staff'))
+
+        <button type="button"
+            class="btn btn-danger btn-sm"
+            onclick="confirmDelete({{ $staff->id }})">
+
+            <i class="ti ti-trash me-1"></i>
+            Delete
+
+        </button>
+
+    @endif
+
+@endif
+
+
+<a href="{{ route('vendor.staff.index') }}"
+    class="btn btn-secondary btn-sm">
+
+    <i class="ti ti-arrow-left me-1"></i>
+    Back
+
+</a>
                             </div>
                         </div>
                     </div>
@@ -341,7 +387,10 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     let form = $('#deleteForm');
-                    form.attr('action', '{{ url('vendor/staff') }}/' + staffId);
+                    form.attr(
+                        'action',
+                        @json(route('vendor.staff.destroy', ['id' => $staff->id]))
+                    );
                     form.submit();
                 }
             });
@@ -361,7 +410,10 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     let form = $('#statusForm');
-                    form.attr('action', '{{ url('vendor/staff') }}/' + staffId + '/activate');
+                    form.attr(
+                        'action',
+                        @json(route('vendor.staff.activate', ['id' => $staff->id]))
+                    );
 
                     $.ajax({
                         url: form.attr('action'),
@@ -412,7 +464,10 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     let form = $('#statusForm');
-                    form.attr('action', '{{ url('vendor/staff') }}/' + staffId + '/deactivate');
+                    form.attr(
+                        'action',
+                        @json(route('vendor.staff.deactivate', ['id' => $staff->id]))
+                    );
 
                     $.ajax({
                         url: form.attr('action'),

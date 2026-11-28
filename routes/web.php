@@ -16,26 +16,18 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\SizeController;
 use App\Http\Controllers\Admin\ColorController;
-use App\Http\Controllers\Admin\DiscountController;
-use App\Http\Controllers\Admin\FabricController;
-use App\Http\Controllers\Admin\OccasionController;
-use App\Http\Controllers\Admin\CollectionController;
-use App\Http\Controllers\Admin\SeasonController;
 use App\Http\Controllers\Admin\AttributeGroupController;
 use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\AttributeValueController;
 use App\Http\Controllers\Admin\ProductController;
-use App\Http\Controllers\Admin\TagController;
+use App\Http\Controllers\VerificationDocumentController;
 
 use App\Http\Controllers\Vendor\VendorApprovedController;
-use App\Http\Controllers\Vendor\VendorManagementController;
 use App\Http\Controllers\Vendor\VendorAuthController;
 use App\Http\Controllers\Vendor\VendorForgotPasswordController;
 use App\Http\Controllers\Vendor\VendorResetPasswordController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 use App\Http\Controllers\Vendor\VendorProductController;
-use App\Http\Controllers\Vendor\VendorOrderController;
-use App\Http\Controllers\Vendor\VendorStaffController;
 use App\Http\Controllers\Vendor\VendorProfileController;
 use App\Http\Controllers\Vendor\VendorCategoryController;
 use App\Http\Controllers\Vendor\VendorBrandController;
@@ -46,8 +38,13 @@ use App\Http\Controllers\Vendor\VendorActivityLogController;
 use App\Http\Controllers\Vendor\VendorColorController;
 use App\Http\Controllers\Vendor\VendorSizeController;
 use App\Http\Controllers\Vendor\VendorAttributeController;
-use App\Http\Controllers\Vendor\VendorAttributeValueController;
 
+use App\Http\Controllers\Frontend\HomeController;
+use App\Http\Controllers\Frontend\ProductController as FrontProductController;
+use App\Http\Controllers\Frontend\CartController;
+use App\Http\Controllers\Frontend\CheckoutController;
+use App\Http\Controllers\Frontend\AuthController as FrontAuthController;
+use App\Http\Controllers\Frontend\OrderController;
 
 // Route::get('/', function () {
 //     return view('welcome');
@@ -91,8 +88,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // ==================== LOCATIONS ================
         Route::get('location/states/{countryId}', [ProfileController::class, 'getStates'])->name('location.states');
-        Route::get('location/cities/{stateId}', [ProfileController::class, 'getCities'])->name('location.cities');
+        Route::get('location/cities/{stateId}', function () {
+            return response()->json([]);
+        })->name('location.cities');
         Route::get('admin/location/phone-code/{countryId}', [ProfileController::class, 'getPhoneCode'])->name('admin.location.phone-code');
+        Route::get('location/phone-code/{countryId}', [ProfileController::class, 'getPhoneCode'])->name('location.phone-code');
 
         // ==================== LOGS ====================
         Route::prefix('activity-logs')->name('activity-logs.')->group(function () {
@@ -101,23 +101,106 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/export/csv', [AdminActivityLogController::class, 'export'])->name('export');
         });
 
+        Route::get('/verification-documents/{id}/download', [
+            VerificationDocumentController::class,
+            'adminDownload'
+        ])->whereNumber('id')
+            ->middleware('permission:approve_vendors,admin')
+            ->name('verification-documents.download');
+
         // ==================== VENDORS =================
-        Route::prefix('vendors')->name('vendors.')->group(function () {
-            Route::get('/', [AdminVendorController::class, 'index'])->name('index');
-            Route::get('/{id}', [AdminVendorController::class, 'show'])->name('show');
-            Route::get('/{id}/staff', [AdminVendorController::class, 'staff'])->name('staff');
-            Route::post('/{id}/change-type', [AdminVendorController::class, 'changeType'])->name('change-type');
-            Route::post('/{id}/approve', [AdminVendorController::class, 'approve'])->name('approve');
-            Route::post('/{id}/reject', [AdminVendorController::class, 'reject'])->name('reject');
-            Route::post('/{id}/suspend', [AdminVendorController::class, 'suspend'])->name('suspend');
-            Route::post('/{id}/send-message', [AdminVendorController::class, 'sendMessage'])->name('send-message');
-            // Staff routes
-            Route::get('/{id}/staff', [AdminVendorController::class, 'staff'])->name('staff');
-            Route::post('/{id}/staff/bulk-action', [AdminVendorController::class, 'staffBulkAction'])->name('staff.bulk-action');
-            Route::post('/staff/{id}/activate', [AdminVendorController::class, 'activateStaff'])->name('staff.activate');
-            Route::post('/staff/{id}/deactivate', [AdminVendorController::class, 'deactivateStaff'])->name('staff.deactivate');
-            Route::delete('/staff/{id}', [AdminVendorController::class, 'deleteStaff'])->name('staff.delete');
-        });
+
+        Route::prefix('vendors')
+            ->name('vendors.')
+            ->middleware('permission:view_vendors,admin')
+            ->group(function () {
+
+                Route::get('/', [
+                    AdminVendorController::class,
+                    'index'
+                ])->name('index');
+
+                Route::get('/{id}', [
+                    AdminVendorController::class,
+                    'show'
+                ])->whereNumber('id')->name('show');
+
+                Route::get('/{id}/staff', [
+                    AdminVendorController::class,
+                    'staff'
+                ])->whereNumber('id')->name('staff');
+
+                Route::post('/{id}/change-type', [
+                    AdminVendorController::class,
+                    'changeType'
+                ])->middleware('role:super_admin,admin')
+                    ->whereNumber('id')
+                    ->name('change-type');
+
+                Route::post('/{id}/approve', [
+                    AdminVendorController::class,
+                    'approve'
+                ])->middleware('permission:approve_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('approve');
+
+                Route::post('/{id}/reject', [
+                    AdminVendorController::class,
+                    'reject'
+                ])->middleware('permission:approve_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('reject');
+
+                Route::post('/{id}/suspend', [
+                    AdminVendorController::class,
+                    'suspend'
+                ])->middleware('permission:suspend_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('suspend');
+
+                Route::post('/{id}/reactivate', [
+                    AdminVendorController::class,
+                    'reactivate'
+                ])->middleware('permission:suspend_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('reactivate');
+
+                Route::post('/{id}/send-message', function () {
+                    abort(503, 'Vendor messaging is under development.');
+                })->middleware('permission:edit_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('send-message');
+
+                // Staff management
+
+                Route::post('/{id}/staff/bulk-action', [
+                    AdminVendorController::class,
+                    'staffBulkAction'
+                ])->middleware('permission:edit_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('staff.bulk-action');
+
+                Route::post('/staff/{id}/activate', [
+                    AdminVendorController::class,
+                    'activateStaff'
+                ])->middleware('permission:edit_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('staff.activate');
+
+                Route::post('/staff/{id}/deactivate', [
+                    AdminVendorController::class,
+                    'deactivateStaff'
+                ])->middleware('permission:edit_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('staff.deactivate');
+
+                Route::delete('/staff/{id}', [
+                    AdminVendorController::class,
+                    'deleteStaff'
+                ])->middleware('permission:delete_vendors,admin')
+                    ->whereNumber('id')
+                    ->name('staff.delete');
+            });
 
         // ==================== CATEGORIES ====================
 
@@ -151,7 +234,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Resource route for categories (must come after custom routes)
         Route::resource('categories', CategoryController::class);
 
-
         // ==================== SIZE ROUTES ====================
         Route::prefix('sizes')->name('sizes.')->group(function () {
 
@@ -177,7 +259,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Resource route for sizes (must come after custom routes)
         Route::resource('sizes', SizeController::class);
-
 
         // Color Routes
         Route::prefix('colors')->name('colors.')->group(function () {
@@ -236,7 +317,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Resource route for brands (must come after custom routes)
         Route::resource('brands', BrandController::class);
-
 
         // ==================== ATTRIBUTE GROUP ROUTES ====================
         Route::prefix('attribute-groups')->name('attribute-groups.')->group(function () {
@@ -306,67 +386,40 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('attributes', AttributeController::class);
 
-
-        // Product routes
+        // Product routes: static endpoints before resource routes.
         Route::prefix('products')->name('products.')->group(function () {
-            Route::get('/', [ProductController::class, 'index'])->name('index');
-            Route::get('/create', [ProductController::class, 'create'])->name('create');
-            Route::post('/', [ProductController::class, 'store'])->name('store');
-            Route::get('/analytics', [ProductController::class, 'analytics'])->name('analytics');
-            Route::get('/{product}', [ProductController::class, 'show'])->name('show');
-            Route::get('/{product}/edit', [ProductController::class, 'edit'])->name('edit');
-            Route::put('/{product}', [ProductController::class, 'update'])->name('update');
-            Route::delete('/{product}', [ProductController::class, 'destroy'])->name('destroy');
-
-            // Toggle routes
-            Route::post('/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->name('toggle-status');
-            Route::post('/{product}/toggle-featured', [ProductController::class, 'toggleFeatured'])->name('toggle-featured');
-
-            // Approval routes (for vendor products)
-            Route::post('/{product}/approve', [ProductController::class, 'approveProduct'])->name('approve');
-            Route::post('/{product}/reject', [ProductController::class, 'rejectProduct'])->name('reject');
-
-            // Bulk action
-            Route::post('/bulk-action', [ProductController::class, 'bulkAction'])->name('bulk-action');
-
             Route::get('/analytics', [ProductController::class, 'analytics'])->name('analytics');
             Route::get('/export-low-stock', [ProductController::class, 'exportLowStock'])->name('export-low-stock');
+            Route::get('/get-fresh-data', function () {
+                abort(503, 'Product refresh is under development.');
+            })->name('get-fresh-data');
+            Route::get('/{product}/analytics', [ProductController::class, 'analytics'])->name('analytics.show');
+            Route::post('/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->name('toggle-status');
+            Route::post('/{product}/toggle-featured', [ProductController::class, 'toggleFeatured'])->name('toggle-featured');
+            Route::post('/{product}/approve', [ProductController::class, 'approveProduct'])->name('approve');
+            Route::post('/{product}/reject', [ProductController::class, 'rejectProduct'])->name('reject');
+            Route::post('/bulk-action', [ProductController::class, 'bulkAction'])->name('bulk-action');
         });
-
-        Route::get('/discounts/analytics', [DiscountController::class, 'analytics'])->name('discounts.analytics');
-        Route::post('/discounts/{discount}/toggle-status', [DiscountController::class, 'toggleStatus'])->name('discounts.toggle-status');
-        Route::post('/discounts/bulk-action', [DiscountController::class, 'bulkAction'])->name('discounts.bulk-action');
-        Route::get('products/{product}/discounts', [DiscountController::class, 'getProductDiscounts'])->name('products.discounts');
-        Route::get('discounts/attribute-values/{attributeId}', [App\Http\Controllers\Admin\DiscountController::class, 'getAttributeValues'])
-            ->name('discounts.attribute-values');
-        Route::resource('discounts', DiscountController::class);
-
-
-
-
-
-
-        Route::post('/products/bulk-action', [ProductController::class, 'bulkAction'])->name('products.bulk-action');
-        Route::post('/products/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
-        Route::post('/products/{product}/toggle-featured', [ProductController::class, 'toggleFeatured'])->name('products.toggle-featured');
-        Route::get('/products/{product}/analytics', [ProductController::class, 'analytics'])->name('products.analytics');
-        Route::get('/products/get-fresh-data', [ProductController::class, 'getFreshData'])->name('products.get-fresh-data');
         Route::resource('products', ProductController::class);
 
-        Route::post('/colors/quick-store', [ColorController::class, 'quickStore'])->name('colors.quick-store');
-        Route::post('/sizes/quick-store', [SizeController::class, 'quickStore'])->name('sizes.quick-store');
+        Route::get('/discounts/analytics', [\App\Http\Controllers\Admin\DiscountController::class, 'analytics'])->name('discounts.analytics');
+        Route::post('/discounts/{discount}/toggle-status', [\App\Http\Controllers\Admin\DiscountController::class, 'toggleStatus'])->name('discounts.toggle-status');
+        Route::post('/discounts/bulk-action', [\App\Http\Controllers\Admin\DiscountController::class, 'bulkAction'])->name('discounts.bulk-action');
+        Route::get('/products/{product}/discounts', [\App\Http\Controllers\Admin\DiscountController::class, 'getProductDiscounts'])->name('products.discounts');
+        Route::get('/discounts/attribute-values/{attributeId}', [\App\Http\Controllers\Admin\DiscountController::class, 'getAttributeValues'])->name('discounts.attribute-values');
+        Route::resource('discounts', \App\Http\Controllers\Admin\DiscountController::class);
+
+        Route::post('/colors/quick-store', [ColorController::class, 'quickStore'])->middleware('permission:create_colors,admin')->name('colors.quick-store');
+        Route::post('/sizes/quick-store', [SizeController::class, 'quickStore'])->middleware('permission:create_sizes,admin')->name('sizes.quick-store');
         Route::post('/categories/quick-store', [CategoryController::class, 'quickStore'])->name('categories.quick-store');
         Route::post('/attributes/quick-store', [AttributeController::class, 'quickStore'])->name('attributes.quick-store');
         Route::post('/attribute-values/quick-store', [AttributeValueController::class, 'quickStore'])->name('attribute-values.quick-store');
 
         //  Route::resource('discounts', App\Http\Controllers\Admin\DiscountController::class);
 
-
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     });
 });
-
-
 
 Route::prefix('marketplace')->name('vendor.')->group(function () {
 
@@ -376,7 +429,7 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
         Route::post('register', [VendorAuthController::class, 'register'])->name('register.submit');
         Route::get('/', [VendorAuthController::class, 'showLoginForm'])->name('login');
         Route::post('login', [VendorAuthController::class, 'login'])->name('login.submit');
-        Route::post('logout', [VendorAuthController::class, 'logout'])->name('logout');
+        // Route::post('logout', [VendorAuthController::class, 'logout'])->name('logout');
         // Password Reset Routes
         Route::get('forgot-password', [VendorForgotPasswordController::class, 'showForgotForm'])->name('password.request');
         Route::post('forgot-password', [VendorForgotPasswordController::class, 'sendResetLink'])->name('password.email');
@@ -387,11 +440,30 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
     // Authenticated Vendor Routes
     Route::middleware('vendor.auth')->group(function () {
         // Dashboard
-        Route::get('/dashboard', [VendorDashboardController::class, 'index'])->name('dashboard');
-        Route::get('complete-profile', [VendorApprovedController::class, 'showCompleteForm'])->name('complete-profile');
-        Route::post('complete-profile', [VendorApprovedController::class, 'saveTab'])->name('profile.save-tab');
+        Route::get('/dashboard', [
+            VendorDashboardController::class,
+            'index'
+        ])->middleware('vendor.permission:view_dashboard')
+            ->name('dashboard');
 
-        Route::prefix('activity-logs')->name('activity-logs.')->group(function () {
+        Route::get('complete-profile', [
+            VendorApprovedController::class,
+            'showCompleteForm'
+        ])->middleware('vendor.permission:complete_profile')
+            ->name('complete-profile');
+
+        Route::post('complete-profile', [
+            VendorApprovedController::class,
+            'saveTab'
+        ])->middleware('vendor.permission:complete_profile')
+            ->name('profile.save-tab');
+
+        Route::post('/logout', [
+            VendorAuthController::class,
+            'logout'
+        ])->name('logout');
+
+        Route::middleware('vendor.verified')->prefix('activity-logs')->name('activity-logs.')->group(function () {
             Route::get('/', [VendorActivityLogController::class, 'index'])->name('index');
             Route::get('/{id}', [VendorActivityLogController::class, 'show'])->name('show');
             Route::get('/export/csv', [VendorActivityLogController::class, 'export'])->name('export');
@@ -406,48 +478,141 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
         });
 
         Route::get('location/states/{countryId}', [VendorProfileController::class, 'getStates'])->name('location.states');
-        Route::get('location/cities/{stateId}', [VendorProfileController::class, 'getCities'])->name('location.cities');
+        Route::get('location/cities/{stateId}', function () {
+            return response()->json([]);
+        })->name('location.cities');
         Route::get('vendor/location/phone-code/{countryId}', [VendorProfileController::class, 'getPhoneCode'])->name('admin.location.phone-code');
+        Route::get('location/phone-code/{countryId}', [VendorProfileController::class, 'getPhoneCode'])->name('location.phone-code');
 
-        Route::prefix('staff')->name('staff.')->group(function () {
-            Route::get('/', [VendorUserController::class, 'index'])->name('index');
-            Route::get('/create', [VendorUserController::class, 'create'])->name('create');
-            Route::post('/', [VendorUserController::class, 'store'])->name('store');
-            Route::get('/{id}', [VendorUserController::class, 'show'])->name('show');
-            Route::get('/{id}/edit', [VendorUserController::class, 'edit'])->name('edit');
-            Route::put('/{id}', [VendorUserController::class, 'update'])->name('update');
-            Route::delete('/{id}', [VendorUserController::class, 'destroy'])->name('destroy');
-            Route::post('/{id}/toggle-status', [VendorUserController::class, 'toggleStatus'])->name('toggle-status');
-            Route::post('/bulk-action', [VendorUserController::class, 'bulkAction'])->name('bulk-action');
-            Route::post('/{id}/resend-invitation', [VendorUserController::class, 'resendInvitation'])->name('resend-invitation');
-        });
+        Route::get('/verification-documents/{id}/download', [VerificationDocumentController::class, 'vendorDownload'])
+            ->whereNumber('id')->name('verification-documents.download');
+
+        // ==================== STAFF MANAGEMENT ====================
+
+        Route::middleware('vendor.verified')
+            ->prefix('staff')
+            ->name('staff.')
+            ->group(function () {
+
+                Route::get('/', [
+                    VendorUserController::class,
+                    'index'
+                ])->name('index');
+
+                Route::get('/create', [
+                    VendorUserController::class,
+                    'create'
+                ])->name('create');
+
+                Route::post('/', [
+                    VendorUserController::class,
+                    'store'
+                ])->name('store');
+
+                Route::post('/bulk-action', [
+                    VendorUserController::class,
+                    'bulkAction'
+                ])->name('bulk-action');
+
+                Route::get('/{id}', [
+                    VendorUserController::class,
+                    'show'
+                ])->whereNumber('id')->name('show');
+
+                Route::get('/{id}/edit', [
+                    VendorUserController::class,
+                    'edit'
+                ])->whereNumber('id')->name('edit');
+
+                Route::put('/{id}', [
+                    VendorUserController::class,
+                    'update'
+                ])->whereNumber('id')->name('update');
+
+                Route::delete('/{id}', [
+                    VendorUserController::class,
+                    'destroy'
+                ])->whereNumber('id')->name('destroy');
+
+                Route::post('/{id}/toggle-status', [
+                    VendorUserController::class,
+                    'toggleStatus'
+                ])->whereNumber('id')->name('toggle-status');
+
+                Route::post('/{id}/activate', [
+                    VendorUserController::class,
+                    'activate'
+                ])->whereNumber('id')->name('activate');
+
+                Route::post('/{id}/deactivate', [
+                    VendorUserController::class,
+                    'deactivate'
+                ])->whereNumber('id')->name('deactivate');
+
+                Route::post('/{id}/resend-invitation', function () {
+                    abort(503, 'Staff invitations are not yet implemented.');
+                })->middleware('vendor.permission:create_staff')
+                    ->whereNumber('id')
+                    ->name('resend-invitation');
+            });
 
         // ==================== USERS ====================
-        Route::prefix('users')->name('users.')->group(function () {
-            Route::resource('/', VendorUserController::class);
-            Route::post('/{user}/activate', [VendorUserController::class, 'activate'])->name('activate');
-            Route::post('/{user}/deactivate', [VendorUserController::class, 'deactivate'])->name('deactivate');
-            Route::post('/bulk-action', [VendorUserController::class, 'bulkAction'])->name('bulk-action');
+        Route::middleware('vendor.verified')
+            ->prefix('users')
+            ->name('users.')
+            ->group(function () {
+                Route::resource('/', VendorUserController::class);
+                Route::post('/{user}/activate', [VendorUserController::class, 'activate'])->name('activate');
+                Route::post('/{user}/deactivate', [VendorUserController::class, 'deactivate'])->name('deactivate');
+                Route::post('/bulk-action', [VendorUserController::class, 'bulkAction'])->name('bulk-action');
+            });
+
+        // ==================== ROLES AND PERMISSIONS ====================
+
+        Route::middleware([
+            'vendor.verified',
+            'vendor.protect-permissions',
+        ])->group(function () {
+
+            Route::resource(
+                'roles',
+                VendorRoleController::class
+            );
+
+            Route::get('/roles/{role}/assign-permissions', [
+                VendorRoleController::class,
+                'assignPermissions'
+            ])->name('roles.assign-permissions');
+
+            Route::post('/roles/{role}/sync-permissions', [
+                VendorRoleController::class,
+                'syncPermissions'
+            ])->name('roles.sync-permissions');
+
+            Route::post('/roles/bulk-action', [
+                VendorRoleController::class,
+                'bulkAction'
+            ])->name('roles.bulk-action');
+
+            Route::resource(
+                'permissions',
+                VendorPermissionController::class
+            );
+
+            Route::post('/permissions/bulk-action', [
+                VendorPermissionController::class,
+                'bulkAction'
+            ])->name('permissions.bulk-action');
         });
-        // ==================== ROLES ====================
-        Route::resource('roles', VendorRoleController::class);
-        Route::get('/roles/{role}/assign-permissions', [VendorRoleController::class, 'assignPermissions'])->name('roles.assign-permissions');
-        Route::post('/roles/{role}/sync-permissions', [VendorRoleController::class, 'syncPermissions'])->name('roles.sync-permissions');
-        Route::post('/roles/bulk-action', [VendorRoleController::class, 'bulkAction'])->name('roles.bulk-action');
-
-        // ==================== PERMISSIONS ====================
-        Route::resource('permissions', VendorPermissionController::class);
-        Route::post('/permissions/bulk-action', [VendorPermissionController::class, 'bulkAction'])->name('permissions.bulk-action');
-
 
         // ==================== CATEGORIES ====================
 
         // Category Routes
-        Route::prefix('categories')->name('categories.')->group(function () {
+        Route::middleware('vendor.verified')->prefix('categories')->name('categories.')->group(function () {
             // View categories
             Route::get('/', [VendorCategoryController::class, 'index'])->name('index');
             Route::get('/requests', [VendorCategoryController::class, 'myRequests'])->name('requests.index');
-            Route::get('/{id}', [VendorCategoryController::class, 'show'])->name('show');
+            Route::get('/{id}', [VendorCategoryController::class, 'show'])->whereNumber('id')->name('show');
 
             // Category requests
 
@@ -464,13 +629,12 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             Route::get('/tree', [VendorCategoryController::class, 'getCategoryTree'])->name('tree');
         });
 
-
         // ==================== SIZE ROUTES ====================
-        Route::prefix('sizes')->name('sizes.')->group(function () {
+        Route::middleware('vendor.verified')->prefix('sizes')->name('sizes.')->group(function () {
             // View sizes
             Route::get('/', [VendorSizeController::class, 'index'])->name('index');
             Route::get('/requests', [VendorSizeController::class, 'myRequests'])->name('requests.index');
-            Route::get('/{id}', [VendorSizeController::class, 'show'])->name('show');
+            Route::get('/{id}', [VendorSizeController::class, 'show'])->whereNumber('id')->name('show');
 
             // Size requests
             Route::get('/request/create', [VendorSizeController::class, 'createRequest'])->name('request.create');
@@ -482,13 +646,12 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             Route::get('/by-category/{categoryId}', [VendorSizeController::class, 'getSizesByCategory'])->name('by-category');
         });
 
-
         // Color Routes (Read-only for vendors)
-        Route::prefix('colors')->name('colors.')->group(function () {
+        Route::middleware('vendor.verified')->prefix('colors')->name('colors.')->group(function () {
             // View colors
             Route::get('/', [VendorColorController::class, 'index'])->name('index');
             Route::get('/requests', [VendorColorController::class, 'myRequests'])->name('requests.index');
-            Route::get('/{id}', [VendorColorController::class, 'show'])->name('show');
+            Route::get('/{id}', [VendorColorController::class, 'show'])->whereNumber('id')->name('show');
 
             // Color requests
             Route::get('/request/create', [VendorColorController::class, 'createRequest'])->name('request.create');
@@ -497,15 +660,14 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             Route::delete('/requests/{id}', [VendorColorController::class, 'cancelRequest'])->name('requests.cancel');
         });
 
-
         // ==================== ATTRIBUTE GROUP ROUTES ====================
         // Attribute Routes (Read-only for vendors)
-        Route::prefix('attributes')->name('attributes.')->group(function () {
+        Route::middleware('vendor.verified')->prefix('attributes')->name('attributes.')->group(function () {
             // View attributes
             Route::get('/', [VendorAttributeController::class, 'index'])->name('index');
             Route::get('/requests', [VendorAttributeController::class, 'myRequests'])->name('requests.index');
             Route::get('/value-requests', [VendorAttributeController::class, 'myValueRequests'])->name('value-requests.index');
-            Route::get('/{id}', [VendorAttributeController::class, 'show'])->name('show');
+            Route::get('/{id}', [VendorAttributeController::class, 'show'])->whereNumber('id')->name('show');
 
             // Attribute requests
             Route::get('/request/create', [VendorAttributeController::class, 'createRequest'])->name('request.create');
@@ -524,18 +686,17 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             Route::get('/by-category/{categoryId}', [VendorAttributeController::class, 'getAttributesByCategory'])->name('by-category');
             Route::get('/values/{attributeId}', [VendorAttributeController::class, 'getAttributeValues'])->name('values');
 
-
             Route::post('/by-categories', [VendorAttributeController::class, 'getByCategories'])->name('by-categories');
         });
 
         // ==================== BRANDS (VENDOR) ====================
 
         // Brand Routes (same pattern as categories)
-        Route::prefix('brands')->name('brands.')->group(function () {
+        Route::middleware('vendor.verified')->prefix('brands')->name('brands.')->group(function () {
             // View brands
             Route::get('/', [VendorBrandController::class, 'index'])->name('index');
             Route::get('/requests', [VendorBrandController::class, 'myRequests'])->name('requests.index');
-            Route::get('/{id}', [VendorBrandController::class, 'show'])->name('show');
+            Route::get('/{id}', [VendorBrandController::class, 'show'])->whereNumber('id')->name('show');
 
             // Brand requests
             Route::get('/request/create', [VendorBrandController::class, 'createRequest'])->name('request.create');
@@ -549,34 +710,33 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             Route::get('/all', [VendorBrandController::class, 'getAllBrands'])->name('all');
         });
 
-
-
-
-
-        Route::get('/orders', [VendorOrderController::class, 'index'])->name('orders');
-
-        Route::post('/logout', [VendorAuthController::class, 'logout'])->name('logout');
+        Route::get('/orders', function () {
+            abort(503, 'Module is under development.');
+        })->middleware(['vendor.verified', 'vendor.permission:view_orders'])->name('orders');
 
         // Profile Management
 
-
         // Shop Settings
-        Route::get('/settings', [VendorSettingsController::class, 'edit'])->name('settings.edit');
-        Route::put('/settings', [VendorSettingsController::class, 'update'])->name('settings.update');
+        Route::get('/settings', function () {
+            abort(503, 'Module is under development.');
+        })->middleware(['vendor.verified', 'vendor.permission:manage_store_settings'])->name('settings.edit');
+        Route::put('/settings', function () {
+            abort(503, 'Module is under development.');
+        })->middleware(['vendor.verified', 'vendor.permission:manage_store_settings'])->name('settings.update');
 
         // ==================== PRODUCTS (VENDOR) ====================
 
         // Product Routes
-        Route::prefix('products')->name('products.')->group(function () {
+        Route::middleware('vendor.verified')->prefix('products')->name('products.')->group(function () {
             Route::get('/analytics', [VendorProductController::class, 'analytics'])->name('analytics');
 
             // Toggle status
             Route::post('/{id}/toggle-status', [VendorProductController::class, 'toggleStatus'])->name('toggle-status');
         });
-        Route::resource('products', VendorProductController::class);
+        Route::resource('products', VendorProductController::class)->middleware('vendor.verified');
 
         // Order Management
-        // Route::get('/products', [VendorOrderController::class, 'index'])->name('products');
+        // Route::get('/products', function () { abort(503, 'Module is under development.'); })->name('products');
         // Route::get('/orders/{order}', [VendorOrderController::class, 'show'])->name('orders.show');
         // Route::post('/orders/{order}/update-status', [VendorOrderController::class, 'updateStatus'])->name('orders.update-status');
 
@@ -585,14 +745,18 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
         // Route::post('/staff/{staff}/toggle-status', [VendorStaffController::class, 'toggleStatus'])->name('staff.toggle-status');
 
         // Reports
-        Route::get('/reports/sales', [VendorDashboardController::class, 'salesReport'])->name('reports.sales');
-        Route::get('/reports/products', [VendorDashboardController::class, 'productReport'])->name('reports.products');
+        Route::get('/reports/sales', [VendorDashboardController::class, 'salesReport'])->middleware(['vendor.verified', 'vendor.permission:view_reports'])->name('reports.sales');
+        Route::get('/reports/products', function () {
+            abort(503, 'productReport is under development.');
+        })->middleware(['vendor.verified', 'vendor.permission:view_reports'])->name('reports.products');
 
         // Analytics
-        Route::get('/analytics', [VendorDashboardController::class, 'analytics'])->name('analytics');
+        Route::get('/analytics', function () {
+            abort(503, 'analytics is under development.');
+        })->middleware(['vendor.verified', 'vendor.permission:view_analytics'])->name('analytics');
 
         // Payouts
-        Route::get('/payouts', [VendorDashboardController::class, 'payouts'])->name('payouts');
+        Route::get('/payouts', [VendorDashboardController::class, 'payouts'])->middleware(['vendor.verified', 'vendor.permission:view_withdrawals'])->name('payouts');
     });
 });
 
@@ -606,5 +770,39 @@ Route::get('get-cities', function (Request $request) {
 
 Route::get('get-subcategories', function (Request $request) {
     $category = \App\Models\Category::with('children')->find($request->category_id);
+    abort_unless($category, 404);
     return response()->json($category->children);
 })->name('get.subcategories');
+
+Route::name('frontend.')->group(function () {
+
+    // Home / product listing
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+
+    // Products
+    Route::get('/products', [FrontProductController::class, 'index'])->name('products.index');
+    Route::get('/products/{product:slug}', [FrontProductController::class, 'show'])->name('products.show');
+
+    // Cart
+    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
+    Route::patch('/cart/{rowId}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/{rowId}', [CartController::class, 'remove'])->name('cart.remove');
+
+    // Checkout (requires login as a customer)
+    Route::middleware('auth:web')->group(function () {
+        Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+        Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    });
+
+    // Customer auth
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [FrontAuthController::class, 'showLogin'])->name('login');
+        Route::post('/login', [FrontAuthController::class, 'login'])->name('login.submit');
+        Route::get('/register', [FrontAuthController::class, 'showRegister'])->name('register');
+        Route::post('/register', [FrontAuthController::class, 'register'])->name('register.submit');
+    });
+    Route::post('/logout', [FrontAuthController::class, 'logout'])->name('logout')->middleware('auth');
+});

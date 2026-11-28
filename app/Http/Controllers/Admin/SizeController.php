@@ -33,7 +33,7 @@ class SizeController extends Controller implements HasMiddleware
         return [
             'auth:admin',
             new Middleware('permission:view_sizes', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
-            new Middleware('permission:create_sizes', only: ['create', 'store']),
+            new Middleware('permission:create_sizes', only: ['create', 'store', 'quickStore']),
             new Middleware('permission:edit_sizes', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular', 'bulkAction']),
             new Middleware('permission:approve_sizes', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_sizes', only: ['destroy', 'deleteRequest']),
@@ -532,9 +532,43 @@ class SizeController extends Controller implements HasMiddleware
     /**
      * Store newly created size.
      */
+    public function quickStore(Request $request)
+    {
+        abort_unless(auth('admin')->user()->can('create_sizes'), 403);
+        $data = $request->validate([
+            'name' => 'required|string|max:255|unique:sizes,name',
+            'code' => 'required|string|max:20|unique:sizes,code',
+            'gender' => 'required|in:Men,Women,Unisex,Kids',
+            'category_ids' => 'nullable|array|max:100',
+            'category_ids.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('categories', 'id')->where('status', true)->where('approval_status', 'approved')],
+        ]);
+        $slug = Str::slug($data['name'] . '-' . $data['gender']);
+        \Illuminate\Support\Facades\Validator::make(['slug' => $slug], [
+            'slug' => 'required|string|max:255|unique:sizes,slug',
+        ])->validate();
+        $item = DB::transaction(function () use ($data, $slug) {
+            $item = Size::create(array_merge(\Illuminate\Support\Arr::only($data, ['name', 'code', 'gender']), [
+                'slug' => $slug,
+                'status' => true,
+                'approval_status' => 'approved',
+                'approved_by' => auth('admin')->id(),
+                'approved_at' => now(),
+            ]));
+            $item->categories()->sync($data['category_ids'] ?? []);
+            return $item;
+        });
+        $this->logActivity('quick_create', 'size', 'admin', $item->id, $item->name, null, $item->toArray(), 'Quick created size: ' . $item->name);
+        return response()->json([
+            'success' => true,
+            'size' => $item,
+            'sizes' => Size::where('status', true)->where('approval_status', 'approved')->orderBy('name')->get(['id', 'name', 'code']),
+            'message' => 'Size added successfully',
+        ], 201);
+    }
+
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:sizes,name',
             'code' => 'required|string|max:20|unique:sizes,code',
             'gender' => 'required|in:Men,Women,Unisex,Kids',
@@ -563,7 +597,7 @@ class SizeController extends Controller implements HasMiddleware
             'meta_description' => 'nullable|string|max:500',
         ]);
 
-        $data = $request->except(['image', 'category_ids']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image', 'category_ids']);
 
         // Handle image
         if ($request->hasFile('image')) {
@@ -639,7 +673,7 @@ class SizeController extends Controller implements HasMiddleware
     {
         $oldData = $size->toArray();
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:sizes,name,' . $size->id,
             'code' => 'required|string|max:20|unique:sizes,code,' . $size->id,
             'gender' => 'required|in:Men,Women,Unisex,Kids',
@@ -668,7 +702,7 @@ class SizeController extends Controller implements HasMiddleware
             'meta_description' => 'nullable|string|max:500',
         ]);
 
-        $data = $request->except(['image', 'category_ids', 'remove_image']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image', 'category_ids', 'remove_image']);
 
         // Handle image
         if ($request->hasFile('image')) {

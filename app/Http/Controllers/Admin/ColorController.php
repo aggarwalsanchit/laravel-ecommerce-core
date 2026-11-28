@@ -32,7 +32,7 @@ class ColorController extends Controller implements HasMiddleware
         return [
             'auth:admin',
             new Middleware('permission:view_colors', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
-            new Middleware('permission:create_colors', only: ['create', 'store']),
+            new Middleware('permission:create_colors', only: ['create', 'store', 'quickStore']),
             new Middleware('permission:edit_colors', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular', 'bulkAction']),
             new Middleware('permission:approve_colors', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_colors', only: ['destroy', 'deleteRequest']),
@@ -530,9 +530,40 @@ class ColorController extends Controller implements HasMiddleware
     /**
      * Store newly created color.
      */
+    public function quickStore(Request $request)
+    {
+        abort_unless(auth('admin')->user()->can('create_colors'), 403);
+        $data = $request->validate([
+            'name' => 'required|string|max:255|unique:colors,name',
+            'code' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/', 'unique:colors,code'],
+        ]);
+        $slug = Str::slug($data['name']);
+        \Illuminate\Support\Facades\Validator::make(['slug' => $slug], [
+            'slug' => 'required|string|max:255|unique:colors,slug',
+        ])->validate();
+        $item = DB::transaction(function () use ($data, $slug) {
+            $item = Color::create(array_merge(\Illuminate\Support\Arr::only($data, ['name', 'code']), [
+                'slug' => $slug,
+                'status' => true,
+                'approval_status' => 'approved',
+                'approved_by' => auth('admin')->id(),
+                'approved_at' => now(),
+            ]));
+
+            return $item;
+        });
+        $this->logActivity('quick_create', 'color', 'admin', $item->id, $item->name, null, $item->toArray(), 'Quick created color: ' . $item->name);
+        return response()->json([
+            'success' => true,
+            'color' => $item,
+            'colors' => Color::where('status', true)->where('approval_status', 'approved')->orderBy('name')->get(['id', 'name', 'code']),
+            'message' => 'Color added successfully',
+        ], 201);
+    }
+
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:colors,name',
             'code' => 'required|string|max:7|unique:colors,code',
             'rgb' => 'nullable|string|max:50',
@@ -548,7 +579,7 @@ class ColorController extends Controller implements HasMiddleware
             'focus_keyword' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->except(['image']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image']);
 
         // Handle image
         if ($request->hasFile('image')) {
@@ -617,7 +648,7 @@ class ColorController extends Controller implements HasMiddleware
     {
         $oldData = $color->toArray();
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:colors,name,' . $color->id,
             'code' => 'required|string|max:7|unique:colors,code,' . $color->id,
             'rgb' => 'nullable|string|max:50',
@@ -633,7 +664,7 @@ class ColorController extends Controller implements HasMiddleware
             'focus_keyword' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->except(['image', 'remove_image']);
+        $data = \Illuminate\Support\Arr::except($validated, ['image', 'remove_image']);
 
         // Handle image
         if ($request->hasFile('image')) {

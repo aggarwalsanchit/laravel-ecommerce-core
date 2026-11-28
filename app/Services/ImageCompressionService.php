@@ -22,6 +22,7 @@ class ImageCompressionService
      */
     public function compress($file, $folder = 'images', $maxWidth = 1920, $quality = 85)
     {
+        $path = null;
         try {
             $image = $this->manager->read($file);
 
@@ -49,7 +50,9 @@ class ImageCompressionService
             $path = $folder . '/' . $filename;
 
             // Store compressed image
-            Storage::disk('public')->put($path, $encoded);
+            if (!Storage::disk('public')->put($path, $encoded)) {
+                throw new \RuntimeException('Image storage write failed.');
+            }
 
             // Get compressed size
             $compressedSize = Storage::disk('public')->size($path);
@@ -67,7 +70,14 @@ class ImageCompressionService
                     'compressed' => "{$dimensions['width']}x{$dimensions['height']}"
                 ]
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            if ($path !== null) {
+                try {
+                    Storage::disk('public')->delete($path);
+                } catch (\Throwable $cleanupError) {
+                    report($cleanupError);
+                }
+            }
             \Log::error('Image compression failed: ' . $e->getMessage());
 
             return [

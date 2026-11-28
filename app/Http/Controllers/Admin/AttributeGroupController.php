@@ -22,11 +22,11 @@ class AttributeGroupController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_attribute_groups', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
-            new Middleware('permission:create_attribute_groups', only: ['create', 'store']),
-            new Middleware('permission:edit_attribute_groups', only: ['edit', 'update', 'toggleStatus', 'bulkAction']),
-            new Middleware('permission:approve_attribute_groups', only: ['approveRequest', 'rejectRequest']),
-            new Middleware('permission:delete_attribute_groups', only: ['destroy', 'deleteRequest']),
+            new Middleware('permission:view_attributes,admin', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
+            new Middleware('permission:create_attributes,admin', only: ['create', 'store']),
+            new Middleware('permission:edit_attributes,admin', only: ['edit', 'update', 'toggleStatus', 'bulkAction', 'bulkRequestAction']),
+            new Middleware('permission:edit_attributes,admin', only: ['approveRequest', 'rejectRequest']),
+            new Middleware('permission:delete_attributes,admin', only: ['destroy', 'deleteRequest']),
         ];
     }
 
@@ -90,7 +90,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255|unique:attribute_groups,name',
             'description' => 'nullable|string',
             'order' => 'nullable|integer',
@@ -101,7 +101,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
             'status' => 'boolean',
         ]);
 
-        $data = $request->all();
+        $data = $validated;
         $data['slug'] = Str::slug($request->name);
         $data['approval_status'] = 'approved';
 
@@ -138,14 +138,14 @@ class AttributeGroupController extends Controller implements HasMiddleware
      * Show form for editing attribute group
      */
     public function edit($id)
-    {   
+    {
         $group = AttributeGroup::find($id);
-    if (!$group) {
-        return redirect()->route('admin.pages.attribute-groups.index')
-            ->with('error', 'Attribute group not found.');
-    }
-    
-    return view('admin.pages.attribute-groups.edit', compact('group'));
+        if (!$group) {
+            return redirect()->route('admin.attribute-groups.index')
+                ->with('error', 'Attribute group not found.');
+        }
+
+        return view('admin.pages.attribute-groups.edit', compact('group'));
     }
 
     /**
@@ -156,7 +156,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
         try {
             // Find the group
             $group = AttributeGroup::find($id);
-            
+
             if (!$group) {
                 if ($request->ajax()) {
                     return response()->json([
@@ -167,9 +167,9 @@ class AttributeGroupController extends Controller implements HasMiddleware
                 return redirect()->route('admin.attribute-groups.index')
                     ->with('error', 'Attribute group not found.');
             }
-            
+
             $oldData = $group->toArray();
-            
+
             // Validate the request
             $request->validate([
                 'name' => 'required|string|max:255|unique:attribute_groups,name,' . $id,
@@ -181,7 +181,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
                 'position' => 'nullable|in:top,sidebar,bottom',
                 'status' => 'boolean',
             ]);
-            
+
             // Prepare data for update
             $data = [
                 'name' => $request->name,
@@ -193,10 +193,10 @@ class AttributeGroupController extends Controller implements HasMiddleware
                 'position' => $request->position ?? 'top',
                 'status' => $request->has('status'),
             ];
-            
+
             // Update the group
             $group->update($data);
-            
+
             // Log activity
             $this->logActivity(
                 'update',
@@ -208,7 +208,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
                 $group->toArray(),
                 "Updated attribute group: {$group->name}"
             );
-            
+
             if ($request->ajax()) {
                 return response()->json([
                     'success' => true,
@@ -216,10 +216,9 @@ class AttributeGroupController extends Controller implements HasMiddleware
                     'group' => $group
                 ]);
             }
-            
-            return redirect()->route('admin.pages.attribute-groups.index')
+
+            return redirect()->route('admin.attribute-groups.index')
                 ->with('success', 'Attribute group updated successfully.');
-                
         } catch (\Illuminate\Validation\ValidationException $e) {
             if ($request->ajax()) {
                 return response()->json([
@@ -229,7 +228,6 @@ class AttributeGroupController extends Controller implements HasMiddleware
                 ], 422);
             }
             throw $e;
-            
         } catch (\Exception $e) {
             if ($request->ajax()) {
                 return response()->json([
@@ -237,7 +235,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
                     'message' => 'Failed to update attribute group: ' . $e->getMessage()
                 ], 500);
             }
-            
+
             return redirect()->back()
                 ->with('error', 'Failed to update attribute group: ' . $e->getMessage())
                 ->withInput();
@@ -247,8 +245,9 @@ class AttributeGroupController extends Controller implements HasMiddleware
     /**
      * Delete attribute group
      */
-    public function destroy(AttributeGroup $group)
+    public function destroy(AttributeGroup $attribute_group)
     {
+        $group = $attribute_group;
         if ($group->attributes()->count() > 0) {
             return response()->json([
                 'success' => false,
@@ -267,8 +266,9 @@ class AttributeGroupController extends Controller implements HasMiddleware
     /**
      * Toggle group status
      */
-    public function toggleStatus(AttributeGroup $group)
+    public function toggleStatus(AttributeGroup $attribute_group)
     {
+        $group = $attribute_group;
         $oldStatus = $group->status;
         $group->update(['status' => !$group->status]);
 
@@ -288,6 +288,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
+        abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
         $groupIds = json_decode($request->group_ids);
         $groups = AttributeGroup::whereIn('id', $groupIds)->get();
         $count = 0;
@@ -338,51 +339,121 @@ class AttributeGroupController extends Controller implements HasMiddleware
      * Analytics dashboard
      */
     public function analytics()
-{
-    // Basic statistics
-    $totalGroups = AttributeGroup::count();
-    $activeGroups = AttributeGroup::where('status', true)->count();
-    $groupsWithAttributes = AttributeGroup::has('attributes')->count();
-    $totalAttributes = Attribute::count();
-    $filterableAttributes = Attribute::where('is_filterable', true)->count();
-    
-    // Average attributes per group
-    $avgAttributesPerGroup = $totalGroups > 0 ? Attribute::count() / $totalGroups : 0;
-    
-    // Groups with most attributes
-    $groupsWithMostAttributes = AttributeGroup::withCount('attributes')
-        ->having('attributes_count', '>', 0)
-        ->orderBy('attributes_count', 'desc')
-        ->take(10)
-        ->get();
-    
-    // Groups by position
-    $groupsByPosition = AttributeGroup::select('position', DB::raw('count(*) as count'))
-        ->groupBy('position')
-        ->get();
-    
-    // Groups by status
-    $groupsByStatus = [
-        (object)['status' => 'active', 'count' => $activeGroups],
-        (object)['status' => 'inactive', 'count' => $totalGroups - $activeGroups]
-    ];
-    
-    // Pending approval count
-    $pendingCount = AttributeGroup::where('approval_status', 'pending')->count();
-    $pendingIds = AttributeGroup::where('approval_status', 'pending')->pluck('id')->toArray();
-    
-    return view('admin.pages.attribute-groups.analytics', compact(
-        'totalGroups',
-        'activeGroups',
-        'groupsWithAttributes',
-        'avgAttributesPerGroup',
-        'totalAttributes',
-        'filterableAttributes',
-        'groupsWithMostAttributes',
-        'groupsByPosition',
-        'groupsByStatus',
-        'pendingCount',
-        'pendingIds'
-    ));
-}
+    {
+        // Basic statistics
+        $totalGroups = AttributeGroup::count();
+        $activeGroups = AttributeGroup::where('status', true)->count();
+        $groupsWithAttributes = AttributeGroup::has('attributes')->count();
+        $totalAttributes = Attribute::count();
+        $filterableAttributes = Attribute::where('is_filterable', true)->count();
+
+        // Average attributes per group
+        $avgAttributesPerGroup = $totalGroups > 0 ? Attribute::count() / $totalGroups : 0;
+
+        // Groups with most attributes
+        $groupsWithMostAttributes = AttributeGroup::withCount('attributes')
+            ->having('attributes_count', '>', 0)
+            ->orderBy('attributes_count', 'desc')
+            ->take(10)
+            ->get();
+
+        // Groups by position
+        $groupsByPosition = AttributeGroup::select('position', DB::raw('count(*) as count'))
+            ->groupBy('position')
+            ->get();
+
+        // Groups by status
+        $groupsByStatus = [
+            (object)['status' => 'active', 'count' => $activeGroups],
+            (object)['status' => 'inactive', 'count' => $totalGroups - $activeGroups]
+        ];
+
+        // Pending approval count
+        $pendingCount = AttributeGroup::where('approval_status', 'pending')->count();
+        $pendingIds = AttributeGroup::where('approval_status', 'pending')->pluck('id')->toArray();
+
+        return view('admin.pages.attribute-groups.analytics', compact(
+            'totalGroups',
+            'activeGroups',
+            'groupsWithAttributes',
+            'avgAttributesPerGroup',
+            'totalAttributes',
+            'filterableAttributes',
+            'groupsWithMostAttributes',
+            'groupsByPosition',
+            'groupsByStatus',
+            'pendingCount',
+            'pendingIds'
+        ));
+    }
+    public function pendingRequests()
+    {
+        return redirect()->route('admin.attribute-groups.index', ['approval_status' => 'pending']);
+    }
+
+    public function viewRequest($id)
+    {
+        return $this->show(AttributeGroup::findOrFail($id));
+    }
+
+    public function approveRequest($id)
+    {
+        $this->moderateGroup($id, true, null);
+        return response()->json(['success' => true, 'message' => 'Group approved.']);
+    }
+
+    public function rejectRequest(Request $request, $id)
+    {
+        $data = $request->validate(['rejection_reason' => 'required|string|max:1000']);
+        $this->moderateGroup($id, false, $data['rejection_reason']);
+        return response()->json(['success' => true, 'message' => 'Group rejected.']);
+    }
+
+    private function moderateGroup($id, bool $approve, ?string $reason): void
+    {
+        DB::transaction(function () use ($id, $approve, $reason) {
+            $group = AttributeGroup::lockForUpdate()->findOrFail($id);
+            abort_unless($group->approval_status === 'pending', 409, 'Group is not pending.');
+            $group->update([
+                'approval_status' => $approve ? 'approved' : 'rejected',
+                'status' => $approve,
+                'approved_by' => auth('admin')->id(),
+                'approved_at' => $approve ? now() : null,
+                'rejection_reason' => $reason
+            ]);
+        });
+    }
+
+    public function deleteRequest($id)
+    {
+        DB::transaction(function () use ($id) {
+            $group = AttributeGroup::lockForUpdate()->findOrFail($id);
+            abort_if($group->approval_status === 'approved' || $group->attributes()->exists(), 409);
+            $group->delete();
+        });
+        return response()->json(['success' => true, 'message' => 'Request deleted.']);
+    }
+
+    public function bulkRequestAction(Request $request)
+    {
+        $ids = $request->input('request_ids');
+        $request->merge(['request_ids' => is_string($ids) ? json_decode($ids, true) : $ids]);
+        $data = $request->validate([
+            'action' => 'required|in:approve,reject,delete',
+            'request_ids' => 'required|array|min:1|max:100',
+            'request_ids.*' => 'required|integer|distinct',
+            'rejection_reason' => 'required_if:action,reject|nullable|string|max:1000'
+        ]);
+        abort_unless(auth('admin')->user()->can($data['action'] === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
+        DB::transaction(function () use ($data) {
+            foreach ($data['request_ids'] as $id) {
+                if ($data['action'] === 'delete') {
+                    $this->deleteRequest($id);
+                } else {
+                    $this->moderateGroup($id, $data['action'] === 'approve', $data['rejection_reason'] ?? null);
+                }
+            }
+        });
+        return response()->json(['success' => true, 'message' => 'Requests processed.']);
+    }
 }

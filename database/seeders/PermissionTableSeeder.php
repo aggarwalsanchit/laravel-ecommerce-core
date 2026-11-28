@@ -1,23 +1,24 @@
 <?php
-
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class PermissionTableSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
-        // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app(PermissionRegistrar::class)
+            ->forgetCachedPermissions();
 
         // =============================================
         // ADMIN GUARD PERMISSIONS
         // =============================================
 
         $adminPermissions = [
+
             // Dashboard
             'view_dashboard',
 
@@ -50,7 +51,7 @@ class PermissionTableSeeder extends Seeder
             'delete_permissions',
             'assign_permissions',
 
-            // Vendor Management
+            // Vendor / Shop Management
             'view_vendors',
             'create_vendors',
             'edit_vendors',
@@ -78,6 +79,12 @@ class PermissionTableSeeder extends Seeder
             'edit_categories',
             'delete_categories',
 
+            // Brand Management
+            'view_brands',
+            'create_brands',
+            'edit_brands',
+            'delete_brands',
+
             // Color Management
             'view_colors',
             'create_colors',
@@ -96,13 +103,13 @@ class PermissionTableSeeder extends Seeder
             'edit_attributes',
             'delete_attributes',
 
-            // Discount Management (For approved vendors)
+            // Discount Management
             'view_discounts',
             'create_discounts',
             'edit_discounts',
             'delete_discounts',
 
-            // Activity Logs Management (For approved vendors)
+            // Activity Logs
             'view_logs',
 
             // Commission Management
@@ -117,7 +124,7 @@ class PermissionTableSeeder extends Seeder
             'view_reports',
             'export_reports',
 
-            // Settings
+            // System Settings
             'manage_system_settings',
             'manage_email_settings',
             'manage_payment_gateways',
@@ -128,20 +135,17 @@ class PermissionTableSeeder extends Seeder
             'resolve_tickets',
         ];
 
-        foreach ($adminPermissions as $permission) {
-            Permission::create(['name' => $permission, 'guard_name' => 'admin']);
-        }
-
         // =============================================
         // VENDOR GUARD PERMISSIONS
         // =============================================
 
         $vendorPermissions = [
-            // Basic Permissions (For pending vendors)
+
+            // Basic Permissions
             'view_dashboard',
             'complete_profile',
 
-            // Profile Permissions
+            // Profile Management
             'view_profile',
             'update_profile',
             'change_password',
@@ -160,7 +164,7 @@ class PermissionTableSeeder extends Seeder
             'delete_permissions',
             'assign_permissions',
 
-            // Product Permissions (For approved vendors)
+            // Product Management
             'view_products',
             'create_products',
             'edit_products',
@@ -193,53 +197,119 @@ class PermissionTableSeeder extends Seeder
             'edit_attributes',
             'delete_attributes',
 
-            // Order Permissions (For approved vendors)
+            // Order Management
             'view_orders',
             'update_order_status',
             'cancel_orders',
             'export_orders',
 
-            // Report Permissions (For approved vendors)
+            // Report Management
             'view_reports',
             'view_analytics',
             'export_reports',
 
-            // Staff Management (For approved vendors)
+            // Staff Management
             'view_staff',
             'create_staff',
             'edit_staff',
             'delete_staff',
             'manage_staff',
 
-            // Store Settings (For approved vendors)
+            // Store Settings
             'manage_store_settings',
             'manage_payment_settings',
             'manage_shipping_settings',
 
-            // Discount Management (For approved vendors)
+            // Discount Management
             'view_discounts',
             'create_discounts',
             'edit_discounts',
             'delete_discounts',
 
-            // Review Management (For approved vendors)
+            // Review Management
             'view_reviews',
             'reply_reviews',
 
-            // Withdrawal Management (For approved vendors)
+            // Withdrawal Management
             'request_withdrawal',
             'view_withdrawals',
 
-            // Activity Logs Management (For approved vendors)
+            // Activity Logs
             'view_logs',
         ];
 
-        foreach ($vendorPermissions as $permission) {
-            Permission::create(['name' => $permission, 'guard_name' => 'vendor']);
-        }
+        // =============================================
+        // REMOVE DUPLICATE PERMISSION NAMES
+        // =============================================
 
-        $this->command->info('All permissions created successfully!');
-        $this->command->info('Admin permissions: ' . count($adminPermissions));
-        $this->command->info('Vendor permissions: ' . count($vendorPermissions));
+        $adminPermissions = array_values(
+            array_unique($adminPermissions)
+        );
+
+        $vendorPermissions = array_values(
+            array_unique($vendorPermissions)
+        );
+
+        // =============================================
+        // CREATE PERMISSIONS
+        // =============================================
+
+        DB::transaction(function () use (
+            $adminPermissions,
+            $vendorPermissions
+        ) {
+
+            foreach ($adminPermissions as $permission) {
+
+                Permission::firstOrCreate([
+                    'name' => $permission,
+                    'guard_name' => 'admin',
+                ]);
+            }
+
+            foreach ($vendorPermissions as $permission) {
+
+                Permission::firstOrCreate([
+                    'name' => $permission,
+                    'guard_name' => 'vendor',
+                ]);
+            }
+        });
+
+        // =============================================
+        // RESET PERMISSION CACHE
+        // =============================================
+
+        app(PermissionRegistrar::class)
+            ->forgetCachedPermissions();
+
+        // =============================================
+        // SEEDER SUMMARY
+        // =============================================
+
+        $this->command->info(
+            '========================================'
+        );
+
+        $this->command->info(
+            'Permissions seeded successfully!'
+        );
+
+        $this->command->table(
+            ['Guard', 'Permissions'],
+            [
+                ['admin', count($adminPermissions)],
+                ['vendor', count($vendorPermissions)],
+            ]
+        );
+
+        $this->command->info(
+            'Total permissions: ' .
+            (count($adminPermissions) + count($vendorPermissions))
+        );
+
+        $this->command->info(
+            '========================================'
+        );
     }
 }

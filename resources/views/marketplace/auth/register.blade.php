@@ -44,7 +44,29 @@
                     <form id="vendorRegisterForm" class="text-start mb-3" method="POST"
                         action="{{ route('vendor.register.submit') }}" enctype="multipart/form-data">
                         @csrf
+                        @if ($errors->any())
+                            <div class="alert alert-danger">
+                                <strong>Registration failed!</strong>
 
+                                <ul class="mb-0 mt-2">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if (session('error'))
+                            <div class="alert alert-danger">
+                                {{ session('error') }}
+                            </div>
+                        @endif
+
+                        @if (session('success'))
+                            <div class="alert alert-success">
+                                {{ session('success') }}
+                            </div>
+                        @endif
                         {{-- Personal Information --}}
                         <div class="row">
                             <div class="col-md-12 mb-3">
@@ -101,6 +123,9 @@
                                     <span class="input-group-text bg-light"><i class="ti ti-lock"></i></span>
                                     <input type="password" id="password_confirmation" name="password_confirmation"
                                         class="form-control" placeholder="Confirm your password" required>
+                                    <button class="btn btn-outline-secondary" type="button" id="toggleConfirmPassword">
+                                        <i class="ti ti-eye"></i>
+                                    </button>
                                 </div>
                                 <div class="invalid-feedback confirm-password-error d-none"></div>
                             </div>
@@ -220,6 +245,12 @@
             $('#togglePassword').on('click', function() {
                 const type = $('#password').attr('type') === 'password' ? 'text' : 'password';
                 $('#password').attr('type', type);
+                $(this).find('i').toggleClass('ti-eye ti-eye-off');
+            });
+
+            $('#toggleConfirmPassword').on('click', function() {
+                const type = $('#password_confirmation').attr('type') === 'password' ? 'text' : 'password';
+                $('#password_confirmation').attr('type', type);
                 $(this).find('i').toggleClass('ti-eye ti-eye-off');
             });
 

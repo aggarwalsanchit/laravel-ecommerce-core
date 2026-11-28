@@ -156,6 +156,13 @@ class ProductController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
+        $vendor = auth('vendor')->user();
+
+        abort_unless(
+            $vendor && $vendor->shop?->isVerified(),
+            403
+        );
+
         $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|unique:products',
@@ -839,5 +846,18 @@ class ProductController extends Controller implements HasMiddleware
             }
         }
         return $result;
+    }
+
+    private function authorizeShopProduct(Product $product): void
+    {
+        $vendor = auth('vendor')->user();
+
+        abort_unless(
+            $vendor
+            && $vendor->shop_id
+            && $vendor->shop?->isVerified()
+            && (int) $product->shop_id === (int) $vendor->shop_id,
+            403
+        );
     }
 }
