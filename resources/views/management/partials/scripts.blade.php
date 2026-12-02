@@ -6,8 +6,7 @@
 <!-- App js -->
 <script src="{{ asset('adminpanel/assets/js/app.js') }}"></script>
 
-<!-- jQuery -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- jQuery 3.7.1 is already included in vendor.min.js; do not replace it. -->
 
 <!-- Other global scripts -->
 <script>
@@ -18,9 +17,5 @@
         }
     });
 
-    // Initialize tooltips
-    $(document).ready(function() {
-        $('[data-bs-toggle="tooltip"]').tooltip();
-        $('[data-bs-toggle="popover"]').popover();
-    });
+    // Tooltips and popovers are initialized once by the existing theme app.js.
 </script>

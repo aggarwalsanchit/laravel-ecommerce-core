@@ -50,28 +50,28 @@
                                 <tr>
                                     <td width="120"><strong>ID:</strong></td>
                                     <td>#{{ $brand->id ?? 'N/A' }}
-                        </div>
-                    </div>
+                        
+                    
                     </td>
                     </tr>
                     <tr>
                         <td><strong>Name:</strong></td>
                         <td>{{ $brand->name ?? 'N/A' }}
-                </div>
-            </div>
+                
+            
             </td>
             </tr>
             <tr>
                 <td><strong>Code:</strong></td>
                 <td><code>{{ $brand->code ?? 'N/A' }}</code>
-        </div>
-    </div>
+        
+    
     </td>
     </tr>
     <tr>
         <td><strong>Slug:</strong></td>
-        <td><code>{{ $brand->slug ?? 'N/A' }}</code></div>
-            </div>
+        <td><code>{{ $brand->slug ?? 'N/A' }}</code>
+            
         </td>
     </tr>
     <tr>
@@ -82,8 +82,8 @@
             @else
                 <span class="badge bg-danger">Inactive</span>
             @endif
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     <tr>
@@ -94,14 +94,14 @@
             @else
                 <span class="badge bg-secondary">Not Featured</span>
             @endif
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     <tr>
         <td><strong>Total Products:</strong></td>
-        <td>{{ number_format($productsCount ?? 0) }} products</div>
-            </div>
+        <td>{{ number_format($productsCount ?? 0) }} products
+            
         </td>
     </tr>
     <tr>
@@ -112,8 +112,8 @@
             @else
                 —
             @endif
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     </table>

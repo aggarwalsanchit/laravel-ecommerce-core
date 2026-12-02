@@ -49,7 +49,7 @@
                                     </li>
                                     <li class="nav-item">
                                         <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo" type="button">
-                                            <i class="ti ti-meta-tag"></i> SEO & Display
+                                            <i class="ti ti-tags"></i> SEO & Display
                                         </button>
                                     </li>
                                 </ul>
@@ -207,12 +207,12 @@
                                                     <label for="icon" class="form-label">Icon Class</label>
                                                     <div class="input-group">
                                                         <span class="input-group-text bg-light">
-                                                            <i class="ti ti-icon"></i>
+                                                            <i class="ti ti-icons"></i>
                                                         </span>
-                                                        <input type="text" class="form-control" id="icon" name="icon" placeholder="ti ti-brand">
+                                                        <input type="text" class="form-control" id="icon" name="icon" placeholder="ti ti-tag">
                                                     </div>
                                                     <div class="invalid-feedback" id="icon-error"></div>
-                                                    <small class="text-muted">e.g., ti ti-brand, ti ti-device-mobile</small>
+                                                    <small class="text-muted">e.g., ti ti-tag, ti ti-device-mobile</small>
                                                 </div>
                                             </div>
 

@@ -49,7 +49,7 @@
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo"
                                             type="button" role="tab">
-                                            <i class="ti ti-meta-tag"></i> SEO & Social
+                                            <i class="ti ti-tags"></i> SEO & Social
                                         </button>
                                     </li>
                                 </ul>
@@ -107,7 +107,7 @@
                                                     <label for="icon" class="form-label">Icon Class</label>
                                                     <div class="input-group">
                                                         <span class="input-group-text bg-light">
-                                                            <i class="ti ti-icon"></i>
+                                                            <i class="ti ti-icons"></i>
                                                         </span>
                                                         <input type="text" class="form-control" id="icon"
                                                             name="icon" placeholder="ti ti-folder">
@@ -148,7 +148,7 @@
                                                             <input type="checkbox" class="form-check-input"
                                                                 id="is_popular" name="is_popular" value="1">
                                                             <label class="form-check-label" for="is_popular">
-                                                                <i class="ti ti-fire"></i> Popular
+                                                                <i class="ti ti-flame"></i> Popular
                                                             </label>
                                                         </div>
                                                         <div class="form-check">

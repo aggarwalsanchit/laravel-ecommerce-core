@@ -75,7 +75,7 @@ class VendorSizeController extends Controller implements HasMiddleware
             ->get();
 
         // Get vendor's pending requests count
-        $pendingRequestsCount = SizeRequest::where('vendor_id', auth('vendor')->id())
+        $pendingRequestsCount = SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->count();
 
@@ -152,7 +152,7 @@ class VendorSizeController extends Controller implements HasMiddleware
         }
 
         // Check if pending request already exists
-        $existingRequest = SizeRequest::where('vendor_id', auth('vendor')->id())
+        $existingRequest = SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where(function ($q) use ($request) {
                 $q->where('requested_name', $request->name)
                     ->orWhere('requested_code', $request->code);
@@ -244,7 +244,7 @@ class VendorSizeController extends Controller implements HasMiddleware
      */
     public function myRequests(Request $request)
     {
-        $query = SizeRequest::where('vendor_id', auth('vendor')->id());
+        $query = SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id));
 
         // Filter by status
         if ($request->filled('status')) {
@@ -259,10 +259,10 @@ class VendorSizeController extends Controller implements HasMiddleware
         $requests = $query->orderBy('created_at', 'desc')->paginate(15);
 
         $statistics = [
-            'total' => SizeRequest::where('vendor_id', auth('vendor')->id())->count(),
-            'pending' => SizeRequest::where('vendor_id', auth('vendor')->id())->where('status', 'pending')->count(),
-            'approved' => SizeRequest::where('vendor_id', auth('vendor')->id())->where('status', 'approved')->count(),
-            'rejected' => SizeRequest::where('vendor_id', auth('vendor')->id())->where('status', 'rejected')->count(),
+            'total' => SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->count(),
+            'pending' => SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'pending')->count(),
+            'approved' => SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'approved')->count(),
+            'rejected' => SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'rejected')->count(),
         ];
 
         return view('marketplace.pages.sizes.my-requests', compact('requests', 'statistics'));
@@ -273,7 +273,7 @@ class VendorSizeController extends Controller implements HasMiddleware
      */
     public function showRequest($id)
     {
-        $request = SizeRequest::where('vendor_id', auth('vendor')->id())
+        $request = SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->with('vendor', 'approvedBy', 'createdSize')
             ->findOrFail($id);
 
@@ -285,7 +285,7 @@ class VendorSizeController extends Controller implements HasMiddleware
      */
     public function cancelRequest($id)
     {
-        $sizeRequest = SizeRequest::where('vendor_id', auth('vendor')->id())
+        $sizeRequest = SizeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->findOrFail($id);
 

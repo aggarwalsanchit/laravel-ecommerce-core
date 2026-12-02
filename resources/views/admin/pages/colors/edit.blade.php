@@ -36,7 +36,7 @@
                                             data-bs-target="#basic" type="button"><i class="ti ti-info-circle"></i> Basic
                                             Info</button></li>
                                     <li class="nav-item"><button class="nav-link" id="seo-tab" data-bs-toggle="tab"
-                                            data-bs-target="#seo" type="button"><i class="ti ti-meta-tag"></i> SEO &
+                                            data-bs-target="#seo" type="button"><i class="ti ti-tags"></i> SEO &
                                             Social</button></li>
                                 </ul>
 
@@ -120,7 +120,7 @@
                                                                 id="is_popular" name="is_popular" value="1"
                                                                 {{ $color->is_popular ? 'checked' : '' }}>
                                                             <label class="form-check-label" for="is_popular"><i
-                                                                    class="ti ti-fire"></i> Popular</label>
+                                                                    class="ti ti-flame"></i> Popular</label>
                                                         </div>
                                                     </div>
                                                 </div>

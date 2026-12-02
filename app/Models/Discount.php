@@ -9,6 +9,11 @@ class Discount extends Model
 {
     protected $table = 'discounts';
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('platform_coupons', fn ($query) => $query->whereNull('discounts.shop_id'));
+    }
+
     protected $fillable = [
         'name',
         'code',

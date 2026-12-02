@@ -1,5 +1,4 @@
 <?php
-
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,44 +13,45 @@ return Application::configure(
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
-        $middleware->redirectGuestsTo(
-            fn() => route('frontend.login')
-        );
-
+        $middleware->web(prepend: [\App\Http\Middleware\SelectPanelSession::class]);
+        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class, \App\Http\Middleware\RequestAudit::class]);
+        $middleware->validateCsrfTokens(except: ['webhooks/razorpay']);
+        $middleware->redirectGuestsTo(fn () => route('frontend.login'));
+        $middleware->redirectUsersTo(fn () => route('frontend.account'));
         $middleware->alias([
 
             'role' =>
-            \Spatie\Permission\Middleware\RoleMiddleware::class,
+                \Spatie\Permission\Middleware\RoleMiddleware::class,
 
             'permission' =>
-            \Spatie\Permission\Middleware\PermissionMiddleware::class,
+                \Spatie\Permission\Middleware\PermissionMiddleware::class,
 
             'role_or_permission' =>
-            \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+                \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
 
             'admin.guest' =>
-            \App\Http\Middleware\RedirectIfAdminAuthenticated::class,
+                \App\Http\Middleware\RedirectIfAdminAuthenticated::class,
 
             'vendor.guest' =>
-            \App\Http\Middleware\RedirectIfVendorAuthenticated::class,
+                \App\Http\Middleware\RedirectIfVendorAuthenticated::class,
 
             'admin.auth' =>
-            \App\Http\Middleware\AdminMiddleware::class,
+                \App\Http\Middleware\AdminMiddleware::class,
 
             'vendor.auth' =>
-            \App\Http\Middleware\VendorMiddleware::class,
+                \App\Http\Middleware\VendorMiddleware::class,
 
             'vendor.permission' =>
-            \App\Http\Middleware\VendorPermission::class,
+                \App\Http\Middleware\VendorPermission::class,
 
             'vendor.verified' =>
-            \App\Http\Middleware\EnsureShopIsVerified::class,
+                \App\Http\Middleware\EnsureShopIsVerified::class,
 
             'vendor.protect-permissions' =>
-            \App\Http\Middleware\ProtectGlobalVendorPermissions::class,
+                \App\Http\Middleware\ProtectGlobalVendorPermissions::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(["gateway_secret", "password", "password_confirmation", "current_password", "access_code", "razorpay_signature", "key_secret", "webhook_secret", "api_secret", "token"]);
     })
     ->create();

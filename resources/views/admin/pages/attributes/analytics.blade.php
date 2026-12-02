@@ -6,6 +6,7 @@
 @section('content')
 <div class="page-content">
     <div class="page-container">
+
         <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
             <div class="flex-grow-1">
                 <h4 class="fs-18 text-uppercase fw-bold mb-0">Attribute Analytics Dashboard</h4>
@@ -18,6 +19,10 @@
                 </ol>
             </div>
         </div>
+@if(auth('admin')->user()?->can('view_reports'))
+<div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2"><span>View the expanded attribute engagement metrics, cart quantities and order activity.</span><a class="btn btn-primary btn-sm" href="{{ route('admin.engagement',['dimension'=>'attribute']) }}">Detailed engagement</a></div></div>
+@endif
+
 
         {{-- Statistics Cards --}}
         <div class="row mb-4">
@@ -133,8 +138,8 @@
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover text-nowrap mb-0">
+                                <thead class="bg-dark-subtle">
                                     <tr><th>#</th><th>Attribute</th><th>Type</th><th>Usage Count</th></tr>
                                 </thead>
                                 <tbody>
@@ -143,7 +148,7 @@
                                             <td>{{ $index + 1 }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
-                                                    @if($attribute->icon)<i class="{{ $attribute->icon }}"></i>@else<i class="ti ti-input"></i>@endif
+                                                    @if($attribute->icon)<i class="{{ $attribute->icon }}"></i>@else<i class="ti ti-forms"></i>@endif
                                                     <span>{{ $attribute->name }}</span>
                                                 </div>
                                             </td>
@@ -151,7 +156,7 @@
                                             <td><span class="fw-bold">{{ number_format($attribute->analytics_sum_usage_count ?? 0) }} uses</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="4" class="text-center py-4"><i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No usage data available</p></td></tr>
+                                        <tr><td colspan="4" class="text-center py-4 table-empty"><i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No usage data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -168,8 +173,8 @@
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover text-nowrap mb-0">
+                                <thead class="bg-dark-subtle">
                                     <tr><th>#</th><th>Attribute</th><th>Type</th><th>Views</th></tr>
                                 </thead>
                                 <tbody>
@@ -178,7 +183,7 @@
                                             <td>{{ $index + 1 }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
-                                                    @if($attribute->icon)<i class="{{ $attribute->icon }}"></i>@else<i class="ti ti-input"></i>@endif
+                                                    @if($attribute->icon)<i class="{{ $attribute->icon }}"></i>@else<i class="ti ti-forms"></i>@endif
                                                     <span>{{ $attribute->name }}</span>
                                                 </div>
                                             </td>
@@ -186,7 +191,7 @@
                                             <td><span class="fw-bold">{{ number_format($attribute->analytics_sum_view_count ?? 0) }} views</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="4" class="text-center py-4"><i class="ti ti-eye-off" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No view data available</p></td></tr>
+                                        <tr><td colspan="4" class="text-center py-4 table-empty"><i class="ti ti-eye-off" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No view data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>

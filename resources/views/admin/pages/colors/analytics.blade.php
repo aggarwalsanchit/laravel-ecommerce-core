@@ -6,6 +6,7 @@
 @section('content')
     <div class="page-content">
         <div class="page-container">
+
             <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
                 <div class="flex-grow-1">
                     <h4 class="fs-18 text-uppercase fw-bold mb-0">Color Analytics Dashboard</h4>
@@ -18,6 +19,10 @@
                     </ol>
                 </div>
             </div>
+@if(auth('admin')->user()?->can('view_reports'))
+<div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2"><span>View the expanded color engagement metrics, cart quantities and order activity.</span><a class="btn btn-primary btn-sm" href="{{ route('admin.engagement',['dimension'=>'color']) }}">Detailed engagement</a></div></div>
+@endif
+
 
             {{-- Statistics Cards --}}
             <div class="row mb-4">
@@ -119,8 +124,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Color</th>
@@ -147,7 +152,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center py-4">
+                                                <td colspan="4" class="text-center py-4 table-empty">
                                                     <i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No view data available</p>
                                                 </td>
@@ -170,8 +175,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Color</th>
@@ -197,7 +202,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center py-4">
+                                                <td colspan="4" class="text-center py-4 table-empty">
                                                     <i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No revenue data available</p>
                                                 </td>
@@ -222,8 +227,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Color</th>
@@ -249,7 +254,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center py-4">
+                                                <td colspan="4" class="text-center py-4 table-empty">
                                                     <i class="ti ti-package-off"
                                                         style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No usage data available</p>
@@ -273,8 +278,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>Color Name</th>
                                             <th>Hex Code</th>
@@ -317,8 +322,8 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
-                                                    <i class="ti ti-check-circle"
+                                                <td colspan="5" class="text-center py-4 table-empty">
+                                                    <i class="ti ti-circle-check"
                                                         style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No pending colors</p>
                                                 </td>
@@ -386,7 +391,7 @@
                             </a>
                             @if (($pendingCount ?? 0) > 0)
                                 <button type="button" class="btn btn-warning" onclick="approveAllPending()">
-                                    <i class="ti ti-check-all me-1"></i> Approve All Pending
+                                    <i class="ti ti-checks me-1"></i> Approve All Pending
                                 </button>
                             @endif
                         </div>

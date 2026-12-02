@@ -1,9 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
-
 return new class extends Migration
 {
     /**
@@ -11,9 +8,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('admins', function (Blueprint $table) {
-            $table->rememberToken();
-        });
+        // Kept as a no-op because remember_token now belongs to the canonical admins schema.
     }
 
     /**
@@ -21,8 +16,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('admins', function (Blueprint $table) {
-            $table->dropColumn('remember_token');
-        });
+        // No-op: the canonical create migration owns this column.
     }
 };

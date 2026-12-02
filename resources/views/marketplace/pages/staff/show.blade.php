@@ -272,7 +272,7 @@
                             @if ($staff->shop)
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     @if ($staff->shop->shop_logo && Storage::disk('public')->exists($staff->shop->shop_logo))
-                                        <img src="{{ Storage::url($staff->shop->shop_logo) }}"
+                                        <img src="{{ asset('storage/'.$staff->shop->shop_logo) }}"
                                             alt="{{ $staff->shop->shop_name }}"
                                             style="width: 60px; height: 60px; object-fit: cover; border-radius: 10px;">
                                     @else
@@ -345,10 +345,7 @@
                             <h5 class="card-title mb-0"><i class="ti ti-history me-1"></i> Recent Activity</h5>
                         </div>
                         <div class="card-body">
-                            <div class="text-center py-4">
-                                <i class="ti ti-activity" style="font-size: 48px; opacity: 0.5;"></i>
-                                <p class="text-muted mt-2">Activity logs coming soon.</p>
-                            </div>
+                            @include('shared.recent-request-activity')
                         </div>
                     </div>
                 </div>

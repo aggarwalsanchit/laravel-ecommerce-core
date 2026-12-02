@@ -35,12 +35,13 @@ class UserController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_users', only: ['index', 'show']),
-            new Middleware('permission:create_users', only: ['create', 'store']),
-            new Middleware('permission:edit_users', only: ['edit', 'update']),
-            new Middleware('permission:delete_users', only: ['destroy']),
-            new Middleware('permission:activate_users', only: ['activate']),
-            new Middleware('permission:deactivate_users', only: ['deactivate']),
+            'role:super_admin,admin',
+            new Middleware('permission:view_users,admin', only: ['index', 'show']),
+            new Middleware('permission:create_users,admin', only: ['create', 'store']),
+            new Middleware('permission:edit_users,admin', only: ['edit', 'update']),
+            new Middleware('permission:delete_users,admin', only: ['destroy']),
+            new Middleware('permission:activate_users,admin', only: ['activate']),
+            new Middleware('permission:deactivate_users,admin', only: ['deactivate']),
         ];
     }
 
@@ -63,7 +64,7 @@ class UserController extends Controller implements HasMiddleware
 
         // Filter by role
         if ($request->filled('role')) {
-            $query->role($request->role);
+            $query->whereHas('roles', fn ($q) => $q->where('name', $request->input('role'))->where('guard_name', 'admin'));
         }
 
         // Filter by status
@@ -75,8 +76,8 @@ class UserController extends Controller implements HasMiddleware
             }
         }
 
-        $users = $query->paginate(10);
-        $roles = Role::where('guard_name', 'admin')->get();
+        $users = $query->paginate(10)->withQueryString();
+        $roles = Role::where('guard_name', 'admin')->orderBy('name')->get();
 
         // Statistics
         $stats = [
@@ -116,7 +117,7 @@ class UserController extends Controller implements HasMiddleware
      */
     public function create()
     {
-        $roles = Role::where('guard_name', 'admin')->get();
+        $roles = Role::where('guard_name', 'admin')->where('name', '!=', 'super_admin')->get();
         $permissions = Permission::where('guard_name', 'admin')->get();
         $countries = Country::all();
 
@@ -128,7 +129,7 @@ class UserController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:admins,email',
             'password' => 'required|min:8|confirmed',
@@ -137,17 +138,18 @@ class UserController extends Controller implements HasMiddleware
             'address' => 'nullable|string',
             'city' => 'nullable|string|max:100',
             'country_id' => 'nullable|exists:countries,id',
-            'state_id' => 'nullable|exists:states,id',
+            'state_id' => ['nullable', \Illuminate\Validation\Rule::exists('states', 'id')->where('country_id', $request->input('country_id'))],
             'postal_code' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date|before:today',
             'is_active' => 'boolean',
-            'role' => 'required|exists:roles,name',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'role' => 'required|string|exists:roles,name,guard_name,admin',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048|dimensions:max_width=4000,max_height=4000',
         ]);
 
-        $data = $request->except(['password', 'role', 'avatar']);
+        $data = \Illuminate\Support\Arr::except($validated, ['password', 'role', 'avatar', 'password_confirmation']);
+        abort_if($request->role === 'super_admin', 403, 'Protected role cannot be assigned here.');
         $data['password'] = Hash::make($request->password);
-        $data['is_active'] = $request->is_active ?? true;
+        $data['is_active'] = $request->boolean('is_active', true);
 
         // Handle avatar upload with compression
         if ($request->hasFile('avatar')) {
@@ -167,7 +169,7 @@ class UserController extends Controller implements HasMiddleware
         }
 
         $user = Admin::create($data);
-        $user->assignRole($request->role);
+        $user->assignRole(Role::findByName($request->role, 'admin'));
 
         // Log activity
         $this->logActivity(
@@ -207,7 +209,9 @@ class UserController extends Controller implements HasMiddleware
             "Viewed user details: {$user->name}"
         );
 
-        return view('admin.pages.users.show', compact('user'));
+        $canViewActivity = auth('admin')->user()->can('view_logs');
+        $recentActivity = $canViewActivity ? \Illuminate\Support\Facades\DB::table('request_audit_events')->where('panel', 'admin')->where('actor_id', $user->id)->orderByDesc('id')->limit(20)->get() : collect();
+        return view('admin.pages.users.show', compact('user', 'recentActivity', 'canViewActivity'));
     }
 
     /**
@@ -216,7 +220,8 @@ class UserController extends Controller implements HasMiddleware
     public function edit($id)
     {
         $user = Admin::findOrFail($id);
-        $roles = Role::where('guard_name', 'admin')->get();
+        abort_if($user->hasRole('super_admin', 'admin') || $user->id === auth('admin')->id(), 403);
+        $roles = Role::where('guard_name', 'admin')->where('name', '!=', 'super_admin')->get();
         $userRole = $user->roles->first()->name ?? '';
         $countries = Country::all();
         $states = State::where('country_id', $user->country_id)->get();
@@ -241,11 +246,12 @@ class UserController extends Controller implements HasMiddleware
      */
     public function update(Request $request, Admin $user)
     {
+        abort_if($user->hasRole('super_admin', 'admin') || $user->id === auth('admin')->id(), 403, 'Use your profile to edit your own account. Protected administrators cannot be modified here.');
         // Store old values for logging
         $oldValues = $user->toArray();
         $oldRole = $user->roles->first()->name ?? 'none';
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:admins,email,' . $user->id,
             'password' => 'nullable|min:8|confirmed',
@@ -254,23 +260,24 @@ class UserController extends Controller implements HasMiddleware
             'address' => 'nullable|string',
             'city' => 'nullable|string|max:100',
             'country_id' => 'nullable|exists:countries,id',
-            'state_id' => 'nullable|exists:states,id',
+            'state_id' => ['nullable', \Illuminate\Validation\Rule::exists('states', 'id')->where('country_id', $request->input('country_id'))],
             'postal_code' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date|before:today',
             'is_active' => 'boolean',
-            'role' => 'required|exists:roles,name',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'role' => 'required|string|exists:roles,name,guard_name,admin',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048|dimensions:max_width=4000,max_height=4000',
             'remove_avatar' => 'nullable|boolean',
         ]);
 
-        $data = $request->except(['password', 'role', 'avatar', 'remove_avatar']);
+        $data = \Illuminate\Support\Arr::except($validated, ['password', 'role', 'avatar', 'remove_avatar', 'password_confirmation']);
 
+        abort_if($request->role === 'super_admin', 403, 'Protected role cannot be assigned here.');
         // Update password only if provided
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);
         }
 
-        $data['is_active'] = $request->is_active ?? true;
+        $data['is_active'] = $request->boolean('is_active', $user->is_active);
 
         // Handle avatar removal
         if ($request->has('remove_avatar') && $request->remove_avatar) {
@@ -304,10 +311,12 @@ class UserController extends Controller implements HasMiddleware
         }
 
         $user->update($data);
+        if ($request->filled('password')) { $user->setRememberToken(\Illuminate\Support\Str::random(60)); $user->save(); }
 
         // Sync role (remove old roles and assign new one)
         $newRole = $request->role;
-        $user->syncRoles([$newRole]);
+        $user->syncRoles([Role::findByName($newRole, 'admin')]);
+        $user->syncPermissions([]);
 
         // Log activity with changes
         $changes = [];
@@ -372,7 +381,7 @@ class UserController extends Controller implements HasMiddleware
         }
 
         // Prevent deleting Super Admin users
-        if ($user->hasRole('Super Admin')) {
+        if ($user->hasRole('super_admin', 'admin')) {
             if (request()->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Super Admin users cannot be deleted.'], 403);
             }
@@ -478,7 +487,7 @@ class UserController extends Controller implements HasMiddleware
         }
 
         // Prevent deactivating Super Admin
-        if ($user->hasRole('Super Admin')) {
+        if ($user->hasRole('super_admin', 'admin')) {
             if (request()->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Super Admin users cannot be deactivated.'], 403);
             }
@@ -519,13 +528,14 @@ class UserController extends Controller implements HasMiddleware
      */
     public function bulkAction(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'action' => 'required|in:activate,deactivate,delete',
             'user_ids' => 'required|string',
         ]);
 
         $action = $request->action;
         $userIds = json_decode($request->user_ids);
+        validator(['ids' => $userIds], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
 
         // Check permission based on action
         if ($action === 'activate' && !auth('admin')->user()->can('activate_users')) {
@@ -559,7 +569,7 @@ class UserController extends Controller implements HasMiddleware
 
         foreach ($users as $user) {
             // Skip Super Admin users for deactivate and delete actions
-            if ($user->hasRole('Super Admin') && ($action === 'deactivate' || $action === 'delete')) {
+            if ($user->hasRole('super_admin', 'admin') && ($action === 'deactivate' || $action === 'delete')) {
                 continue;
             }
 

@@ -100,11 +100,11 @@ class ProfileController extends Controller implements HasMiddleware
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
             'country_id' => 'nullable|exists:countries,id',
-            'state_id' => 'nullable|exists:states,id',
-            'city' => 'nullable',
+            'state_id' => ['nullable', \Illuminate\Validation\Rule::exists('states', 'id')->where('country_id', $request->input('country_id'))],
+            'city' => 'nullable|string|max:100',
             'postal_code' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date|before:today',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048|dimensions:max_width=4000,max_height=4000',
         ]);
 
         $data = [
@@ -209,8 +209,8 @@ class ProfileController extends Controller implements HasMiddleware
         $admin = Auth::guard('admin')->user();
 
         $request->validate([
-            'current_password' => 'required',
-            'password' => 'required|min:8|confirmed',
+            'current_password' => 'required|string|max:255',
+            'password' => 'required|string|min:8|max:72|confirmed',
         ]);
 
         if (!Hash::check($request->current_password, $admin->password)) {
@@ -226,6 +226,9 @@ class ProfileController extends Controller implements HasMiddleware
         $admin->update([
             'password' => Hash::make($request->password)
         ]);
+        $admin->setRememberToken(\Illuminate\Support\Str::random(60));
+        $admin->save();
+        $request->session()->regenerate();
 
         // Log activity
         $this->logActivity(

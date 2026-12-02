@@ -61,7 +61,7 @@
                                 <div class="bg-light rounded d-flex align-items-center justify-content-center"
                                     style="width: 40px; height: 40px;">
                                     @if (($category->depth ?? 0) > 0)
-                                        <i class="ti ti-subdirectory text-secondary"></i>
+                                        <i class="ti ti-folder text-secondary"></i>
                                     @else
                                         <i class="ti ti-folder text-primary"></i>
                                     @endif
@@ -139,7 +139,7 @@
                         @endif
                         @if ($category->is_popular)
                             <span class="badge bg-danger-subtle text-danger mt-1 d-block" style="font-size: 10px;">
-                                <i class="ti ti-fire"></i> Popular
+                                <i class="ti ti-flame"></i> Popular
                             </span>
                         @endif
                     </td>
@@ -232,7 +232,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="12" class="text-center py-5">
+                    <td colspan="12" class="text-center py-5 table-empty">
                         <div class="empty-state">
                             <i class="ti ti-folder-off" style="font-size: 48px; opacity: 0.5;"></i>
                             <h5 class="mt-3">No Categories Found</h5>

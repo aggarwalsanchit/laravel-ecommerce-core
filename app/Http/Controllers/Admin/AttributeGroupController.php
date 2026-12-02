@@ -232,12 +232,12 @@ class AttributeGroupController extends Controller implements HasMiddleware
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to update attribute group: ' . $e->getMessage()
+                    'message' => 'Failed to update attribute group: ' . "Please check the submitted values and try again."
                 ], 500);
             }
 
             return redirect()->back()
-                ->with('error', 'Failed to update attribute group: ' . $e->getMessage())
+                ->with('error', 'Failed to update attribute group: ' . "Please check the submitted values and try again.")
                 ->withInput();
         }
     }
@@ -327,7 +327,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$group->name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$group->name}': " . "Please check the submitted values and try again.";
             }
         }
 

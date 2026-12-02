@@ -1,4 +1,6 @@
-@extends('admin.layouts.app')
+{{-- Legacy inactive template retained for future implementation; do not expose platform actions to vendors. --}}
+@php abort(404); @endphp
+@extends('management.layouts.app')
 
 @section('title', 'Edit Discount')
 

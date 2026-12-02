@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: initial overlay waits for icon font readiness
+ok 1 - initial overlay waits for icon font readiness
+  ---
+  duration_ms: 32.051766
+  type: 'test'
+  ...
+# Subtest: navigation opens overlay immediately and bfcache clears it
+ok 2 - navigation opens overlay immediately and bfcache clears it
+  ---
+  duration_ms: 2.488226
+  type: 'test'
+  ...
+# Subtest: prevented, download and external navigation remain quiet
+ok 3 - prevented, download and external navigation remain quiet
+  ---
+  duration_ms: 2.011707
+  type: 'test'
+  ...
+# Subtest: concurrent operations clear only after final completion
+ok 4 - concurrent operations clear only after final completion
+  ---
+  duration_ms: 1.38446
+  type: 'test'
+  ...
+# Subtest: initial and navigation timeouts recover
+ok 5 - initial and navigation timeouts recover
+  ---
+  duration_ms: 1.241033
+  type: 'test'
+  ...
+# Subtest: opted-out background fetch does not open loader
+ok 6 - opted-out background fetch does not open loader
+  ---
+  duration_ms: 2.494936
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.242588

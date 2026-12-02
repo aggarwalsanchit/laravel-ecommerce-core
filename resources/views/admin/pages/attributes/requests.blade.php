@@ -42,7 +42,7 @@
                                 <h6 class="mb-0">Approved</h6>
                                 <h2 class="mb-0">{{ $statistics['total_approved'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-check-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -55,7 +55,7 @@
                                 <h6 class="mb-0">Rejected</h6>
                                 <h2 class="mb-0">{{ $statistics['total_rejected'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -121,7 +121,7 @@
                                 <div class="d-flex gap-2 justify-content-end flex-wrap">
                                     <div class="btn-group">
                                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                                            <i class="ti ti-type"></i> Type
+                                            <i class="ti ti-typography"></i> Type
                                         </button>
                                         <ul class="dropdown-menu" id="typeFilter">
                                             <li><a class="dropdown-item" href="#" data-type="">All Types</a></li>
@@ -138,7 +138,7 @@
                         </div>
 
                         {{-- Bulk Actions for Requests --}}
-                        @can('approve_attributes')
+                        @can('edit_attributes', 'admin')
                         <div class="row mb-3">
                             <div class="col-12">
                                 <div class="btn-group flex-wrap gap-2">
@@ -158,7 +158,7 @@
 
                         {{-- Requests Table --}}
                         <div class="table-responsive">
-                            <table class="table table-hover">
+                            <table class="table table-hover text-nowrap mb-0">
                                 <thead class="bg-dark-subtle">
                                     <tr>
                                         <th style="width: 50px;"><input type="checkbox" class="form-check-input" id="selectAll"></th>
@@ -202,7 +202,7 @@
                                             <td>#{{ $request->id }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
-                                                    <i class="ti ti-input text-primary"></i>
+                                                    <i class="ti ti-forms text-primary"></i>
                                                     <div>
                                                         <strong>{{ $request->requested_name }}</strong>
                                                         @if($request->description)
@@ -250,18 +250,18 @@
                                                         <i class="ti ti-eye"></i>
                                                     </a>
                                                     @if($request->status === 'pending')
-                                                        @can('approve_attributes')
+                                                        @can('edit_attributes', 'admin')
                                                             <button type="button" class="btn btn-success" onclick="approveRequest({{ $request->id }})" title="Approve">
                                                                 <i class="ti ti-check"></i>
                                                             </button>
-                                                            <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $request->id }}, '{{ $request->requested_name }}')" title="Reject">
+                                                            <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $request->id }})" title="Reject">
                                                                 <i class="ti ti-x"></i>
                                                             </button>
                                                         @endcan
                                                     @endif
                                                     @if($request->status !== 'approved')
                                                         @can('delete_attributes')
-                                                            <button type="button" class="btn btn-danger" onclick="deleteRequest({{ $request->id }}, '{{ $request->requested_name }}')" title="Delete">
+                                                            <button type="button" class="btn btn-danger" onclick="deleteRequest({{ $request->id }})" title="Delete">
                                                                 <i class="ti ti-trash"></i>
                                                             </button>
                                                         @endcan
@@ -271,7 +271,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="11" class="text-center py-5">
+                                            <td colspan="11" class="text-center py-5 table-empty">
                                                 <div class="empty-state">
                                                     <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
                                                     <h5 class="mt-3">No Attribute Requests Found</h5>
@@ -369,13 +369,16 @@ function approveRequest(requestId) {
         showCancelButton: true,
         confirmButtonColor: '#28a745',
         cancelButtonColor: '#6c757d',
+        input: 'textarea',
+        inputLabel: 'Approval note (required)',
+        inputValidator: value => !value || !value.trim() ? 'Please enter a note' : value.trim().length > 500 ? 'Maximum 500 characters' : undefined,
         confirmButtonText: 'Yes, approve it!'
     }).then((result) => {
         if (result.isConfirmed) {
             $.ajax({
                 url: '{{ url("admin/attributes/requests") }}/' + requestId + '/approve',
                 type: 'POST',
-                data: { _token: '{{ csrf_token() }}' },
+                data: { _token: '{{ csrf_token() }}', admin_notes: result.value },
                 success: function(response) {
                     if (response.success) {
                         Swal.fire({
@@ -405,23 +408,14 @@ function approveRequest(requestId) {
 function showRejectModal(requestId, requestName) {
     Swal.fire({
         title: 'Reject Attribute Request',
-        html: `
-            <p>Are you sure you want to reject <strong>"${requestName}"</strong>?</p>
-            <textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>
-        `,
+        input: 'textarea',
+        inputLabel: 'Rejection note (required)',
+        inputValidator: value => !value || !value.trim() ? 'Please enter a note' : value.trim().length > 500 ? 'Maximum 500 characters' : undefined,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc3545',
         cancelButtonColor: '#6c757d',
         confirmButtonText: 'Yes, reject it!',
-        preConfirm: () => {
-            const reason = document.getElementById('rejectionReason').value;
-            if (!reason) {
-                Swal.showValidationMessage('Please provide a rejection reason');
-                return false;
-            }
-            return { reason: reason };
-        }
     }).then((result) => {
         if (result.isConfirmed) {
             $.ajax({
@@ -429,7 +423,7 @@ function showRejectModal(requestId, requestName) {
                 type: 'POST',
                 data: {
                     _token: '{{ csrf_token() }}',
-                    rejection_reason: result.value.reason
+                    rejection_reason: result.value.trim(), admin_notes: result.value.trim()
                 },
                 success: function(response) {
                     if (response.success) {
@@ -460,7 +454,7 @@ function showRejectModal(requestId, requestName) {
 function deleteRequest(requestId, requestName) {
     Swal.fire({
         title: 'Delete Request?',
-        text: `Are you sure you want to delete the request for "${requestName}"?`,
+        text: `Are you sure you want to delete the request for "this request"?`,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
@@ -538,6 +532,9 @@ function bulkRequestAction(action) {
         showCancelButton: true,
         confirmButtonColor: confirmColor,
         cancelButtonColor: '#6c757d',
+        input: action === 'delete' ? undefined : 'textarea',
+        inputLabel: 'Review note (required)',
+        inputValidator: value => action !== 'delete' && (!value || !value.trim() || value.trim().length > 500) ? 'Enter a note of 1–500 characters' : undefined,
         confirmButtonText: `Yes, ${actionText} them!`
     }).then((result) => {
         if (result.isConfirmed) {
@@ -547,7 +544,7 @@ function bulkRequestAction(action) {
             $.ajax({
                 url: $('#bulkRequestForm').attr('action'),
                 type: 'POST',
-                data: $('#bulkRequestForm').serialize(),
+                data: $('#bulkRequestForm').serialize() + '&admin_notes=' + encodeURIComponent(action === 'delete' ? '' : result.value.trim()) + '&rejection_reason=' + encodeURIComponent(action === 'reject' ? result.value.trim() : ''),
                 success: function(response) {
                     if (response.success) {
                         Swal.fire({

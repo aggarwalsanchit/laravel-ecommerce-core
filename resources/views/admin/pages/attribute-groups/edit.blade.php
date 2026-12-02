@@ -53,12 +53,12 @@
                                             <label for="icon" class="form-label">Icon Class</label>
                                             <div class="input-group">
                                                 <span class="input-group-text bg-light">
-                                                    <i class="ti ti-icon"></i>
+                                                    <i class="ti ti-icons"></i>
                                                 </span>
-                                                <input type="text" class="form-control" id="icon" name="icon" value="{{ old('icon', $group->icon) }}" placeholder="ti ti-brand">
+                                                <input type="text" class="form-control" id="icon" name="icon" value="{{ old('icon', $group->icon) }}" placeholder="ti ti-tag">
                                             </div>
                                             <div class="invalid-feedback" id="icon-error"></div>
-                                            <small class="text-muted">e.g., ti ti-brand, ti ti-device-mobile</small>
+                                            <small class="text-muted">e.g., ti ti-tag, ti ti-device-mobile</small>
                                         </div>
                                     </div>
 

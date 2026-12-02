@@ -36,7 +36,7 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{{ route('vendor.attributes.request.create') }}">
-                                <i class="ti ti-input"></i> Request New Attribute
+                                <i class="ti ti-forms"></i> Request New Attribute
                             </a></li>
                             <li><a class="dropdown-item" href="{{ route('vendor.attributes.value-request.create') }}">
                                 <i class="ti ti-list"></i> Request New Attribute Value
@@ -52,7 +52,7 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{{ route('vendor.attributes.requests.index') }}">
-                                <i class="ti ti-input"></i> Attribute Requests
+                                <i class="ti ti-forms"></i> Attribute Requests
                                 @if(($pendingRequestsCount ?? 0) > 0)
                                     <span class="badge bg-warning text-dark ms-1">{{ $pendingRequestsCount ?? 0 }}</span>
                                 @endif
@@ -142,7 +142,7 @@
                                     @if($attribute->icon)
                                         <i class="{{ $attribute->icon }} fs-4 text-primary"></i>
                                     @else
-                                        <i class="ti ti-input fs-4 text-primary"></i>
+                                        <i class="ti ti-forms fs-4 text-primary"></i>
                                     @endif
                                 </div>
                                 <span class="badge bg-info">{{ $attribute->type_label }}</span>
@@ -195,7 +195,7 @@
             @empty
                 <div class="col-12">
                     <div class="text-center py-5">
-                        <i class="ti ti-input-off" style="font-size: 64px; opacity: 0.5;"></i>
+                        <i class="ti ti-input-x" style="font-size: 64px; opacity: 0.5;"></i>
                         <h4 class="mt-3">No Attributes Found</h4>
                         <p class="text-muted">No attributes are available at the moment.</p>
                         <a href="{{ route('vendor.attributes.request.create') }}" class="btn btn-primary mt-2">

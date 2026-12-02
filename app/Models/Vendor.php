@@ -59,6 +59,13 @@ class Vendor extends Authenticatable
     /**
      * Get the vendor that owns the staff
      */
+    protected static function booted(): void
+    {
+        static::updating(function ($actor) {
+            if ($actor->isDirty('email')) $actor->email_verified_at = null;
+        });
+    }
+
     public function shop(): BelongsTo
     {
         return $this->belongsTo(Vendor\Shop::class);
@@ -96,7 +103,7 @@ class Vendor extends Authenticatable
         if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
             return Storage::url($this->avatar);
         }
-        return asset('dummy-avatar.jpg');
+        return asset('dummy-avatar.webp');
     }
 
     /**
@@ -185,4 +192,9 @@ class Vendor extends Authenticatable
     {
         return $this->shop?->isThirdParty() ?? false;
     }
+
+    public function scopeForShop($query, $shopId)
+    {
+        return $query->where('shop_id', $shopId);
     }
+}

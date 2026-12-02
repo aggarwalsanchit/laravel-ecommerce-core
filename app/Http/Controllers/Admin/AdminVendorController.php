@@ -18,7 +18,7 @@ class AdminVendorController extends Controller
     public function index(Request $request)
     {
         // Get all shops with their owner (vendor)
-        $query = Shop::with(['owner', 'categories']);
+        $query = Shop::with(['owner', 'categories'])->withExists(['documents as has_documents', 'documents as has_unaccepted_documents' => fn($q) => $q->where(fn($q) => $q->whereNull('verification_status')->orWhere('verification_status', '!=', 'verified'))]);
 
         // Search
         if ($request->filled('search')) {
@@ -42,9 +42,9 @@ class AdminVendorController extends Controller
         // Filter by ready_for_approve
         if ($request->filled('ready_for_approve')) {
             if ($request->ready_for_approve === 'yes') {
-                $query->where('ready_for_approve', true);
+                $query->where('account_status', 'pending')->where('ready_for_approve', true)->whereHas('documents')->whereDoesntHave('documents', fn($q) => $q->where(fn($q) => $q->whereNull('verification_status')->orWhere('verification_status', '!=', 'verified')));
             } elseif ($request->ready_for_approve === 'no') {
-                $query->where('ready_for_approve', false);
+                $query->where('account_status', 'pending')->where(fn($q) => $q->where('ready_for_approve', false)->orWhereDoesntHave('documents')->orWhereHas('documents', fn($q) => $q->where(fn($q) => $q->whereNull('verification_status')->orWhere('verification_status', '!=', 'verified'))));
             }
         }
 
@@ -286,6 +286,115 @@ class AdminVendorController extends Controller
         ]);
     }
 
+    public function reviewProfileChange(Request $request, int $id, int $change)
+    {
+        $admin = $request->user('admin');
+        abort_unless($admin && $admin->can('approve_vendors') && $admin->can('view_vendors'), 403);
+        $data = $request->validate(['decision'=>'required|in:accepted,rejected','review_notes'=>'required|string|max:2000']);
+        DB::transaction(function () use ($id, $change, $admin, $data) {
+            $shop = Shop::lockForUpdate()->findOrFail($id);
+            $item = \App\Models\Vendor\ShopProfileChange::where('shop_id',$shop->id)->lockForUpdate()->findOrFail($change);
+            abort_unless($item->status === 'pending', 409, 'Request already reviewed.');
+            if ($data['decision'] === 'accepted') {
+                abort_unless($shop->isVerified() && (int) $shop->owner?->id === (int) $item->vendor_id, 409, 'Shop or owner changed.');
+                if (\App\Models\Vendor\ShopProfileChange::snapshot($shop, $item->section) !== $item->previous_values) {
+                    throw ValidationException::withMessages(['review_notes'=>'Current details changed since submission. Reject this request and ask for a new one.']);
+                }
+                $values = array_intersect_key($item->proposed_values, array_flip(\App\Models\Vendor\ShopProfileChange::fields($item->section)));
+                if ($item->section === 'tax') {
+                    foreach (['gst_number','pan_number','vat_number','ein_number','tax_id'] as $field) {
+                        if (filled($values[$field] ?? null) && \App\Models\Vendor\ShopTaxInfo::where('shop_id','!=',$shop->id)->where($field,$values[$field])->exists()) {
+                            throw ValidationException::withMessages(['review_notes'=>'A requested tax identifier is already assigned to another shop. Reject the request and ask for corrections.']);
+                        }
+                    }
+                }
+                $model = $item->section === 'tax' ? \App\Models\Vendor\ShopTaxInfo::class : \App\Models\Vendor\ShopBankInfo::class;
+                $model::updateOrCreate(['shop_id'=>$shop->id], $values);
+                $completion = \App\Http\Controllers\Vendor\VendorApprovedController::calculateCompletion($shop);
+                $shop->update(['profile_completed'=>$completion['percentage']]);
+            }
+            $item->update(['status'=>$data['decision'],'review_notes'=>$data['review_notes'],'reviewed_by'=>$admin->id,'reviewed_at'=>now()]);
+            app(\App\Services\BusinessAlerts::class)->owner($id,($data['decision']==='accepted'?'Shop profile change accepted':'Shop profile change rejected'),'Your '.$item->section.' change request was '.$data['decision'].'. Sign in to read the review note.');
+        });
+        return redirect()->route('admin.vendors.show',$id)->with('success','Profile change reviewed.');
+    }
+
+    public function reviewDocument(Request $request, int $id, int $document)
+    {
+        $admin = $request->user('admin');
+        abort_unless($admin && $admin->can('approve_vendors'), 403);
+        $data = $request->validate([
+            'verification_status' => 'required|in:verified,rejected',
+            'review_notes' => 'required|string|max:2000',
+            'document_revision' => 'required|string|size:64',
+        ]);
+        DB::transaction(function () use ($id, $document, $data, $admin) {
+            $shop = Shop::lockForUpdate()->findOrFail($id);
+            $doc = $shop->documents()->lockForUpdate()->findOrFail($document);
+            if ($data['verification_status'] === 'rejected' && $shop->verified_at && $doc->verification_status === 'verified') {
+                throw ValidationException::withMessages(['document' => 'Use the existing shop suspension workflow for previously verified shops.']);
+            }
+            if (!hash_equals(hash('sha256', $doc->document_path . '|' . $doc->verification_status . '|' . $doc->reviewed_at), $data['document_revision'])) {
+                throw ValidationException::withMessages(['document' => 'Document changed. Reload and review the latest version.']);
+            }
+            if ($doc->verification_status === $data['verification_status']) {
+                throw ValidationException::withMessages(['document' => 'This document already has that review status.']);
+            }
+            if ($data['verification_status'] === 'verified' && !Storage::disk('verification')->exists($doc->document_path)) {
+                throw ValidationException::withMessages(['document' => 'Document file is missing. Request a new upload.']);
+            }
+            $doc->update(['verification_status' => $data['verification_status'], 'review_notes' => $data['review_notes'], 'reviewed_at' => now(), 'reviewed_by' => $admin->id]);
+            app(\App\Services\BusinessAlerts::class)->owner($id,($data['verification_status']==='verified'?'Shop document accepted':'Shop document rejected'),'A document was '.$data['verification_status'].'. Sign in to read the review note.');
+            $this->refreshDocumentReadiness($shop);
+        });
+        return redirect()->route('admin.vendors.show', $id)->with('success', 'Document review saved.');
+    }
+
+    public function acceptAllDocuments(Request $request, int $id)
+    {
+        $admin = $request->user('admin');
+        abort_unless($admin && $admin->can('approve_vendors'), 403);
+        $data = $request->validate(['review_notes' => 'required|string|max:2000', 'document_revision' => 'required|string|size:64']);
+        DB::transaction(function () use ($id, $admin, $data) {
+            $shop = Shop::lockForUpdate()->findOrFail($id);
+            $documents = $shop->documents()->orderBy('id')->lockForUpdate()->get();
+            $revision = hash('sha256', $documents->map(fn($doc) => $doc->id . '|' . $doc->document_path . '|' . $doc->verification_status . '|' . $doc->reviewed_at)->implode('\n'));
+            if (!hash_equals($revision, $data['document_revision'])) {
+                throw ValidationException::withMessages(['document' => 'Documents changed. Reload and review the latest versions.']);
+            }
+            if ($documents->isEmpty() || $documents->contains(fn($doc) => !filled($doc->document_path) || !Storage::disk('verification')->exists($doc->document_path))) {
+                throw ValidationException::withMessages(['document' => 'All uploaded files must exist before bulk acceptance.']);
+            }
+            foreach ($documents as $doc) {
+                if ($doc->verification_status !== 'verified') {
+                    $doc->update(['verification_status' => 'verified', 'review_notes' => $data['review_notes'], 'reviewed_at' => now(), 'reviewed_by' => $admin->id]);
+                }
+            }
+            $this->refreshDocumentReadiness($shop);
+        });
+        app(\App\Services\BusinessAlerts::class)->owner($id,'Shop documents accepted','Your uploaded documents have been accepted.');
+        return redirect()->route('admin.vendors.show', $id)->with('success', 'All uploaded documents accepted.');
+    }
+
+    private function refreshDocumentReadiness(Shop $shop): void
+    {
+        if ($shop->account_status === 'pending') {
+            $completion = \App\Http\Controllers\Vendor\VendorApprovedController::calculateCompletion($shop);
+            $shop->update(['profile_completed' => $completion['percentage'], 'ready_for_approve' => $completion['is_ready'] && $completion['documents_verified']]);
+        }
+    }
+
+    public function productApprovalPolicy(Request $request, int $id)
+    {
+        abort_unless(auth('admin')->user()->can('view_vendors') && auth('admin')->user()->can('approve_vendors'), 403);
+        $data = $request->validate(['products_require_approval' => 'required|boolean']);
+        DB::transaction(function () use ($id, $data) {
+            $shop = Shop::whereKey($id)->lockForUpdate()->firstOrFail();
+            $shop->update($data);
+        });
+        return back()->with('success', 'Product approval policy updated. Existing product decisions are unchanged.');
+    }
+
     public function approve(Request $request, $id)
     {
         $admin = auth('admin')->user();
@@ -297,6 +406,7 @@ class AdminVendorController extends Controller
 
         $validated = $request->validate([
             'verification_notes' => 'required|string|max:500',
+            'products_require_approval' => 'sometimes|boolean',
         ]);
 
         DB::transaction(function () use ($id, $admin, $validated) {
@@ -314,10 +424,14 @@ class AdminVendorController extends Controller
 
             $completion = \App\Http\Controllers\Vendor\VendorApprovedController::calculateCompletion($shop);
 
-            if (!$shop->ready_for_approve || !$completion['is_ready']) {
+            if (!$completion['is_ready']) {
                 throw ValidationException::withMessages([
                     'shop' => 'Complete all mandatory business profile fields before approval.',
                 ]);
+            }
+
+            if (!$completion['documents_verified']) {
+                throw ValidationException::withMessages(['documents' => 'Accept every uploaded document before approving the shop.']);
             }
 
             $owner = $shop->owner()
@@ -346,6 +460,7 @@ class AdminVendorController extends Controller
                 'verified_at' => now(),
                 'verified_by' => $admin->id,
                 'verification_notes' => $validated['verification_notes'],
+                'products_require_approval' => $validated['products_require_approval'] ?? $shop->products_require_approval,
                 'ready_for_approve' => false,
             ]);
         });

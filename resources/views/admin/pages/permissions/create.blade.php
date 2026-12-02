@@ -53,7 +53,7 @@
                                 </div>
 
                                 <div class="alert alert-info">
-                                    <i class="ti ti-lightbulb me-2"></i>
+                                    <i class="ti ti-bulb me-2"></i>
                                     <strong>Examples (comma-separated):</strong>
                                     <div class="mt-2">
                                         <code>view_users, create_users, edit_users, delete_users</code><br>

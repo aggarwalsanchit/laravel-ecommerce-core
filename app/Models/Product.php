@@ -63,6 +63,7 @@ class Product extends Model
         'primary_category_id',
         'approval_status',
         'rejection_reason',
+        'approval_note',
         'approved_by',
         'approved_at'
     ];
@@ -159,6 +160,12 @@ class Product extends Model
     public function questions(): HasMany
     {
         return $this->hasMany(ProductQuestion::class);
+    }
+
+    public function scopeWithApprovedRatingSummary($query)
+    {
+        $approved = fn($q) => $q->where('is_approved', true)->whereBetween('rating', [1,5]);
+        return $query->withAvg(['ratings as card_rating' => $approved], 'rating')->withCount(['ratings as card_reviews' => $approved]);
     }
 
     public function ratings(): HasMany

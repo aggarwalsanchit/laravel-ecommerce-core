@@ -11,7 +11,7 @@
                     <p class="text-muted mb-0">Track all your account activities</p>
                 </div>
                 <div class="text-end">
-                    <a href="{{ route('vendor.activity-logs.export') }}" class="btn btn-success">
+                    <a data-panel-loader="off" href="{{ route('vendor.activity-logs.export') }}" class="btn btn-success">
                         <i class="ti ti-download"></i> Export CSV
                     </a>
                 </div>
@@ -63,8 +63,8 @@
 
                     {{-- Logs Table --}}
                     <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
+                        <table class="table table-hover text-nowrap mb-0">
+                            <thead class="bg-dark-subtle">
                                 <tr>
                                     <th>Date & Time</th>
                                     <th>Action</th>
@@ -116,7 +116,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center py-4">
+                                        <td colspan="7" class="text-center py-4 table-empty">
                                             <i class="ti ti-activity fs-1 text-muted"></i>
                                             <p class="mt-2">No activity logs found</p>
                                         </td>
@@ -126,7 +126,7 @@
                         </table>
                     </div>
 
-                    {{ $logs->withQueryString()->links() }}
+                    {{ $logs->withQueryString()->links('pagination::bootstrap-5') }}
                 </div>
             </div>
         </div>

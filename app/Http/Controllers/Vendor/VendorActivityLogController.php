@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
-use App\Models\VendorActivityLog;
+use App\Models\Vendor\VendorActivityLog;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -13,8 +14,8 @@ class VendorActivityLogController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            'auth:admin',
-            new Middleware('permission:view_logs|vendor', only: ['index', 'show', 'export']),
+            'vendor.auth', 'vendor.verified',
+            new Middleware('vendor.permission:view_logs', only: ['index', 'show', 'export']),
         ];
     }
 
@@ -22,7 +23,7 @@ class VendorActivityLogController extends Controller implements HasMiddleware
     {
         $vendor = Auth::guard('vendor')->user();
 
-        $query = VendorActivityLog::where('vendor_id', $vendor->id);
+        $query = VendorActivityLog::where('shop_id', $vendor->shop_id)->when(!$vendor->is_owner, fn ($q) => $q->where('vendor_id', $vendor->id));
 
         // Filter by action
         if ($request->filled('action')) {
@@ -45,11 +46,11 @@ class VendorActivityLogController extends Controller implements HasMiddleware
         $logs = $query->orderBy('created_at', 'desc')->paginate(50);
 
         // Get filter options
-        $actions = VendorActivityLog::where('vendor_id', $vendor->id)
+        $actions = VendorActivityLog::where('shop_id', $vendor->shop_id)->when(!$vendor->is_owner, fn ($q) => $q->where('vendor_id', $vendor->id))
             ->distinct()
             ->pluck('action');
 
-        $entityTypes = VendorActivityLog::where('vendor_id', $vendor->id)
+        $entityTypes = VendorActivityLog::where('shop_id', $vendor->shop_id)->when(!$vendor->is_owner, fn ($q) => $q->where('vendor_id', $vendor->id))
             ->whereNotNull('entity_type')
             ->distinct()
             ->pluck('entity_type');
@@ -61,7 +62,7 @@ class VendorActivityLogController extends Controller implements HasMiddleware
     {
         $vendor = Auth::guard('vendor')->user();
 
-        $log = VendorActivityLog::where('vendor_id', $vendor->id)
+        $log = VendorActivityLog::where('shop_id', $vendor->shop_id)->when(!$vendor->is_owner, fn ($q) => $q->where('vendor_id', $vendor->id))
             ->where('id', $id)
             ->firstOrFail();
 
@@ -72,12 +73,12 @@ class VendorActivityLogController extends Controller implements HasMiddleware
     {
         $vendor = Auth::guard('vendor')->user();
 
-        $logs = VendorActivityLog::where('vendor_id', $vendor->id)
+        $logs = VendorActivityLog::where('shop_id', $vendor->shop_id)->when(!$vendor->is_owner, fn ($q) => $q->where('vendor_id', $vendor->id))
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->limit(5000)->get();
 
         // Log the export
-        $vendor->logActivity('export', 'activity_logs', null, null, null, null, 'Exported activity logs');
+
 
         // Return CSV
         $fileName = 'activity-logs-' . now()->format('Y-m-d-His') . '.csv';
@@ -92,7 +93,7 @@ class VendorActivityLogController extends Controller implements HasMiddleware
             fputcsv($file, ['Date', 'Action', 'Entity Type', 'Entity Name', 'Description', 'IP Address', 'Device']);
 
             foreach ($logs as $log) {
-                fputcsv($file, [
+                fputcsv($file, array_map(static fn ($v) => preg_match('/^[\s]*[=+@-]|^[\t\r\n]/u', (string) $v) ? "'" . $v : $v, [
                     $log->created_at->format('Y-m-d H:i:s'),
                     $log->human_action,
                     $log->entity_type,
@@ -100,7 +101,7 @@ class VendorActivityLogController extends Controller implements HasMiddleware
                     $log->description,
                     $log->ip_address,
                     $log->device,
-                ]);
+                ]), ",", '"', "");
             }
 
             fclose($file);

@@ -1,0 +1,9 @@
+/* Navigation estimate, not a measure of bytes transferred. No click blocking. */
+.panel-loader[hidden], .panel-loader-box[hidden] { display:none!important; }
+.panel-loader { position:fixed; inset:0; z-index:2147483000; pointer-events:none; }
+.panel-loader-track { position:absolute; top:0; left:0; width:100%; height:3px; background:rgba(102,151,118,.16); }
+.panel-loader-bar { height:100%; width:0%; background:#669776; box-shadow:0 0 8px rgba(102,151,118,.6); transition:width .2s ease; }
+.panel-loader-box { position:absolute; right:18px; bottom:18px; display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:10px; background:var(--bs-body-bg,#fff); color:var(--bs-body-color,#212529); border:1px solid var(--bs-border-color,#dee2e6); box-shadow:0 5px 20px rgba(0,0,0,.14); font-size:13px; }
+.panel-loader-spinner { width:18px; height:18px; flex-shrink:0; border:2px solid rgba(102,151,118,.24); border-top-color:#669776; border-radius:50%; animation:panel-loader-spin .8s linear infinite; }
+@keyframes panel-loader-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce){.panel-loader-bar{transition:none}.panel-loader-spinner{animation:none}}

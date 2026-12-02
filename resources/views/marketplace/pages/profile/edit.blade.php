@@ -227,7 +227,7 @@
                                         <i class="ti ti-x"></i> Cancel
                                     </a>
                                     <button type="submit" class="btn btn-primary" id="submitBtn">
-                                        <i class="ti ti-save"></i> Update Profile
+                                        <i class="ti ti-device-floppy"></i> Update Profile
                                     </button>
                                 </div>
                             </form>

@@ -1,0 +1,14 @@
+[program:marketplace-worker]
+command=/usr/bin/php /var/www/marketplace/artisan queue:work database --sleep=3 --tries=3 --timeout=60 --max-time=3600
+directory=/var/www/marketplace
+user=www-data
+numprocs=1
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=120
+redirect_stderr=true
+stdout_logfile=/var/log/marketplace-worker.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3

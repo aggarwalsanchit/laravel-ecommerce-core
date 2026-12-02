@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 
 class ColorRequest extends Model
 {
+    use \App\Traits\CatalogReviewNotifications;
     protected $table = 'color_requests';
 
     protected $fillable = [

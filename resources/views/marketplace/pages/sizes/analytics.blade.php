@@ -1,5 +1,7 @@
+{{-- Legacy inactive template retained for future implementation; do not expose platform actions to vendors. --}}
+@php abort(404); @endphp
 {{-- resources/views/admin/sizes/analytics.blade.php --}}
-@extends('admin.layouts.app')
+@extends('management.layouts.app')
 
 @section('title', 'Size Analytics')
 
@@ -88,8 +90,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Size</th>
@@ -108,7 +110,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data</td>
+                                                <td colspan="4" class="text-center table-empty">No data</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -126,8 +128,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Size</th>
@@ -146,7 +148,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data</td>
+                                                <td colspan="4" class="text-center table-empty">No data</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -166,8 +168,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Size</th>
@@ -187,7 +189,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data</td>
+                                                <td colspan="4" class="text-center table-empty">No data</td>
                                             </tr>
                                         @endforelse
                                     </tbody>

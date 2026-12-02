@@ -57,7 +57,7 @@
                     </div>
                     <div class="card-body">
                         <div class="d-flex align-items-center gap-3 mb-3">
-                            <i class="ti ti-input text-primary fs-1"></i>
+                            <i class="ti ti-forms text-primary fs-1"></i>
                             <div>
                                 <h4 class="mb-0">{{ $request->requested_name }}</h4>
                                 <span class="badge bg-info">{{ ucfirst($request->requested_type) }}</span>
@@ -71,20 +71,20 @@
                             @if($request->description)
                             <tr>
                                 <th width="150">Description:</th>
-                                <td>{{ $request->description }}</div></div></td>
+                                <td>{{ $request->description }}</td>
                             </tr>
                             @endif
                             <tr>
                                 <th>Reason:</th>
-                                <td>{{ $request->reason }}</div></div></td>
+                                <td>{{ $request->reason }}</td>
                             </tr>
                             <tr>
                                 <th>Required:</th>
-                                <td>{{ $request->is_required ? 'Yes' : 'No' }}</div></div></td>
+                                <td>{{ $request->is_required ? 'Yes' : 'No' }}</td>
                             </tr>
                             <tr>
                                 <th>Filterable:</th>
-                                <td>{{ $request->is_filterable ? 'Yes' : 'No' }}</div></div></td>
+                                <td>{{ $request->is_filterable ? 'Yes' : 'No' }}</td>
                             </tr>
                         </table>
                     </div>
@@ -130,17 +130,17 @@
                                 <tbody>
                                     @foreach($request->requested_values as $value)
                                     <tr>
-                                        <td><code>{{ $value['value'] ?? $value }}</code></div></div></td>
-                                        <td>{{ $value['label'] ?? $value }}</div></div></td>
+                                        <td><code>{{ $value['value'] ?? $value }}</code></td>
+                                        <td>{{ $value['label'] ?? $value }}</td>
                                         <td>
                                             @if(isset($value['color_code']) && $value['color_code'])
                                                 <div style="width: 25px; height: 25px; background-color: {{ $value['color_code'] }}; border-radius: 50%; border: 1px solid #ddd;"></div>
                                             @else
                                                 —
                                             @endif
-                                        </div></div></td>
-                                        <td>${{ number_format($value['price_adjustment'] ?? 0, 2) }}</div></div></td>
-                                        <td>{{ $value['weight_adjustment'] ?? 0 }} kg</div></div></td>
+                                        </td>
+                                        <td>${{ number_format($value['price_adjustment'] ?? 0, 2) }}</td>
+                                        <td>{{ $value['weight_adjustment'] ?? 0 }} kg</td>
                                     </tr>
                                     @endforeach
                                 </tbody>
@@ -183,7 +183,7 @@
                     <div class="card-body">
                         <p>Your requested attribute has been created!</p>
                         <div class="d-flex align-items-center gap-3">
-                            <i class="ti ti-input text-success fs-1"></i>
+                            <i class="ti ti-forms text-success fs-1"></i>
                             <div>
                                 <strong>{{ $request->createdAttribute->name }}</strong>
                                 <br>
@@ -206,7 +206,7 @@
                             <i class="ti ti-arrow-left me-1"></i> Back to Requests
                         </a>
                         @if($request->status === 'pending')
-                            <button type="button" class="btn btn-danger" onclick="cancelRequest({{ $request->id }}, '{{ $request->requested_name }}')">
+                            <button type="button" class="btn btn-danger" onclick="cancelRequest({{ $request->id }}, @js($request->requested_name))">
                                 <i class="ti ti-trash me-1"></i> Cancel Request
                             </button>
                         @endif

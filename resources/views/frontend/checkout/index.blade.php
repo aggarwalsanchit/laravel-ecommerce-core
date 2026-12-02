@@ -1,69 +1,26 @@
 @extends('frontend.layouts.app')
-
-@section('title', 'Checkout')
-
+@section('title','Checkout')
+@push('styles')<link rel="stylesheet" href="{{ asset('frontend/checkout.css') }}?v=1">@endpush
 @section('content')
-    <h1 class="text-2xl font-bold mb-6">Checkout</h1>
-
-    <form action="{{ route('frontend.checkout.store') }}" method="POST" class="grid md:grid-cols-3 gap-6">
-        @csrf
-
-        {{-- Shipping --}}
-        <div class="md:col-span-2 bg-white rounded-lg border p-6 space-y-4">
-            <h2 class="font-semibold mb-2">Shipping Details</h2>
-
-            <div class="grid grid-cols-2 gap-4">
-                <input type="text" name="name" value="{{ old('name', auth()->user()->name) }}"
-                       placeholder="Full Name" required class="border rounded px-3 py-2 col-span-2">
-                <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}"
-                       placeholder="Email" required class="border rounded px-3 py-2">
-                <input type="text" name="phone" value="{{ old('phone') }}"
-                       placeholder="Phone" required class="border rounded px-3 py-2">
-                <input type="text" name="address" value="{{ old('address') }}"
-                       placeholder="Address" required class="border rounded px-3 py-2 col-span-2">
-                <input type="text" name="city" value="{{ old('city') }}"
-                       placeholder="City" required class="border rounded px-3 py-2">
-                <input type="text" name="state" value="{{ old('state') }}"
-                       placeholder="State" required class="border rounded px-3 py-2">
-                <input type="text" name="postal_code" value="{{ old('postal_code') }}"
-                       placeholder="Postal Code" required class="border rounded px-3 py-2">
-                <input type="text" name="country" value="{{ old('country', 'India') }}"
-                       placeholder="Country" required class="border rounded px-3 py-2">
-            </div>
-
-            <div>
-                <label class="block font-medium mb-2">Payment Method</label>
-                <label class="flex items-center gap-2">
-                    <input type="radio" name="payment_method" value="cod" checked>
-                    Cash on Delivery
-                </label>
-                <label class="flex items-center gap-2 mt-1">
-                    <input type="radio" name="payment_method" value="online">
-                    Pay Online (Stripe / Razorpay)
-                </label>
-            </div>
-        </div>
-
-        {{-- Summary --}}
-        <div class="bg-white rounded-lg border p-6 h-fit">
-            <h2 class="font-semibold mb-4">Order Summary</h2>
-            <ul class="space-y-2 text-sm">
-                @foreach($cart as $item)
-                    <li class="flex justify-between">
-                        <span>{{ $item['name'] }} × {{ $item['qty'] }}</span>
-                        <span>₹{{ number_format($item['price'] * $item['qty'], 2) }}</span>
-                    </li>
-                @endforeach
-            </ul>
-            <hr class="my-4">
-            <div class="flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span>₹{{ number_format($total, 2) }}</span>
-            </div>
-
-            <button class="w-full mt-6 bg-blue-600 text-white py-3 rounded hover:bg-blue-700">
-                Place Order
-            </button>
-        </div>
-    </form>
+@php
+    $codAvailable = app(\App\Services\PaymentPreferences::class)->allows('cod') && collect($lines)->every(fn($line) => $line['product']->shop?->accepts_cod);
+    $onlineAvailable = app(\App\Services\PaymentPreferences::class)->allowsOnlineForLines($lines);
+@endphp
+<div class="checkout-shell"><div class="mb-5"><h1 class="checkout-heading">Checkout</h1><p class="checkout-muted">Review your delivery information and select a secure payment method.</p></div>
+@if(!auth('web')->user()?->email_verified_at)<div class="checkout-message warning mb-3">Verify your email in <a class="checkout-link" href="{{ route('frontend.account') }}">your profile</a> to receive order updates and PDF receipts.</div>@endif
+<div class="checkout-grid"><div>
+<div class="checkout-card"><h2>Apply a coupon</h2><form method="GET" action="{{ route('frontend.checkout.index') }}"><label>Coupon code<input name="coupon_code" maxlength="100" value="{{ $code }}"></label><button class="checkout-btn secondary mt-3" type="submit">Preview discount</button></form>
+@if($previewError)<div class="checkout-message error" role="alert">{{ $previewError }}</div>@endif
+</div>
+<form method="POST" action="{{ route('frontend.checkout.store') }}">@csrf
+<input type="hidden" name="token" value="{{ $token }}"><input type="hidden" name="coupon_code" value="{{ old('coupon_code',$code) }}">
+<div class="checkout-card"><h2>Delivery address</h2><label for="address_id">Choose an address</label><select id="address_id" name="address_id" required><option value="">Select delivery address</option>
+@foreach($addresses as $address)<option value="{{ $address->id }}" @selected((string)old('address_id',$addresses->firstWhere('is_default',true)?->id ?? $addresses->first()?->id)===(string)$address->id)>{{ $address->first_name }} {{ $address->last_name }} — {{ $address->address_line_1 }}, {{ $address->city }}, {{ $address->postal_code }}</option>@endforeach
+</select>
+@if($addresses->isEmpty())<div class="checkout-message warning">Add a delivery address before continuing.</div>@endif
+<a class="checkout-link block mt-3" href="{{ route('frontend.addresses') }}">Manage delivery addresses</a></div>
+<div class="checkout-card"><h2>Billing address</h2><label for="billing_address_id">Choose billing address</label><select id="billing_address_id" name="billing_address_id"><option value="">Same as delivery address</option>@foreach($addresses as $address)<option value="{{ $address->id }}" @selected((string)old('billing_address_id')===(string)$address->id)>{{ $address->first_name }} {{ $address->last_name }} — {{ $address->address_line_1 }}, {{ $address->city }}, {{ $address->postal_code }}</option>@endforeach</select><p class="checkout-muted mt-2">This address will be recorded separately on your order receipt.</p></div>
+<div class="checkout-card"><h2>Payment</h2>@include('frontend.checkout.methods')
+<button id="checkout-submit" type="submit" class="checkout-btn full" @disabled((!$codAvailable && !$onlineAvailable) || $addresses->isEmpty())>Place order</button></div>
+</form></div>@include('frontend.checkout.summary')</div></div>
 @endsection

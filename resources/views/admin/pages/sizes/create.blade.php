@@ -53,7 +53,7 @@
                                     <li class="nav-item">
                                         <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo"
                                             type="button">
-                                            <i class="ti ti-meta-tag"></i> SEO & Social
+                                            <i class="ti ti-tags"></i> SEO & Social
                                         </button>
                                     </li>
                                 </ul>
@@ -165,7 +165,7 @@
                                                             <input type="checkbox" class="form-check-input"
                                                                 id="is_popular" name="is_popular" value="1">
                                                             <label class="form-check-label" for="is_popular">
-                                                                <i class="ti ti-fire"></i> Popular
+                                                                <i class="ti ti-flame"></i> Popular
                                                             </label>
                                                         </div>
                                                     </div>

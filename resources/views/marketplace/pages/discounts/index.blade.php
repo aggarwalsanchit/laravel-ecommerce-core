@@ -1,5 +1,7 @@
+{{-- Legacy inactive template retained for future implementation; do not expose platform actions to vendors. --}}
+@php abort(404); @endphp
 {{-- resources/views/admin/discounts/index.blade.php --}}
-@extends('admin.layouts.app')
+@extends('management.layouts.app')
 
 @section('title', 'Discounts')
 
@@ -20,8 +22,8 @@
             <div class="card">
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-bordered table-hover">
-                            <thead class="table-light">
+                        <table class="table table-hover text-nowrap mb-0">
+                            <thead class="bg-dark-subtle">
                                 <tr>
                                     <th>ID</th>
                                     <th>Name</th>
@@ -92,14 +94,14 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="11" class="text-center">No discounts found. <a
+                                        <td colspan="11" class="text-center table-empty">No discounts found. <a
                                                 href="{{ route('admin.discounts.create') }}">Create one</a></td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
-                    {{ $discounts->links() }}
+                    {{ $discounts->links('pagination::bootstrap-5') }}
                 </div>
             </div>
         </div>

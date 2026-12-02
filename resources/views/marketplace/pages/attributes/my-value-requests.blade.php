@@ -46,7 +46,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Approved</h6><h2 class="mb-0">{{ $statistics['approved'] ?? 0 }}</h2></div>
-                            <i class="ti ti-check-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Rejected</h6><h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2></div>
-                            <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -101,8 +101,8 @@
         <div class="card">
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead class="bg-dark-subtle">
                             <tr>
                                 <th>ID</th>
                                 <th>Value</th>
@@ -124,7 +124,7 @@
                                     ][$request->status] ?? 'bg-secondary';
                                 @endphp
                                 <tr>
-                                    <td>#{{ $request->id }}</div></div></td>
+                                    <td>#{{ $request->id }}</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             @if($request->requested_color_code)
@@ -134,39 +134,39 @@
                                             @endif
                                             <strong>{{ $request->requested_value }}</strong>
                                         </div>
-                                    </div></div></td>
+                                    </td>
                                     <td>
                                         <span class="badge bg-primary">{{ $request->attribute->name ?? 'Unknown' }}</span>
-                                    </div></div></td>
-                                    <td>{{ $request->requested_label ?? '—' }}</div></div></td>
+                                    </td>
+                                    <td>{{ $request->requested_label ?? '—' }}</td>
                                     <td>
                                         @if($request->requested_color_code)
                                             <div style="width: 30px; height: 30px; background-color: {{ $request->requested_color_code }}; border-radius: 50%; border: 1px solid #ddd;"></div>
                                         @else
                                             —
                                         @endif
-                                    </div></div></td>
+                                    </td>
                                     <td>
                                         {{ $request->created_at->format('M d, Y') }}<br>
                                         <small class="text-muted">{{ $request->created_at->diffForHumans() }}</small>
-                                    </div></div></td>
-                                    <td><span class="badge {{ $statusClass }}">{{ ucfirst($request->status) }}</span></div></div></td>
+                                    </td>
+                                    <td><span class="badge {{ $statusClass }}">{{ ucfirst($request->status) }}</span></td>
                                     <td>
                                         <div class="btn-group btn-group-sm" role="group">
                                             <a href="{{ route('vendor.attributes.value-requests.show', $request->id) }}" class="btn btn-info" title="View Details">
                                                 <i class="ti ti-eye"></i>
                                             </a>
                                             @if($request->status === 'pending')
-                                                <button type="button" class="btn btn-danger" onclick="cancelValueRequest({{ $request->id }}, '{{ $request->requested_value }}')" title="Cancel Request">
+                                                <button type="button" class="btn btn-danger" onclick="cancelValueRequest({{ $request->id }}, @js($request->requested_value))" title="Cancel Request">
                                                     <i class="ti ti-trash"></i>
                                                 </button>
                                             @endif
                                         </div>
-                                    </div></div></td>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-5">
+                                    <td colspan="8" class="text-center py-5 table-empty">
                                         <div class="text-center">
                                             <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
                                             <h5 class="mt-3">No Value Requests Found</h5>
@@ -175,7 +175,7 @@
                                                 <i class="ti ti-plus"></i> Request New Value
                                             </a>
                                         </div>
-                                    </div></div></td>
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>

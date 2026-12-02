@@ -88,11 +88,11 @@ class VendorAttributeController extends Controller implements HasMiddleware
             ->get();
 
         // Get vendor's pending requests count
-        $pendingRequestsCount = AttributeRequest::where('vendor_id', auth('vendor')->id())
+        $pendingRequestsCount = AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->count();
 
-        $pendingValueRequestsCount = AttributeValueRequest::where('vendor_id', auth('vendor')->id())
+        $pendingValueRequestsCount = AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->count();
 
@@ -197,6 +197,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
             'requested_values' => !empty($requestedValues) ? $requestedValues : null,
             'status' => 'pending',
         ]);
+        app(\App\Services\BusinessAlerts::class)->attributeReview('attribute', $attributeRequest->id, $attributeRequest->vendor_id);
 
         // Prepare new values for logging
         $newValues = [
@@ -285,7 +286,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
         }
 
         // Check if pending request already exists
-        $existingRequest = AttributeValueRequest::where('vendor_id', auth('vendor')->id())
+        $existingRequest = AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('attribute_id', $request->attribute_id)
             ->where('requested_value', $request->value)
             ->where('status', 'pending')
@@ -310,6 +311,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
             'reason' => $request->reason,
             'status' => 'pending',
         ]);
+        app(\App\Services\BusinessAlerts::class)->attributeReview('value', $valueRequest->id, $valueRequest->vendor_id);
 
         // Prepare new values for logging
         $newValues = [
@@ -353,7 +355,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
      */
     public function myRequests(Request $request)
     {
-        $query = AttributeRequest::where('vendor_id', auth('vendor')->id());
+        $query = AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id));
 
         // Filter by status
         if ($request->filled('status')) {
@@ -368,10 +370,10 @@ class VendorAttributeController extends Controller implements HasMiddleware
         $requests = $query->orderBy('created_at', 'desc')->paginate(15);
 
         $statistics = [
-            'total' => AttributeRequest::where('vendor_id', auth('vendor')->id())->count(),
-            'pending' => AttributeRequest::where('vendor_id', auth('vendor')->id())->where('status', 'pending')->count(),
-            'approved' => AttributeRequest::where('vendor_id', auth('vendor')->id())->where('status', 'approved')->count(),
-            'rejected' => AttributeRequest::where('vendor_id', auth('vendor')->id())->where('status', 'rejected')->count(),
+            'total' => AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->count(),
+            'pending' => AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'pending')->count(),
+            'approved' => AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'approved')->count(),
+            'rejected' => AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'rejected')->count(),
         ];
 
         return view('marketplace.pages.attributes.my-requests', compact('requests', 'statistics'));
@@ -413,7 +415,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
      */
     public function showRequest($id)
     {
-        $request = AttributeRequest::where('vendor_id', auth('vendor')->id())
+        $request = AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->with('vendor', 'approvedBy', 'createdAttribute', 'requestedGroup')
             ->findOrFail($id);
 
@@ -425,7 +427,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
      */
     public function cancelRequest($id)
     {
-        $attributeRequest = AttributeRequest::where('vendor_id', auth('vendor')->id())
+        $attributeRequest = AttributeRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->findOrFail($id);
 
@@ -452,7 +454,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
      */
     public function myValueRequests(Request $request)
     {
-        $query = AttributeValueRequest::where('vendor_id', auth('vendor')->id())->with('attribute');
+        $query = AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->with('attribute');
 
         // Filter by status
         if ($request->filled('status')) {
@@ -467,10 +469,10 @@ class VendorAttributeController extends Controller implements HasMiddleware
         $requests = $query->orderBy('created_at', 'desc')->paginate(15);
 
         $statistics = [
-            'total' => AttributeValueRequest::where('vendor_id', auth('vendor')->id())->count(),
-            'pending' => AttributeValueRequest::where('vendor_id', auth('vendor')->id())->where('status', 'pending')->count(),
-            'approved' => AttributeValueRequest::where('vendor_id', auth('vendor')->id())->where('status', 'approved')->count(),
-            'rejected' => AttributeValueRequest::where('vendor_id', auth('vendor')->id())->where('status', 'rejected')->count(),
+            'total' => AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->count(),
+            'pending' => AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'pending')->count(),
+            'approved' => AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'approved')->count(),
+            'rejected' => AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'rejected')->count(),
         ];
 
         $attributes = Attribute::where('status', true)
@@ -486,7 +488,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
      */
     public function showValueRequest($id)
     {
-        $request = AttributeValueRequest::where('vendor_id', auth('vendor')->id())
+        $request = AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->with('vendor', 'attribute', 'approvedBy', 'createdValue')
             ->findOrFail($id);
 
@@ -498,7 +500,7 @@ class VendorAttributeController extends Controller implements HasMiddleware
      */
     public function cancelValueRequest($id)
     {
-        $valueRequest = AttributeValueRequest::where('vendor_id', auth('vendor')->id())
+        $valueRequest = AttributeValueRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->findOrFail($id);
 

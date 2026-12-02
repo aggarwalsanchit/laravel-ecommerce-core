@@ -176,7 +176,7 @@
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-outline-secondary dropdown-toggle"
                                                 data-bs-toggle="dropdown">
-                                                <i class="ti ti-check-circle me-1"></i> Approval
+                                                <i class="ti ti-circle-check me-1"></i> Approval
                                             </button>
                                             <ul class="dropdown-menu" id="approvalFilter">
                                                 <li><a class="dropdown-item" href="#" data-approval="">All</a></li>
@@ -192,7 +192,7 @@
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-outline-secondary dropdown-toggle"
                                                 data-bs-toggle="dropdown">
-                                                <i class="ti ti-gender"></i> Gender
+                                                <i class="ti ti-gender-male"></i> Gender
                                             </button>
                                             <ul class="dropdown-menu" id="genderFilter">
                                                 <li><a class="dropdown-item" href="#" data-gender="">All</a></li>
@@ -269,19 +269,19 @@
                                                 </button>
                                                 <button type="button" class="btn btn-outline-info btn-sm"
                                                     onclick="bulkAction('popular')">
-                                                    <i class="ti ti-fire"></i> Mark as Popular
+                                                    <i class="ti ti-flame"></i> Mark as Popular
                                                 </button>
                                                 <button type="button" class="btn btn-outline-secondary btn-sm"
                                                     onclick="bulkAction('unpopular')">
-                                                    <i class="ti ti-fire-off"></i> Remove Popular
+                                                    <i class="ti ti-flame-off"></i> Remove Popular
                                                 </button>
                                                 <button type="button" class="btn btn-outline-success btn-sm"
                                                     onclick="bulkAction('approve')">
-                                                    <i class="ti ti-check-circle"></i> Approve Selected
+                                                    <i class="ti ti-circle-check"></i> Approve Selected
                                                 </button>
                                                 <button type="button" class="btn btn-outline-danger btn-sm"
                                                     onclick="bulkAction('reject')">
-                                                    <i class="ti ti-x-circle"></i> Reject Selected
+                                                    <i class="ti ti-circle-x"></i> Reject Selected
                                                 </button>
                                             @endcan
                                             @can('delete_sizes')

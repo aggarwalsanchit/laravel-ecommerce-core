@@ -72,7 +72,7 @@
                             @else
                                 <div class="text-center mb-4">
                                     <div class="bg-light rounded p-3">
-                                        <i class="ti ti-banner-off" style="font-size: 32px; opacity: 0.5;"></i>
+                                        <i class="ti ti-flag-off" style="font-size: 32px; opacity: 0.5;"></i>
                                         <p class="text-muted mt-1 mb-0 small">No banner image uploaded</p>
                                     </div>
                                 </div>
@@ -176,7 +176,7 @@
                         <div class="card mb-3">
                             <div class="card-header">
                                 <h5 class="card-title mb-0">
-                                    <i class="ti ti-meta-tag"></i> SEO Information
+                                    <i class="ti ti-tags"></i> SEO Information
                                 </h5>
                             </div>
                             <div class="card-body">

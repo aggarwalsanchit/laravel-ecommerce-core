@@ -1,5 +1,7 @@
+{{-- Legacy inactive template retained for future implementation; do not expose platform actions to vendors. --}}
+@php abort(404); @endphp
 {{-- resources/views/admin/colors/analytics.blade.php --}}
-@extends('admin.layouts.app')
+@extends('management.layouts.app')
 
 @section('title', 'Color Analytics')
 
@@ -88,8 +90,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         32
                                         <th>#</th>
                                         <th>Color</th>
@@ -117,7 +119,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center">No data</td>
+                                                <td colspan="5" class="text-center table-empty">No data</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -135,8 +137,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         32
                                         <th>#</th>
                                         <th>Color</th>
@@ -164,7 +166,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center">No data</td>
+                                                <td colspan="5" class="text-center table-empty">No data</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -184,8 +186,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         32
                                         <th>#</th>
                                         <th>Color</th>
@@ -215,7 +217,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center">No data</td>
+                                                <td colspan="5" class="text-center table-empty">No data</td>
                                             </tr>
                                         @endforelse
                                     </tbody>

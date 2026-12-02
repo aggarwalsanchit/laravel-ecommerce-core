@@ -25,7 +25,7 @@ class AttributeValueController extends Controller
      */
     public function index(Attribute $attribute)
     {
-        $values = $attribute->values()->orderBy('display_order')->get();
+        $values = $attribute->values()->orderBy('order')->get();
 
         if (request()->ajax()) {
             return response()->json([
@@ -34,7 +34,7 @@ class AttributeValueController extends Controller
             ]);
         }
 
-        return view('admin.pages.attributes.values.index', compact('attribute', 'values'));
+        return view('admin.pages.attributes.values', compact('attribute', 'values'));
     }
 
     /**

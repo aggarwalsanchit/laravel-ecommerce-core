@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Linux native hosting. Copy outside webroot, edit paths, chmod 700.
+set -euo pipefail
+umask 077
+APP=/home/ACCOUNT/marketplace
+DEST=/home/ACCOUNT/private-backups/marketplace
+MYSQL_CNF=/home/ACCOUNT/private-config/marketplace-backup.cnf
+DB=marketplace_db
+[[ -d "$APP/storage/app" && -f "$MYSQL_CNF" ]]
+mkdir -p "$DEST"
+chmod 700 "$DEST"
+# Refuse backup destinations inside the application tree.
+APP=$(realpath "$APP"); DEST=$(realpath "$DEST")
+case "$DEST/" in "$APP/"*) echo 'Unsafe backup destination' >&2; exit 1;; esac
+exec 9>"$DEST/.backup.lock"
+flock -n 9 || exit 1
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+WORK=$(mktemp -d "$DEST/.partial.XXXXXXXX")
+trap 'rm -rf -- "$WORK"' EXIT
+mysqldump --defaults-extra-file="$MYSQL_CNF" --single-transaction --quick --no-tablespaces --set-gtid-purged=OFF "$DB" | gzip -c > "$WORK/database.sql.gz"
+tar -C "$APP/storage" -czf "$WORK/storage-app.tar.gz" app
+gzip -t "$WORK/database.sql.gz"
+tar -tzf "$WORK/storage-app.tar.gz" >/dev/null
+(cd "$WORK" && sha256sum database.sql.gz storage-app.tar.gz > SHA256SUMS)
+[[ ! -e "$DEST/$STAMP" ]]
+mv -T -- "$WORK" "$DEST/$STAMP"
+echo "Backup created: $STAMP (copy to encrypted offsite storage)"

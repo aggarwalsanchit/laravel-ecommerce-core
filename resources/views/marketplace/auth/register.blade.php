@@ -14,15 +14,11 @@
         $logoLight = asset('dummy-admin-logo.webp');
         if ($settings && $settings->logo_light && Storage::disk('public')->exists($settings->logo_light)) {
             $logoLight = asset('storage/' . $settings->logo_light);
-        } elseif (file_exists(public_path('assets/images/logo.png'))) {
-            $logoLight = asset('assets/images/logo.png');
         }
 
         $logoDark = asset('dummy-admin-logo.webp');
         if ($settings && $settings->logo_dark && Storage::disk('public')->exists($settings->logo_dark)) {
             $logoDark = asset('storage/' . $settings->logo_dark);
-        } elseif (file_exists(public_path('assets/images/logo-dark.png'))) {
-            $logoDark = asset('assets/images/logo-dark.png');
         }
 
         $websiteName = $settings->website_name ?? 'Boron Marketplace';

@@ -55,7 +55,7 @@ class VendorColorController extends Controller implements HasMiddleware
         $colors = $query->orderBy('order')->paginate(24);
 
         // Get vendor's pending requests count
-        $pendingRequestsCount = ColorRequest::where('vendor_id', auth('vendor')->id())
+        $pendingRequestsCount = ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->count();
 
@@ -119,7 +119,7 @@ class VendorColorController extends Controller implements HasMiddleware
         }
 
         // Check if pending request already exists
-        $existingRequest = ColorRequest::where('vendor_id', auth('vendor')->id())
+        $existingRequest = ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where(function ($q) use ($request) {
                 $q->where('requested_name', $request->name)
                     ->orWhere('requested_code', $request->code);
@@ -192,7 +192,7 @@ class VendorColorController extends Controller implements HasMiddleware
      */
     public function myRequests(Request $request)
     {
-        $query = ColorRequest::where('vendor_id', auth('vendor')->id());
+        $query = ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id));
 
         // Filter by status
         if ($request->filled('status')) {
@@ -202,10 +202,10 @@ class VendorColorController extends Controller implements HasMiddleware
         $requests = $query->orderBy('created_at', 'desc')->paginate(15);
 
         $statistics = [
-            'total' => ColorRequest::where('vendor_id', auth('vendor')->id())->count(),
-            'pending' => ColorRequest::where('vendor_id', auth('vendor')->id())->where('status', 'pending')->count(),
-            'approved' => ColorRequest::where('vendor_id', auth('vendor')->id())->where('status', 'approved')->count(),
-            'rejected' => ColorRequest::where('vendor_id', auth('vendor')->id())->where('status', 'rejected')->count(),
+            'total' => ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->count(),
+            'pending' => ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'pending')->count(),
+            'approved' => ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'approved')->count(),
+            'rejected' => ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'rejected')->count(),
         ];
 
         return view('marketplace.pages.colors.my-requests', compact('requests', 'statistics'));
@@ -216,7 +216,7 @@ class VendorColorController extends Controller implements HasMiddleware
      */
     public function showRequest($id)
     {
-        $request = ColorRequest::where('vendor_id', auth('vendor')->id())
+        $request = ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->with('vendor', 'approvedBy', 'createdColor')
             ->findOrFail($id);
 
@@ -228,7 +228,7 @@ class VendorColorController extends Controller implements HasMiddleware
      */
     public function cancelRequest($id)
     {
-        $colorRequest = ColorRequest::where('vendor_id', auth('vendor')->id())
+        $colorRequest = ColorRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->findOrFail($id);
 

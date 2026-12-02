@@ -1,21 +1,6 @@
- <!-- Footer Start -->
-        <footer class="footer">
-            <div class="page-container">
-                <div class="row">
-                    <div class="col-md-6 text-center text-md-start">
-                        <script>document.write(new Date().getFullYear())</script> © Boron - By <span class="fw-bold text-decoration-underline text-uppercase text-reset fs-12">Coderthemes</span>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="text-md-end footer-links d-none d-md-block">
-                            <a href="javascript: void(0);">About</a>
-                            <a href="javascript: void(0);">Support</a>
-                            <a href="javascript: void(0);">Contact Us</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </footer>
-        <!-- end Footer -->
-
+<footer class="footer">
+    <div class="page-container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>&copy; {{ now()->year }} {{ $websiteSettings->website_name ?? config('app.name') }}</span>
+        <span class="text-muted">{{ request()->routeIs('vendor.*') ? 'Vendor Panel' : 'Admin Panel' }}</span>
     </div>
-</div>
+</footer>

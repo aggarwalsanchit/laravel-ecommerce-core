@@ -34,7 +34,7 @@ class ColorController extends Controller implements HasMiddleware
             new Middleware('permission:view_colors', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_colors', only: ['create', 'store', 'quickStore']),
             new Middleware('permission:edit_colors', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular', 'bulkAction']),
-            new Middleware('permission:approve_colors', only: ['approveRequest', 'rejectRequest']),
+            new Middleware('permission:edit_colors', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_colors', only: ['destroy', 'deleteRequest']),
         ];
     }
@@ -182,6 +182,19 @@ class ColorController extends Controller implements HasMiddleware
      */
     public function approveRequest(Request $request, $id)
     {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_colors') && $admin->can('edit_colors'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            ColorRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->approveRequestLocked($request, $id);
+        });
+    }
+
+    private function approveRequestLocked(Request $request, $id)
+    {
         $colorRequest = ColorRequest::with('vendor')->findOrFail($id);
 
         if ($colorRequest->status !== 'pending') {
@@ -255,6 +268,19 @@ class ColorController extends Controller implements HasMiddleware
      * Reject a color request
      */
     public function rejectRequest(Request $request, $id)
+    {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_colors') && $admin->can('edit_colors'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            ColorRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->rejectRequestLocked($request, $id);
+        });
+    }
+
+    private function rejectRequestLocked(Request $request, $id)
     {
         $request->validate([
             'rejection_reason' => 'required|string|max:500'
@@ -338,119 +364,30 @@ class ColorController extends Controller implements HasMiddleware
      */
     public function bulkRequestAction(Request $request)
     {
-        $request->validate([
-            'action' => 'required|in:approve,reject,delete',
-            'request_ids' => 'required|string',
-        ]);
-
-        $action = $request->action;
-        $requestIds = json_decode($request->request_ids);
-        $requests = ColorRequest::whereIn('id', $requestIds)->get();
-
-        $count = 0;
-        $errors = [];
-        $processedRequests = [];
-
-        foreach ($requests as $colorRequest) {
+        $admin = auth('admin')->user();
+        $data = $request->validate(['action' => 'required|in:approve,reject,delete', 'request_ids' => 'required|string']);
+        abort_unless($admin && $admin->can('view_colors') && $admin->can($data['action'] === 'delete' ? 'delete_colors' : 'edit_colors'), 403);
+        if ($data['action'] !== 'delete') {
+            $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+            $request->validate(['admin_notes' => 'required|string|max:500']);
+        }
+        $ids = json_decode($data['request_ids'], true);
+        \Illuminate\Support\Facades\Validator::make(['ids' => $ids], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
+        $count = 0; $errors = [];
+        foreach ($ids as $id) {
             try {
-                if ($colorRequest->status !== 'pending' && in_array($action, ['approve', 'reject'])) {
-                    $errors[] = "Request '{$colorRequest->requested_name}' is already processed.";
-                    continue;
-                }
-
-                switch ($action) {
-                    case 'approve':
-                        // Check if color already exists
-                        $existingColor = Color::where('code', $colorRequest->requested_code)->first();
-                        if ($existingColor) {
-                            $errors[] = "Color '{$colorRequest->requested_name}' already exists with hex code {$colorRequest->requested_code}.";
-                            continue 2;
-                        }
-
-                        $color = Color::create([
-                            'name' => $colorRequest->requested_name,
-                            'slug' => Str::slug($colorRequest->requested_name),
-                            'code' => $colorRequest->requested_code,
-                            'rgb' => $colorRequest->requested_rgb,
-                            'hsl' => $colorRequest->requested_hsl,
-                            'description' => $colorRequest->description,
-                            'image' => $colorRequest->image,
-                            'requested_by' => $colorRequest->vendor_id,
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'approval_status' => 'approved',
-                            'status' => true,
-                            'order' => Color::max('order') + 1,
-                        ]);
-
-                        $colorRequest->update([
-                            'status' => 'approved',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'created_color_id' => $color->id,
-                        ]);
-                        $count++;
-                        $processedRequests[] = $colorRequest->requested_name;
-                        break;
-
-                    case 'reject':
-                        $colorRequest->update([
-                            'status' => 'rejected',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'rejection_reason' => $request->rejection_reason ?? 'Bulk rejection',
-                        ]);
-                        $count++;
-                        $processedRequests[] = $colorRequest->requested_name;
-                        break;
-
-                    case 'delete':
-                        if ($colorRequest->status === 'approved') {
-                            $errors[] = "Cannot delete approved request '{$colorRequest->requested_name}'.";
-                            continue 2;
-                        }
-                        $colorRequest->delete();
-                        $count++;
-                        $processedRequests[] = $colorRequest->requested_name;
-                        break;
-                }
-            } catch (\Exception $e) {
-                $errors[] = "Error processing '{$colorRequest->requested_name}': " . $e->getMessage();
-            }
+                $response = match ($data['action']) {
+                    'approve' => $this->approveRequest($request, $id),
+                    'reject' => $this->rejectRequest($request, $id),
+                    'delete' => $this->deleteRequest($id),
+                };
+                if ($response->getStatusCode() < 300 && ($response->getData(true)['success'] ?? false)) $count++;
+                else $errors[] = 'Request #' . $id . ': ' . ($response->getData(true)['message'] ?? 'Not processed');
+            } catch (\Throwable $e) { report($e); $errors[] = 'Request #' . $id . ' could not be processed.'; }
         }
-
-        // Log bulk action
-        if ($count > 0) {
-            $this->logActivity(
-                'bulk_' . $action . '_requests',
-                'color_request',
-                'admin',
-                null,
-                'Bulk Action',
-                null,
-                [
-                    'action' => $action,
-                    'affected_requests' => $processedRequests,
-                    'count' => $count,
-                    'errors' => $errors
-                ],
-                "Bulk {$action} performed on {$count} color requests"
-            );
-        }
-
-        $message = "{$count} requests processed successfully.";
-        if (!empty($errors)) {
-            $message .= " Errors: " . implode(' ', $errors);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => $message,
-            'count' => $count,
-            'errors' => $errors
-        ]);
+        return response()->json(['success' => $count > 0, 'count' => $count, 'errors' => $errors,
+            'message' => $count . ' request(s) processed. ' . implode(' ', $errors)], $count > 0 ? 200 : 422);
     }
-
     /**
      * Color Analytics Dashboard
      */
@@ -988,7 +925,7 @@ class ColorController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$color->name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$color->name}': " . "Please check the submitted values and try again.";
             }
         }
 

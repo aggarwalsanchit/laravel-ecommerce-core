@@ -16,7 +16,7 @@ class VendorPermission
             return redirect()->route('vendor.login');
         }
 
-        if (!$vendor->hasPermissionTo($permission, 'vendor')) {
+        if (!$vendor->is_active || !$vendor->shop || $vendor->shop->account_status === 'suspended' || !$vendor->can($permission)) {
             abort(403, 'You do not have permission to access this page.');
         }
 

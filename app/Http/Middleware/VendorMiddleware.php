@@ -38,7 +38,7 @@ class VendorMiddleware
 
             Auth::guard('vendor')->logout();
 
-            $request->session()->regenerate();
+            $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             $message = 'Your account or shop is inactive. Please contact support.';

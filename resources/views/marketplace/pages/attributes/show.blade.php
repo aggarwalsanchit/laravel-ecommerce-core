@@ -32,7 +32,7 @@
                             @if($attribute->icon)
                                 <i class="{{ $attribute->icon }} fs-1 text-primary"></i>
                             @else
-                                <i class="ti ti-input fs-1 text-primary"></i>
+                                <i class="ti ti-forms fs-1 text-primary"></i>
                             @endif
                         </div>
                         <h3>{{ $attribute->name }}</h3>
@@ -66,48 +66,48 @@
                         <table class="table table-borderless">
                             <tr>
                                 <td width="120"><strong>ID:</strong></td>
-                                <td>#{{ $attribute->id }}</div></div></td>
+                                <td>#{{ $attribute->id }}</td>
                             </tr>
                             <tr>
                                 <td><strong>Name:</strong></td>
-                                <td>{{ $attribute->name }}</div></div></td>
+                                <td>{{ $attribute->name }}</td>
                             </tr>
                             <tr>
                                 <td><strong>Slug:</strong></td>
-                                <td><code>{{ $attribute->slug }}</code></div></div></td>
+                                <td><code>{{ $attribute->slug }}</code></td>
                             </tr>
                             <tr>
                                 <td><strong>Type:</strong></td>
-                                <td><span class="badge bg-info">{{ $attribute->type_label }}</span></div></div></td>
+                                <td><span class="badge bg-info">{{ $attribute->type_label }}</span></td>
                             </tr>
                             @if($attribute->unit)
                             <tr>
                                 <td><strong>Unit:</strong></td>
-                                <td>{{ $attribute->unit }}</div></div></td>
+                                <td>{{ $attribute->unit }}</td>
                             </tr>
                             @endif
                             @if($attribute->group)
                             <tr>
                                 <td><strong>Group:</strong></td>
-                                <td>{{ $attribute->group->name }}</div></div></td>
+                                <td>{{ $attribute->group->name }}</td>
                             </tr>
                             @endif
                             @if($attribute->default_value)
                             <tr>
                                 <td><strong>Default Value:</strong></td>
-                                <td>{{ $attribute->default_value }}</div></div></td>
+                                <td>{{ $attribute->default_value }}</td>
                             </tr>
                             @endif
                             @if($attribute->placeholder)
                             <tr>
                                 <td><strong>Placeholder:</strong></td>
-                                <td>{{ $attribute->placeholder }}</div></div></td>
+                                <td>{{ $attribute->placeholder }}</td>
                             </tr>
                             @endif
                             @if($attribute->help_text)
                             <tr>
                                 <td><strong>Help Text:</strong></td>
-                                <td>{{ $attribute->help_text }}</div></div></td>
+                                <td>{{ $attribute->help_text }}</td>
                             </tr>
                             @endif
                         </table>
@@ -233,7 +233,7 @@
                         <h5 class="card-title mb-0"><i class="ti ti-list"></i> Available Values</h5>
                     </div>
                     <div class="card-body text-center py-4">
-                        <i class="ti ti-list-off" style="font-size: 48px; opacity: 0.5;"></i>
+                        <i class="ti ti-list-details" style="font-size: 48px; opacity: 0.5;"></i>
                         <p class="text-muted mt-2">No values available for this attribute yet.</p>
                         <a href="{{ route('vendor.attributes.value-request.create') }}?attribute_id={{ $attribute->id }}" class="btn btn-sm btn-outline-primary">
                             <i class="ti ti-plus"></i> Request a Value

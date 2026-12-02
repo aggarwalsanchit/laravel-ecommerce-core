@@ -71,7 +71,7 @@
                 {{-- Requested Attribute Details Card --}}
                 <div class="card mb-3">
                     <div class="card-header">
-                        <h5 class="card-title mb-0"><i class="ti ti-input"></i> Requested Attribute Details</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-forms"></i> Requested Attribute Details</h5>
                     </div>
                     <div class="card-body">
                         <table class="table table-borderless">
@@ -210,12 +210,12 @@
                 @if($attributeRequest->status === 'approved' && $attributeRequest->createdAttribute)
                 <div class="card mb-3">
                     <div class="card-header bg-success text-white">
-                        <h5 class="card-title mb-0"><i class="ti ti-check-circle"></i> Created Attribute</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-circle-check"></i> Created Attribute</h5>
                     </div>
                     <div class="card-body">
                         <p>The following attribute has been created from this request:</p>
                         <div class="d-flex align-items-center gap-3 p-3 bg-light rounded">
-                            <i class="ti ti-input text-primary fs-1"></i>
+                            <i class="ti ti-forms text-primary fs-1"></i>
                             <div>
                                 <h5 class="mb-1">{{ $attributeRequest->createdAttribute->name }}</h5>
                                 <div class="text-muted small">
@@ -240,11 +240,11 @@
                             <i class="ti ti-arrow-left me-1"></i> Back to Requests
                         </a>
                         @if($attributeRequest->status === 'pending')
-                            @can('approve_attributes')
+                            @can('edit_attributes', 'admin')
                                 <button type="button" class="btn btn-success" onclick="approveRequest({{ $attributeRequest->id }})">
                                     <i class="ti ti-check me-1"></i> Approve Request
                                 </button>
-                                <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $attributeRequest->id }}, '{{ $attributeRequest->requested_name }}')">
+                                <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $attributeRequest->id }})">
                                     <i class="ti ti-x me-1"></i> Reject Request
                                 </button>
                             @endcan
@@ -268,13 +268,16 @@ function approveRequest(requestId) {
         showCancelButton: true,
         confirmButtonColor: '#28a745',
         cancelButtonColor: '#6c757d',
+        input: 'textarea',
+        inputLabel: 'Approval note (required)',
+        inputValidator: value => !value || !value.trim() ? 'Please enter a note' : value.trim().length > 500 ? 'Maximum 500 characters' : undefined,
         confirmButtonText: 'Yes, approve it!'
     }).then((result) => {
         if (result.isConfirmed) {
             $.ajax({
                 url: '{{ url("admin/attributes/requests") }}/' + requestId + '/approve',
                 type: 'POST',
-                data: { _token: '{{ csrf_token() }}' },
+                data: { _token: '{{ csrf_token() }}', admin_notes: result.value },
                 success: function(response) {
                     if (response.success) {
                         Swal.fire({
@@ -304,23 +307,14 @@ function approveRequest(requestId) {
 function showRejectModal(requestId, requestName) {
     Swal.fire({
         title: 'Reject Attribute Request',
-        html: `
-            <p>Are you sure you want to reject <strong>"${requestName}"</strong>?</p>
-            <textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>
-        `,
+        input: 'textarea',
+        inputLabel: 'Rejection note (required)',
+        inputValidator: value => !value || !value.trim() ? 'Please enter a note' : value.trim().length > 500 ? 'Maximum 500 characters' : undefined,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc3545',
         cancelButtonColor: '#6c757d',
         confirmButtonText: 'Yes, reject it!',
-        preConfirm: () => {
-            const reason = document.getElementById('rejectionReason').value;
-            if (!reason) {
-                Swal.showValidationMessage('Please provide a rejection reason');
-                return false;
-            }
-            return { reason: reason };
-        }
     }).then((result) => {
         if (result.isConfirmed) {
             $.ajax({
@@ -328,7 +322,7 @@ function showRejectModal(requestId, requestName) {
                 type: 'POST',
                 data: {
                     _token: '{{ csrf_token() }}',
-                    rejection_reason: result.value.reason
+                    rejection_reason: result.value.trim(), admin_notes: result.value.trim()
                 },
                 success: function(response) {
                     if (response.success) {

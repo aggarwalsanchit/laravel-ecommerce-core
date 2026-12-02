@@ -129,7 +129,7 @@
                     @if ($brandRequest->status === 'approved' && $brandRequest->createdBrand)
                         <div class="card mb-3">
                             <div class="card-header bg-success text-white">
-                                <h5 class="card-title mb-0"><i class="ti ti-check-circle"></i> Created Brand</h5>
+                                <h5 class="card-title mb-0"><i class="ti ti-circle-check"></i> Created Brand</h5>
                             </div>
                             <div class="card-body">
                                 <p>The following brand has been created from this request:</p>
@@ -169,7 +169,7 @@
                                         <i class="ti ti-check me-1"></i> Approve Request
                                     </button>
                                     <button type="button" class="btn btn-warning"
-                                        onclick="showRejectModal({{ $brandRequest->id }}, '{{ $brandRequest->requested_name }}')">
+                                        onclick="showRejectModal({{ $brandRequest->id }})">
                                         <i class="ti ti-x me-1"></i> Reject Request
                                     </button>
                                 @endcan
@@ -185,126 +185,11 @@
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function approveRequest(requestId) {
-            Swal.fire({
-                title: 'Approve Brand Request?',
-                text: 'This will create a new brand and make it available to all vendors.',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/brands/requests') }}/' + requestId + '/approve',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}'
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Approved!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Error!',
-                                    text: response.message || 'Failed to approve request.',
-                                    confirmButtonColor: '#d33'
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to approve request.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
 
-        function showRejectModal(requestId, requestName) {
-            Swal.fire({
-                title: 'Reject Brand Request',
-                html: `
-                    <p>Are you sure you want to reject <strong>"${requestName}"</strong>?</p>
-                    <textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>
-                    <div class="mt-2">
-                        <label class="form-label small">Admin Notes (Optional)</label>
-                        <textarea id="adminNotes" class="swal2-textarea" placeholder="Add any internal notes..." rows="2"></textarea>
-                    </div>
-                `,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, reject it!',
-                preConfirm: () => {
-                    const reason = document.getElementById('rejectionReason').value;
-                    if (!reason) {
-                        Swal.showValidationMessage('Please provide a rejection reason');
-                        return false;
-                    }
-                    return {
-                        reason: reason,
-                        admin_notes: document.getElementById('adminNotes').value
-                    };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/brands/requests') }}/' + requestId + '/reject',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            rejection_reason: result.value.reason,
-                            admin_notes: result.value.admin_notes
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Rejected!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Error!',
-                                    text: response.message || 'Failed to reject request.',
-                                    confirmButtonColor: '#d33'
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to reject request.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
+
+
     </script>
+@include('admin.pages.catalog-review-script', ['catalogReviewKind' => 'brands'])
 @endpush
 
 @push('styles')

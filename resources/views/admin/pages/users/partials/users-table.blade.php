@@ -1,3 +1,4 @@
+@php($admin = auth('admin')->user())
 {{-- resources/views/admin/pages/users/partials/users-table.blade.php --}}
 
 <div class="table-responsive">
@@ -22,7 +23,7 @@
                 <tr>
                     <td class="ps-3">
                         <input type="checkbox" class="form-check-input user-checkbox" value="{{ $user->id }}"
-                            {{ $user->id === auth('admin')->id() ? 'disabled' : '' }}>
+                            {{ ($user->id === auth('admin')->id() || $user->hasRole('super_admin', 'admin')) ? 'disabled' : '' }}>
                     </td>
                     <td>
                         <span class="fw-semibold">#{{ str_pad($user->id, 5, '0', STR_PAD_LEFT) }}</span>
@@ -102,7 +103,7 @@
                     </td>
                     <td class="pe-3">
                         <div class="hstack gap-1 justify-content-end">
-                            @php $admin = Auth::guard('admin')->user(); @endphp
+                            
                             @if ($admin->can('view_users'))
                                 <a href="{{ route('admin.users.show', $user->id) }}"
                                     class="btn btn-soft-primary btn-icon btn-sm rounded-circle" data-bs-toggle="tooltip"
@@ -110,24 +111,24 @@
                                     <i class="ti ti-eye"></i>
                                 </a>
                             @endif
-                            @if ($admin->can('edit_users'))
+                            @if ($admin->can('edit_users') && $user->id !== $admin->id && !$user->hasRole('super_admin', 'admin'))
                                 <a href="{{ route('admin.users.edit', $user->id) }}"
                                     class="btn btn-soft-success btn-icon btn-sm rounded-circle" data-bs-toggle="tooltip"
                                     title="Edit User">
                                     <i class="ti ti-edit fs-16"></i>
                                 </a>
                             @endif
-                            @if ($admin->can('activate_users'))
+                            @if ($admin->can($user->is_active ? 'deactivate_users' : 'activate_users'))
                                 @if ($user->is_active)
                                     <button type="button" class="btn btn-soft-warning btn-icon btn-sm rounded-circle"
-                                        onclick="confirmDeactivate({{ $user->id }}, '{{ addslashes($user->name) }}')"
+                                        onclick="confirmDeactivate({{ $user->id }}, {{ \Illuminate\Support\Js::from($user->name) }})"
                                         data-bs-toggle="tooltip" title="Deactivate User"
-                                        {{ $user->id === auth('admin')->id() ? 'disabled' : '' }}>
+                                        {{ ($user->id === auth('admin')->id() || $user->hasRole('super_admin', 'admin')) ? 'disabled' : '' }}>
                                         <i class="ti ti-user-x"></i>
                                     </button>
                                 @else
                                     <button type="button" class="btn btn-soft-success btn-icon btn-sm rounded-circle"
-                                        onclick="confirmActivate({{ $user->id }}, '{{ addslashes($user->name) }}')"
+                                        onclick="confirmActivate({{ $user->id }}, {{ \Illuminate\Support\Js::from($user->name) }})"
                                         data-bs-toggle="tooltip" title="Activate User">
                                         <i class="ti ti-user-check"></i>
                                     </button>
@@ -135,17 +136,10 @@
                             @endif
                             @if ($admin->can('delete_users'))
                                 <button type="button" class="btn btn-soft-danger btn-icon btn-sm rounded-circle"
-                                    onclick="confirmDelete({{ $user->id }}, '{{ addslashes($user->name) }}')"
+                                    onclick="confirmDelete({{ $user->id }}, {{ \Illuminate\Support\Js::from($user->name) }})"
                                     data-bs-toggle="tooltip" title="Delete User"
-                                    {{ $user->id === auth('admin')->id() ? 'disabled' : '' }}>
+                                    {{ ($user->id === auth('admin')->id() || $user->hasRole('super_admin', 'admin')) ? 'disabled' : '' }}>
                                     <i class="ti ti-trash"></i>
-                                </button>
-                            @endif
-                            @if ($admin->can('impersonate_users'))
-                                <button type="button" class="btn btn-soft-info btn-icon btn-sm rounded-circle"
-                                    onclick="impersonateUser({{ $user->id }}, '{{ addslashes($user->name) }}')"
-                                    data-bs-toggle="tooltip" title="Login as this user">
-                                    <i class="ti ti-user-check"></i>
                                 </button>
                             @endif
                         </div>
@@ -153,7 +147,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="9" class="text-center py-5">
+                    <td colspan="9" class="text-center py-5 table-empty">
                         <div class="empty-state">
                             <i class="ti ti-users" style="font-size: 48px; opacity: 0.5;"></i>
                             <h5 class="mt-3">No Users Found</h5>

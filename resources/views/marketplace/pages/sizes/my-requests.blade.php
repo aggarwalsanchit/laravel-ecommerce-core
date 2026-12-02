@@ -55,7 +55,7 @@
                                 <h6 class="mb-0">Approved</h6>
                                 <h2 class="mb-0">{{ $statistics['approved'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-check-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -68,7 +68,7 @@
                                 <h6 class="mb-0">Rejected</h6>
                                 <h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -112,8 +112,8 @@
         <div class="card">
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead class="bg-dark-subtle">
                             <tr>
                                 <th>ID</th>
                                 <th>Requested Size</th>
@@ -142,7 +142,7 @@
                                     ][$request->requested_gender] ?? 'secondary';
                                 @endphp
                                 <tr>
-                                    <td>#{{ $request->id }}</div></div></td>
+                                    <td>#{{ $request->id }}</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <i class="ti ti-ruler text-primary"></i>
@@ -153,39 +153,39 @@
                                                 @endif
                                             </div>
                                         </div>
-                                    </div></div></td>
-                                    <td><code>{{ $request->requested_code }}</code></div></div></td>
+                                    </td>
+                                    <td><code>{{ $request->requested_code }}</code></td>
                                     <td>
                                         <span class="badge bg-{{ $genderClass }}">{{ $request->requested_gender }}</span>
-                                    </div></div></td>
+                                    </td>
                                     <td>
                                         @if($request->requested_category_ids && count($request->requested_category_ids) > 0)
                                             <span class="badge bg-info">{{ count($request->requested_category_ids) }} categories</span>
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
-                                    </div></div></td>
+                                    </td>
                                     <td>
                                         {{ $request->created_at->format('M d, Y') }}<br>
                                         <small class="text-muted">{{ $request->created_at->diffForHumans() }}</small>
-                                    </div></div></td>
-                                    <td><span class="badge {{ $statusClass }}">{{ ucfirst($request->status) }}</span></div></div></td>
+                                    </td>
+                                    <td><span class="badge {{ $statusClass }}">{{ ucfirst($request->status) }}</span></td>
                                     <td>
                                         <div class="btn-group btn-group-sm" role="group">
                                             <a href="{{ route('vendor.sizes.requests.show', $request->id) }}" class="btn btn-info" title="View Details">
                                                 <i class="ti ti-eye"></i>
                                             </a>
                                             @if($request->status === 'pending')
-                                                <button type="button" class="btn btn-danger" onclick="cancelRequest({{ $request->id }}, '{{ $request->requested_name }}')" title="Cancel Request">
+                                                <button type="button" class="btn btn-danger" onclick="cancelRequest({{ $request->id }}, @js($request->requested_name))" title="Cancel Request">
                                                     <i class="ti ti-trash"></i>
                                                 </button>
                                             @endif
                                         </div>
-                                    </div></div></td>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-5">
+                                    <td colspan="8" class="text-center py-5 table-empty">
                                         <div class="text-center">
                                             <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
                                             <h5 class="mt-3">No Size Requests Found</h5>

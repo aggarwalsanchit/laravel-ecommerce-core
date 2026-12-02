@@ -14,7 +14,7 @@ class AdminActivityLogController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_logs|admin', only: ['index', 'show', 'export']),
+            new Middleware('permission:view_logs,admin', only: ['index', 'show', 'export']),
         ];
     }
 
@@ -85,7 +85,7 @@ class AdminActivityLogController extends Controller implements HasMiddleware
             $query->where('module', $request->module);
         }
 
-        $logs = $query->orderBy('created_at', 'desc')->get();
+        $logs = $query->orderBy('created_at', 'desc')->limit(5000)->get();
 
         $fileName = 'admin-activity-logs-' . now()->format('Y-m-d-His') . '.csv';
 
@@ -99,7 +99,7 @@ class AdminActivityLogController extends Controller implements HasMiddleware
             fputcsv($file, ['Date', 'Admin', 'Action', 'Module', 'Entity', 'Description', 'IP Address', 'Device']);
 
             foreach ($logs as $log) {
-                fputcsv($file, [
+                fputcsv($file, array_map(static fn ($v) => preg_match('/^[\s]*[=+@-]|^[\t\r\n]/u', (string) $v) ? "'" . $v : $v, [
                     $log->created_at->format('Y-m-d H:i:s'),
                     $log->admin->name ?? 'Unknown',
                     $log->human_action,
@@ -108,7 +108,7 @@ class AdminActivityLogController extends Controller implements HasMiddleware
                     $log->description,
                     $log->ip_address,
                     $log->device,
-                ]);
+                ]), ",", '"', "");
             }
 
             fclose($file);

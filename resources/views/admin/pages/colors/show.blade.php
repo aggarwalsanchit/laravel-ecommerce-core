@@ -143,7 +143,7 @@
                     @if ($color->approval_status !== 'approved')
                         <div class="card mb-3">
                             <div class="card-header">
-                                <h5 class="card-title mb-0"><i class="ti ti-check-circle"></i> Approval Information</h5>
+                                <h5 class="card-title mb-0"><i class="ti ti-circle-check"></i> Approval Information</h5>
                             </div>
                             <div class="card-body">
                                 <div class="mb-2"><strong>Status:</strong> {!! $color->status_badge !!}</div>
@@ -189,8 +189,8 @@
                         <div class="card-body">
                             @if ($color->products->count() > 0)
                                 <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
+                                    <table class="table table-hover text-nowrap mb-0">
+                                        <thead class="bg-dark-subtle">
                                             <tr>
                                                 <th>Product</th>
                                                 <th>Variant SKU</th>
@@ -224,7 +224,7 @@
                     {{-- SEO Information Card --}}
                     <div class="card mb-3">
                         <div class="card-header">
-                            <h5 class="card-title mb-0"><i class="ti ti-meta-tag"></i> SEO Information</h5>
+                            <h5 class="card-title mb-0"><i class="ti ti-tags"></i> SEO Information</h5>
                         </div>
                         <div class="card-body">
                             @php

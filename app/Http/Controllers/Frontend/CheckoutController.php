@@ -1,22 +1,16 @@
 <?php
-
 namespace App\Http\Controllers\Frontend;
-
 use App\Http\Controllers\Controller;
-use App\Models\Order;
-use App\Models\OrderItem;
+use App\Services\CheckoutService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-
-class CheckoutController extends Controller
-{
-    public function index()
-    {
-        return redirect()->route('frontend.cart.index')->with('error', 'Checkout is temporarily unavailable.');
-    }
-
-    public function store(Request $request)
-    {
-        abort(503, 'Checkout is temporarily unavailable.');
-    }
+use Illuminate\Support\Str;
+class CheckoutController extends Controller {
+ public function index(Request $r,CheckoutService $s){if(!$r->user('web'))return app(GuestCheckoutController::class)->index($r,$s);$cart=session('cart',[]);if(!$cart)return redirect()->route('frontend.cart.index');$lines=[];try { foreach($cart as $item)$lines[]=$s->line($item); } catch (\Illuminate\Validation\ValidationException $e) { return redirect()->route('frontend.cart.index')->withErrors($e->errors()); }$addresses=$r->user('web')->addresses()->get();$code=$r->validate(['coupon_code'=>'nullable|string|max:100'])['coupon_code']??null;
+ $code=trim((string)$code);$subtotal=array_sum(array_map(fn($l)=>$l['paise']*$l['qty'],$lines));$discount=0;$previewError=null;
+ $groups=[];foreach($lines as $line)$groups[$line['product']->shop_id][]=$line;
+ try {if($code!=='' && count($groups)!==1)$s->fail('Coupons currently require a single-shop cart.');
+ foreach($groups as $group){$quote=$code!==''?app(\App\Services\CheckoutCouponService::class)->quote($code,$r->user('web')->id,$group):app(\App\Services\CheckoutCouponService::class)->bestAutomatic($r->user('web')->id,$group);$discount+=$quote['amount']??0;}
+ }catch(\Illuminate\Validation\ValidationException $e){$previewError=$e->getMessage();$discount=0;}
+ $shipping=\App\Services\BasicShipping::quote($lines);$token=(string)Str::uuid();session(['checkout_token'=>$token,'checkout_cart'=>$cart]);return view('frontend.checkout.index',compact('shipping','lines','addresses','token','code','subtotal','discount','previewError'));}
+ public function store(Request $r,CheckoutService $s){if(!$r->user('web'))return app(GuestCheckoutController::class)->store($r,$s);$d=$r->validate(['address_id'=>'required|integer|min:1','billing_address_id'=>'nullable|integer|min:1','token'=>'required|uuid','coupon_code'=>'nullable|string|max:100','payment_method'=>'required|in:cod,razorpay']);abort_unless(hash_equals((string)session('checkout_token'),$d['token']),419);$selection=['shipping'=>(int)$d['address_id'],'billing'=>(int)($d['billing_address_id']??$d['address_id'])];if($d['payment_method']==='razorpay'){if($previous=session('prepaid_checkout')){ $existing=\Illuminate\Support\Facades\DB::table('checkout_payment_attempts')->where('id',$previous)->first();if($existing && (int)$existing->user_id===(int)$r->user('web')->id && !in_array($existing->status,['completed','expired'],true) )return redirect()->route('frontend.prepaid.show',$previous); } $cart=session('cart',[]);if($cart!==session('checkout_cart'))$s->fail('Your cart changed. Review checkout again.');session(['prepaid_checkout'=>$d['token']]);$attempt=app(\App\Services\PrepaidCheckout::class)->start($r->user('web'),$selection,$cart,$d['token'],isset($d['coupon_code'])?trim($d['coupon_code']):null,null);session(['prepaid_checkout'=>$attempt->id]);return redirect()->route('frontend.prepaid.show',$attempt->id); }app(\App\Services\PersistentCart::class)->checkout($r,fn($items)=>$s->place($r->user('web'),$selection,$items,$d['token'],isset($d['coupon_code'])?trim($d['coupon_code']):null,$d['payment_method']));return redirect()->route('frontend.orders.index')->with('success','Orders placed.');}
 }

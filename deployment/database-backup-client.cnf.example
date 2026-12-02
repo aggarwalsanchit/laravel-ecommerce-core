@@ -1,0 +1,3 @@
+[client]
+password="REPLACE_WITH_DATABASE_PASSWORD"
+# For remote DB configure TLS verification using options supported by your exact client.

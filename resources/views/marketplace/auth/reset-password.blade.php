@@ -21,13 +21,6 @@
         $dummyLogoLight = asset('dummy-admin-logo.webp');
         $dummyLogoDark = asset('dummy-admin-logo.webp');
 
-        if (file_exists(public_path('assets/images/logo.png'))) {
-            $dummyLogoLight = asset('assets/images/logo.png');
-        }
-        if (file_exists(public_path('assets/images/logo-dark.png'))) {
-            $dummyLogoDark = asset('assets/images/logo-dark.png');
-        }
-
         $footerCopyright = $websiteSettings->footer_copyright_text ?? '© ' . date('Y') . ' All rights reserved.';
     @endphp
 
@@ -57,7 +50,6 @@
                         id="resetForm">
                         @csrf
                         <input type="hidden" name="token" value="{{ $token }}">
-                        <input type="hidden" name="email" value="{{ $email }}">
 
                         <div class="mb-3">
                             <label class="form-label" for="email">Email Address</label>

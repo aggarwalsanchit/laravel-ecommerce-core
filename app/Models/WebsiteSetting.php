@@ -10,6 +10,7 @@ class WebsiteSetting extends Model
     protected $table = 'website_settings';
 
     protected $fillable = [
+        'media_upload_mb', 'media_quality', 'media_dimension', 'guest_checkout_enabled', 'receipt_brand_name', 'receipt_footer_text',
         // Basic Information
         'website_name',
         'website_tagline',
@@ -21,6 +22,9 @@ class WebsiteSetting extends Model
         'logo_dark',
         'logo_favicon',
         'logo_small',
+        'logo_light_alt_tag',
+        'logo_dark_alt_tag',
+        'logo_small_alt_tag',
 
         // Contact Information
         'contact_email',
@@ -86,6 +90,7 @@ class WebsiteSetting extends Model
     ];
 
     protected $casts = [
+        'guest_checkout_enabled' => 'boolean',
         'payment_methods' => 'array',
         'business_hours' => 'array',
         'footer_show_social_icons' => 'boolean',
@@ -112,13 +117,13 @@ class WebsiteSetting extends Model
         return self::create([
             'website_name' => 'My Ecommerce Store',
             'website_tagline' => 'Best Online Shopping Store',
-            'currency_symbol' => '$',
-            'currency_code' => 'USD',
+            'currency_symbol' => '₹',
+            'currency_code' => 'INR',
             'primary_color' => '#0d6efd',
             'footer_copyright_text' => '© ' . date('Y') . ' All rights reserved.',
             'footer_show_social_icons' => true,
             'footer_show_payment_icons' => true,
-            'payment_methods' => ['cod', 'card', 'paypal'],
+            'payment_methods' => ['cod'],
             'business_hours' => [
                 'monday' => '9:00 AM - 6:00 PM',
                 'tuesday' => '9:00 AM - 6:00 PM',
@@ -137,8 +142,20 @@ class WebsiteSetting extends Model
     /**
      * Clear settings cache
      */
+    public static function current(): ?self
+    {
+        $request = request();
+        if (!$request->attributes->has('_website_settings_loaded')) {
+            $request->attributes->set('_website_settings_value', self::query()->orderBy('id')->first());
+            $request->attributes->set('_website_settings_loaded', true);
+        }
+        return $request->attributes->get('_website_settings_value');
+    }
+
     public static function clearCache()
     {
+        request()->attributes->remove('_website_settings_loaded');
+        request()->attributes->remove('_website_settings_value');
         Cache::forget('website_settings');
     }
 
@@ -149,6 +166,7 @@ class WebsiteSetting extends Model
     {
         parent::boot();
 
+        static::deleted(function () { self::clearCache(); });
         static::saved(function () {
             self::clearCache();
         });

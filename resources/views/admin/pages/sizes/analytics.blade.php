@@ -6,6 +6,7 @@
 @section('content')
 <div class="page-content">
     <div class="page-container">
+
         <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
             <div class="flex-grow-1">
                 <h4 class="fs-18 text-uppercase fw-bold mb-0">Size Analytics Dashboard</h4>
@@ -18,6 +19,10 @@
                 </ol>
             </div>
         </div>
+@if(auth('admin')->user()?->can('view_reports'))
+<div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2"><span>View the expanded size engagement metrics, cart quantities and order activity.</span><a class="btn btn-primary btn-sm" href="{{ route('admin.engagement',['dimension'=>'size']) }}">Detailed engagement</a></div></div>
+@endif
+
 
         {{-- Statistics Cards --}}
         <div class="row mb-4">
@@ -162,8 +167,8 @@
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover text-nowrap mb-0">
+                                <thead class="bg-dark-subtle">
                                     <tr><th>#</th><th>Size</th><th>Code</th><th>Gender</th><th>Views</th></tr>
                                 </thead>
                                 <tbody>
@@ -181,7 +186,7 @@
                                             <td><span class="fw-bold">{{ number_format($size->total_views ?? 0) }}</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center py-4"><i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No view data available</p></td></tr>
+                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No view data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -198,8 +203,8 @@
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover text-nowrap mb-0">
+                                <thead class="bg-dark-subtle">
                                     <tr><th>#</th><th>Size</th><th>Code</th><th>Gender</th><th>Revenue</th></tr>
                                 </thead>
                                 <tbody>
@@ -217,7 +222,7 @@
                                             <td class="text-success fw-bold">${{ number_format($size->total_revenue ?? 0, 2) }}</td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center py-4"><i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No revenue data available</p></td></tr>
+                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No revenue data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -236,8 +241,8 @@
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover text-nowrap mb-0">
+                                <thead class="bg-dark-subtle">
                                     <tr><th>#</th><th>Size</th><th>Code</th><th>Gender</th><th>Usage Count</th></tr>
                                 </thead>
                                 <tbody>
@@ -255,7 +260,7 @@
                                             <td><span class="badge bg-info">{{ number_format($size->usage_count) }} products</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center py-4"><i class="ti ti-package-off" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No usage data available</p></td></tr>
+                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-package-off" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No usage data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -281,7 +286,7 @@
                             </div>
                             <div class="col-6">
                                 <div class="bg-danger-subtle rounded p-4">
-                                    <i class="ti ti-fire fs-1 text-danger"></i>
+                                    <i class="ti ti-flame fs-1 text-danger"></i>
                                     <h2 class="mb-0 mt-2">{{ $popularSizes ?? 0 }}</h2>
                                     <p class="text-muted mb-0">Popular Sizes</p>
                                 </div>
@@ -300,7 +305,7 @@
                         <a href="{{ route('admin.sizes.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i> Add New Size</a>
                         <a href="{{ route('admin.sizes.index') }}" class="btn btn-secondary"><i class="ti ti-list me-1"></i> Manage Sizes</a>
                         @if(($pendingCount ?? 0) > 0)
-                            <button type="button" class="btn btn-warning" onclick="approveAllPending()"><i class="ti ti-check-all me-1"></i> Approve All Pending</button>
+                            <button type="button" class="btn btn-warning" onclick="approveAllPending()"><i class="ti ti-checks me-1"></i> Approve All Pending</button>
                         @endif
                     </div>
                 </div>

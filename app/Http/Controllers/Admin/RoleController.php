@@ -19,11 +19,12 @@ class RoleController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_roles', only: ['index', 'show']),
-            new Middleware('permission:create_roles', only: ['create', 'store']),
-            new Middleware('permission:edit_roles', only: ['edit', 'update']),
-            new Middleware('permission:delete_roles', only: ['destroy']),
-            new Middleware('permission:assign_permissions', only: ['assignPermissions', 'syncPermissions']),
+            'role:super_admin,admin',
+            new Middleware('permission:view_roles,admin', only: ['index', 'show']),
+            new Middleware('permission:create_roles,admin', only: ['create', 'store']),
+            new Middleware('permission:edit_roles,admin', only: ['edit', 'update']),
+            new Middleware('permission:delete_roles,admin', only: ['destroy']),
+            new Middleware('permission:assign_permissions,admin', only: ['assignPermissions', 'syncPermissions']),
         ];
     }
 
@@ -76,21 +77,23 @@ class RoleController extends Controller implements HasMiddleware
     {
         $request->validate([
             'name' => 'required|unique:roles,name|string|max:255',
-            'permissions' => 'array',
-            'guard_name' => 'nullable|string|in:web,admin'
+            'permissions' => 'array|max:500',
+            'permissions.*' => 'integer|distinct|exists:permissions,id,guard_name,admin',
+            'guard_name' => 'nullable|string|in:admin'
         ]);
 
         $data = [
             'name' => $request->name,
-            'guard_name' => $request->guard_name ?? 'admin'
+            'guard_name' => 'admin'
         ];
 
+        abort_if(strtolower(trim($request->name)) === 'super_admin', 403);
         $role = Role::create($data);
 
         // Sync permissions - Convert IDs to names
         $permissionNames = [];
         if ($request->has('permissions')) {
-            $permissionNames = Permission::whereIn('id', $request->permissions)
+            $permissionNames = Permission::where('guard_name', 'admin')->whereIn('id', $request->permissions)
                 ->pluck('name')
                 ->toArray();
 
@@ -145,6 +148,7 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function show(Role $role)
     {
+        abort_unless($role->guard_name === 'admin', 404);
         // Ensure role is for admin guard
         if ($role->guard_name !== 'admin') {
             abort(404, 'Role not found');
@@ -161,8 +165,9 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function edit(Role $role)
     {
+        abort_unless($role->guard_name === 'admin', 404);
         // Prevent editing Super Admin role
-        if ($role->name === 'Super Admin') {
+        if ($role->name === 'super_admin') {
             return redirect()->route('admin.roles.index')
                 ->with('error', 'Super Admin role cannot be edited.');
         }
@@ -181,8 +186,9 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function update(Request $request, Role $role)
     {
+        abort_unless($role->guard_name === 'admin', 404);
         // Prevent updating Super Admin role
-        if ($role->name === 'Super Admin') {
+        if ($role->name === 'super_admin') {
             // Log the blocked attempt
             $this->logActivity(
                 'update_blocked',
@@ -217,14 +223,16 @@ class RoleController extends Controller implements HasMiddleware
 
         $request->validate([
             'name' => 'required|unique:roles,name,' . $role->id . '|string|max:255',
-            'permissions' => 'array',
-            'guard_name' => 'nullable|string|in:web,admin'
+            'permissions' => 'array|max:500',
+            'permissions.*' => 'integer|distinct|exists:permissions,id,guard_name,admin',
+            'guard_name' => 'nullable|string|in:admin'
         ]);
 
+        abort_if(strtolower(trim($request->name)) === 'super_admin', 403);
         // Update role
         $role->update([
             'name' => $request->name,
-            'guard_name' => $request->guard_name ?? 'admin'
+            'guard_name' => 'admin'
         ]);
 
         // Track permission changes
@@ -236,7 +244,7 @@ class RoleController extends Controller implements HasMiddleware
         // Sync permissions - IMPORTANT: Convert IDs to names
         if ($request->has('permissions')) {
             // Get permission names from IDs
-            $permissionNames = Permission::whereIn('id', $request->permissions)
+            $permissionNames = Permission::where('guard_name', 'admin')->whereIn('id', $request->permissions)
                 ->pluck('name')
                 ->toArray();
 
@@ -277,11 +285,11 @@ class RoleController extends Controller implements HasMiddleware
             $changes[] = "guard changed from '{$oldGuardName}' to '{$role->guard_name}'";
         }
         if (!empty($addedPermissions)) {
-            $addedNames = Permission::whereIn('id', $addedPermissions)->pluck('name')->toArray();
+            $addedNames = Permission::where('guard_name', 'admin')->whereIn('id', $addedPermissions)->pluck('name')->toArray();
             $changes[] = "added " . count($addedPermissions) . " permissions: " . implode(', ', $addedNames);
         }
         if (!empty($removedPermissions)) {
-            $removedNames = Permission::whereIn('id', $removedPermissions)->pluck('name')->toArray();
+            $removedNames = Permission::where('guard_name', 'admin')->whereIn('id', $removedPermissions)->pluck('name')->toArray();
             $changes[] = "removed " . count($removedPermissions) . " permissions: " . implode(', ', $removedNames);
         }
 
@@ -316,8 +324,9 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function destroy(Role $role)
     {
+        abort_unless($role->guard_name === 'admin', 404);
         // Check if trying to delete Super Admin role
-        if ($role->name === 'Super Admin') {
+        if ($role->name === 'super_admin') {
             // Log the blocked attempt
             $this->logActivity(
                 'delete_blocked',            // action
@@ -417,6 +426,8 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function assignPermissions(Role $role)
     {
+        abort_unless($role->guard_name === 'admin', 404);
+        abort_if($role->name === 'super_admin', 403);
         $permissions = Permission::where('guard_name', 'admin')->get();
 
         $rolePermissions = $role->permissions->pluck('id')->toArray();
@@ -429,12 +440,14 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function syncPermissions(Request $request, Role $role)
     {
+        abort_unless($role->guard_name === 'admin', 404);
         $request->validate([
-            'permissions' => 'array'
+            'permissions' => 'array|max:500',
+            'permissions.*' => 'integer|distinct|exists:permissions,id,guard_name,admin'
         ]);
 
         // Prevent syncing permissions for Super Admin role
-        if ($role->name === 'Super Admin') {
+        if ($role->name === 'super_admin') {
             $this->logActivity(
                 'sync_permissions_blocked',
                 'role',
@@ -470,7 +483,7 @@ class RoleController extends Controller implements HasMiddleware
         $newPermissionNames = [];
 
         if (!empty($newPermissionIds)) {
-            $newPermissionNames = Permission::whereIn('id', $newPermissionIds)
+            $newPermissionNames = Permission::where('guard_name', 'admin')->whereIn('id', $newPermissionIds)
                 ->pluck('name')
                 ->toArray();
         }
@@ -479,8 +492,8 @@ class RoleController extends Controller implements HasMiddleware
         $addedIds = array_diff($newPermissionIds, $oldPermissionIds);
         $removedIds = array_diff($oldPermissionIds, $newPermissionIds);
 
-        $addedNames = Permission::whereIn('id', $addedIds)->pluck('name')->toArray();
-        $removedNames = Permission::whereIn('id', $removedIds)->pluck('name')->toArray();
+        $addedNames = Permission::where('guard_name', 'admin')->whereIn('id', $addedIds)->pluck('name')->toArray();
+        $removedNames = Permission::where('guard_name', 'admin')->whereIn('id', $removedIds)->pluck('name')->toArray();
 
         // Sync permissions
         if ($request->has('permissions')) {
@@ -549,6 +562,7 @@ class RoleController extends Controller implements HasMiddleware
 
         $action = $request->action;
         $roleIds = json_decode($request->role_ids);
+        validator(['ids' => $roleIds], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
 
         if (!auth('admin')->user()->can('delete_roles')) {
             // Log permission denied
@@ -571,7 +585,7 @@ class RoleController extends Controller implements HasMiddleware
         }
 
         $roles = Role::whereIn('id', $roleIds)
-            ->where('name', '!=', 'Store Owner')
+            ->where('guard_name', 'admin')->where('name', '!=', 'super_admin')
             ->get();
 
         $deletedRoles = [];

@@ -49,7 +49,7 @@
                             @if($attribute->icon)
                                 <i class="{{ $attribute->icon }} text-primary"></i>
                             @else
-                                <i class="ti ti-input text-primary"></i>
+                                <i class="ti ti-forms text-primary"></i>
                             @endif
                             <div>
                                 <span class="fw-semibold">{{ $attribute->name }}</span>
@@ -148,9 +148,9 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" class="text-center py-5">
+                    <td colspan="11" class="text-center py-5 table-empty">
                         <div class="empty-state">
-                            <i class="ti ti-input" style="font-size: 48px; opacity: 0.5;"></i>
+                            <i class="ti ti-forms" style="font-size: 48px; opacity: 0.5;"></i>
                             <h5 class="mt-3">No Attributes Found</h5>
                             <p class="text-muted">Get started by creating a new custom attribute.</p>
                             @can('create_attributes')

@@ -19,6 +19,15 @@
                 </div>
             </div>
 
+            @if($product->approval_status === 'pending' && auth('admin')->user()->can('edit_all_products') && auth('admin')->user()->can('view_all_products'))
+            <div class="card mb-3"><div class="card-header"><h5 class="card-title mb-0">Product Review</h5></div><div class="card-body">
+                @if($errors->any()) <div class="alert alert-danger">{{ $errors->first() }}</div> @endif
+                <div class="row g-3"><div class="col-md-6"><form method="POST" action="{{ route('admin.products.approve', $product->id) }}">@csrf
+                <label class="form-label">Acceptance note</label><textarea class="form-control mb-2" name="approval_note" required maxlength="500" rows="2"></textarea><button type="submit" class="btn btn-success">Accept Product</button></form></div>
+                <div class="col-md-6"><form method="POST" action="{{ route('admin.products.reject', $product->id) }}">@csrf
+                <label class="form-label">Rejection note</label><textarea class="form-control mb-2" name="rejection_reason" required maxlength="500" rows="2"></textarea><button type="submit" class="btn btn-danger">Reject Product</button></form></div></div>
+            </div></div>@endif
+            @if($product->approval_note)<div class="alert alert-success">Admin review note: {{ $product->approval_note }}</div>@endif
             <div class="row">
                 <!-- Left Column -->
                 <div class="col-lg-4">
@@ -74,35 +83,35 @@
                                 <tr>
                                     <td width="120"><strong>ID:</strong></td>
                                     <td><span class="badge bg-secondary">#{{ $product->id }}</span>
-                        </div>
-                    </div>
+                        
+                    
                     </td>
                     </tr>
                     <tr>
                         <td><strong>Name:</strong></td>
                         <td>{{ $product->name }}
-                </div>
-            </div>
+                
+            
             </td>
             </tr>
             <tr>
                 <td><strong>Slug:</strong></td>
                 <td><code>{{ $product->slug }}</code>
-        </div>
-    </div>
+        
+    
     </td>
     </tr>
     <tr>
         <td><strong>SKU:</strong></td>
-        <td><code>{{ $product->sku ?? 'N/A' }}</code></div>
-            </div>
+        <td><code>{{ $product->sku ?? 'N/A' }}</code>
+            
         </td>
     </tr>
     @if ($product->barcode)
         <tr>
             <td><strong>Barcode:</strong></td>
-            <td>{{ $product->barcode }}</div>
-                </div>
+            <td>{{ $product->barcode }}
+                
             </td>
         </tr>
     @endif
@@ -111,8 +120,8 @@
         <td>
             {{ $product->created_at->format('F d, Y H:i:s') }}<br>
             <small class="text-muted">{{ $product->created_at->diffForHumans() }}</small>
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     <tr>
@@ -120,8 +129,8 @@
         <td>
             {{ $product->updated_at->format('F d, Y H:i:s') }}<br>
             <small class="text-muted">{{ $product->updated_at->diffForHumans() }}</small>
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     </table>
@@ -179,7 +188,7 @@
                         <span class="badge bg-danger"><i class="ti ti-trending-up"></i> Bestseller</span>
                     @endif
                     @if ($product->is_new)
-                        <span class="badge bg-primary"><i class="ti ti-spark"></i> New</span>
+                        <span class="badge bg-primary"><i class="ti ti-sparkles"></i> New</span>
                     @endif
                     @if (!$product->is_featured && !$product->is_bestseller && !$product->is_new)
                         <span class="text-muted small">No special flags assigned</span>

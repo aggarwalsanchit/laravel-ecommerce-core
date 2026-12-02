@@ -67,8 +67,11 @@ class VendorApprovedController extends Controller implements HasMiddleware
 
     public function showCompleteForm()
     {
-        $vendor = $this->onboardingOwner();
+        return $this->profileForm($this->onboardingOwner(), false);
+    }
 
+    private function profileForm(Vendor $vendor, bool $verifiedProfile)
+    {
         $vendor->load([
             'shop.taxInfo',
             'shop.bankInfo',
@@ -106,9 +109,11 @@ class VendorApprovedController extends Controller implements HasMiddleware
         $completion = $this->calculateCompletion($shop);
 
         $completionPercentage = $completion['percentage'];
+        $reviewDocuments = $shop->documents->values();
         $shop->setRelation('documents', $shop->documents->filter(fn($doc) => filled($doc->document_path) && Storage::disk('verification')->exists($doc->document_path)));
 
-        return view('marketplace.pages.profile.complete', compact('shop', 'vendor', 'completionPercentage', 'countries', 'states', 'businessTypes', 'mainCategories', 'selectedCategories'));
+        $profileReviews = $verifiedProfile ? \App\Models\Vendor\ShopProfileChange::where('shop_id', $shop->id)->latest('id')->get()->unique('section')->keyBy('section') : collect();
+        return view('marketplace.pages.profile.complete', compact('verifiedProfile', 'profileReviews', 'shop', 'vendor', 'completionPercentage', 'countries', 'states', 'businessTypes', 'mainCategories', 'selectedCategories', 'reviewDocuments'));
     }
 
     public function saveTab(Request $request)
@@ -159,6 +164,7 @@ class VendorApprovedController extends Controller implements HasMiddleware
                     'This business application cannot be modified.'
                 );
 
+                $wasComplete = self::calculateCompletion($shop)['is_ready'];
                 switch ($tab) {
 
                     case 'personal':
@@ -192,7 +198,7 @@ class VendorApprovedController extends Controller implements HasMiddleware
 
                 $updates = [
                     'profile_completed' => $completionPercentage,
-                    'ready_for_approve' => $isComplete,
+                    'ready_for_approve' => $isComplete && $completion['documents_verified'],
                 ];
 
                 if (
@@ -203,6 +209,9 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 }
 
                 $shop->update($updates);
+                if ($isComplete && !$wasComplete) {
+                    app(\App\Services\BusinessAlerts::class)->vendorReview((int)$shop->id, 'Business application awaiting review', "Shop #{$shop->id} ({$shop->shop_name}) completed its mandatory business profile.");
+                }
 
                 return [
                     'completion_percentage' => $completionPercentage,
@@ -214,7 +223,7 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 'success' => true,
 
                 'message' => $result['is_complete']
-                    ? 'Mandatory profile completed. Your application is ready for approval.'
+                    ? 'Mandatory profile completed. Your application has been submitted for document review.'
                     : ucfirst($tab) . ' information saved successfully!',
 
                 'completion_percentage' =>
@@ -243,6 +252,61 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 'message' => 'Unable to save your information. Please try again.',
             ], 500);
         }
+    }
+
+    private function verifiedOwner(): Vendor
+    {
+        $vendor = Auth::guard('vendor')->user();
+        abort_unless($vendor?->is_active && $vendor->is_owner && $vendor->shop?->isVerified() && $vendor->can('manage_store_settings'), 403);
+        return $vendor;
+    }
+
+    public function verifiedProfile()
+    {
+        return $this->profileForm($this->verifiedOwner(), true);
+    }
+
+    public function saveVerifiedProfile(Request $request)
+    {
+        $vendor = $this->verifiedOwner();
+        $tab = $request->validate(['tab' => 'required|in:personal,shop,tax,bank,documents'])['tab'];
+        // Keep established storefront URLs stable when editing shop name.
+        if ($tab === 'shop') $request->merge(['shop_slug' => $vendor->shop->shop_slug]);
+        $rules = $this->getValidationRules($tab);
+        if ($tab === 'tax') {
+            $rules['gst_type'] = 'nullable|in:regular,composition,casual,unregistered';
+            $rules['gst_registration_date'] = 'nullable|date_format:Y-m-d';
+            $rules['business_registration_date'] = 'required|date_format:Y-m-d';
+        }
+        if (in_array($tab, ['tax', 'bank'], true)) {
+            foreach ($rules as $key => $rule) $rules[$key] = 'present|' . $rule . (str_contains($rule, 'string') || str_contains($rule, 'email') ? '|max:255' : '');
+        }
+        $data = $request->validate($rules);
+        $result = DB::transaction(function () use ($vendor, $request, $tab, $data) {
+            $shop = Shop::lockForUpdate()->findOrFail($vendor->shop_id);
+            $currentVendor = $vendor->fresh();
+            abort_unless($shop->isVerified() && $currentVendor?->is_active && $currentVendor->is_owner && (int) $currentVendor->shop_id === (int) $shop->id && $currentVendor->can('manage_store_settings'), 403);
+            $message = 'Information saved successfully.';
+            switch ($tab) {
+                case 'personal': $this->savePersonalTab($currentVendor, $request); break;
+                case 'shop':
+                    $request->merge(['shop_slug' => $shop->shop_slug]);
+                    $this->saveShopTab($shop, $request);
+                    $this->saveCategoriesTab($shop, $data);
+                    break;
+                case 'documents':
+                    $this->saveDocumentsTab($shop, $request);
+                    $message = 'Documents saved. New uploads await review.';
+                    break;
+                case 'tax': case 'bank':
+                    $message = \App\Models\Vendor\ShopProfileChange::submit($shop, $currentVendor->id, $tab, $data);
+                    break;
+            }
+            $completion = self::calculateCompletion($shop);
+            $shop->update(['profile_completed' => $completion['percentage'], 'ready_for_approve' => false]);
+            return ['completion_percentage' => $completion['percentage'], 'message' => $message];
+        });
+        return response()->json($result + ['success' => true, 'is_complete' => false, 'next_tab' => $this->getNextTab($tab), 'redirect_url' => null, 'reload' => true]);
     }
 
     protected function saveCategoriesTab(
@@ -304,8 +368,8 @@ class VendorApprovedController extends Controller implements HasMiddleware
                         ->ignore(auth('vendor')->user()->shop_id),
                 ],
                 'shop_description' => 'nullable|string',
-                'shop_logo' => [Rule::requiredIf(fn() => !auth('vendor')->user()->shop->shop_logo || !Storage::disk('public')->exists(auth('vendor')->user()->shop->shop_logo)), 'nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
-                'shop_banner' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+                'shop_logo' => [Rule::requiredIf(fn() => !auth('vendor')->user()->shop->shop_logo || !Storage::disk('public')->exists(auth('vendor')->user()->shop->shop_logo)), 'nullable', 'image', 'mimes:jpeg,png,jpg', 'max:'.\App\Services\MediaSettings::limit(2048).''],
+                'shop_banner' => 'nullable|image|mimes:jpeg,png,jpg|max:'.\App\Services\MediaSettings::limit(2048).'',
                 'shop_email' => 'required|email',
                 'country_id' => 'required|exists:countries,id',
                 'shop_phone_code' => 'required|string|max:20',
@@ -585,6 +649,7 @@ class VendorApprovedController extends Controller implements HasMiddleware
     protected function saveDocumentsTab($shop, $request)
     {
         $files = $request->file('documents', []);
+        $submitted = [];
 
         $allowedTypes = [
             'pan_card',
@@ -598,6 +663,13 @@ class VendorApprovedController extends Controller implements HasMiddleware
             'trade_license',
             'other',
         ];
+
+        // Preflight every upload before writing any files. The caller holds the shop lock.
+        foreach ($files as $type => $file) {
+            if (in_array($type, $allowedTypes, true) && ShopDocument::where('shop_id', $shop->id)->where('document_type', $this->mapDocumentType($type))->where('verification_status', 'verified')->exists()) {
+                throw ValidationException::withMessages(['documents.' . $type => 'Accepted documents are locked and cannot be replaced.']);
+            }
+        }
 
         foreach ($files as $type => $file) {
 
@@ -643,6 +715,10 @@ class VendorApprovedController extends Controller implements HasMiddleware
                             str_replace('_', ' ', $type)
                         ),
                         'document_path' => $path,
+                        'verification_status' => 'pending',
+                        'reviewed_at' => null,
+                        'reviewed_by' => null,
+                        'review_notes' => null,
                     ]
                 );
             } catch (\Throwable $e) {
@@ -652,6 +728,7 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 throw $e;
             }
 
+            $submitted[] = ucwords(str_replace('_', ' ', $type));
             if ($oldPath && $oldPath !== $path) {
 
                 DB::afterCommit(function () use ($oldPath) {
@@ -665,6 +742,9 @@ class VendorApprovedController extends Controller implements HasMiddleware
                     }
                 });
             }
+        }
+        if ($submitted !== []) {
+            app(\App\Services\BusinessAlerts::class)->vendorReview((int)$shop->id, 'Documents awaiting review', "Shop #{$shop->id} ({$shop->shop_name}) submitted: " . implode(', ', $submitted) . '.');
         }
     }
 
@@ -853,6 +933,9 @@ class VendorApprovedController extends Controller implements HasMiddleware
             'optional_percentage' => $optionalPercentage,
 
             'is_ready' => $isReady,
+            'documents_verified' => $shop->documents->isNotEmpty()
+                && $shop->documents->every(fn($doc) => $doc->verification_status === 'verified'
+                    && filled($doc->document_path) && Storage::disk('verification')->exists($doc->document_path)),
 
             'missing_fields' => array_keys(
                 array_filter($mandatory, fn($value) => !$value)

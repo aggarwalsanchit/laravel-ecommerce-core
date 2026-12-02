@@ -17,7 +17,8 @@ class CommissionService
             );
         }
 
-        $rate = $shop->getEffectiveCommissionRate();
+        $terms = app(ShopBillingService::class)->terms($shop);
+        $rate = $terms['commission_rate'];
 
         if ($rate < 0 || $rate > 100) {
             throw new InvalidArgumentException(
@@ -31,6 +32,8 @@ class CommissionService
         );
 
         return [
+            'billing_model' => $terms['billing_model'],
+            'subscription_id' => $terms['subscription_id'],
             'shop_id' => $shop->id,
             'vendor_type' => $shop->vendor_type,
             'commission_rate' => $rate,

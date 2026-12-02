@@ -4,38 +4,38 @@
         <div class="d-flex align-items-center gap-2">
 
             <!-- Brand Logo -->
-            <a href="{{ route('admin.dashboard') }}" class="logo">
+            <a href="{{ route(request()->is('marketplace', 'marketplace/*') ? 'vendor.dashboard' : 'admin.dashboard') }}" class="logo">
                 @php
                     use App\Models\WebsiteSetting;
                     use Illuminate\Support\Facades\Storage;
 
-                    $settings = WebsiteSetting::first();
+                    $settings = $websiteSettings ?? null;
 
                     // Get logo light (large)
-                    $logoLightLarge = 'assets/images/logo.png';
+                    $logoLightLarge = asset('dummy-admin-logo.webp');
                     if ($settings && $settings->logo_light && Storage::disk('public')->exists($settings->logo_light)) {
                         $logoLightLarge = asset('storage/' . $settings->logo_light);
-                    } elseif (!file_exists(public_path('assets/images/logo.png'))) {
+                    } else {
                         $logoLightLarge = asset('dummy-admin-logo.webp');
                     }
 
                     // Get logo dark (large)
-                    $logoDarkLarge = 'assets/images/logo-dark.png';
+                    $logoDarkLarge = asset('dummy-admin-logo.webp');
                     if ($settings && $settings->logo_dark && Storage::disk('public')->exists($settings->logo_dark)) {
                         $logoDarkLarge = asset('storage/' . $settings->logo_dark);
-                    } elseif (!file_exists(public_path('assets/images/logo-dark.png'))) {
+                    } else {
                         $logoDarkLarge = asset('dummy-admin-logo.webp');
                     }
 
                     // Get small logo (sidebar)
-                    $logoSmall = 'assets/images/logo-sm.png';
+                    $logoSmall = asset('dummy-admin-logo.webp');
                     if (
                         $settings &&
-                        $settings->logo_sidebar &&
-                        Storage::disk('public')->exists($settings->logo_sidebar)
+                        $settings->logo_small &&
+                        Storage::disk('public')->exists($settings->logo_small)
                     ) {
-                        $logoSmall = asset('storage/' . $settings->logo_sidebar);
-                    } elseif (!file_exists(public_path('assets/images/logo-sm.png'))) {
+                        $logoSmall = asset('storage/' . $settings->logo_small);
+                    } else {
                         $logoSmall = asset('dummy-admin-logo.webp');
                     }
                 @endphp
@@ -56,22 +56,22 @@
             </a>
 
             <!-- Sidebar Menu Toggle Button -->
-            <button class="sidenav-toggle-button btn btn-secondary btn-icon">
+            <button type="button" aria-label="Toggle sidebar" class="sidenav-toggle-button btn btn-secondary btn-icon">
                 <i class="ti ti-menu-deep fs-24"></i>
             </button>
 
             <!-- Horizontal Menu Toggle Button -->
-            <button class="topnav-toggle-button" data-bs-toggle="collapse" data-bs-target="#topnav-menu-content">
+            <button type="button" aria-label="Toggle navigation" class="topnav-toggle-button" data-bs-toggle="collapse" data-bs-target="#topnav-menu-content">
                 <i class="ti ti-menu-deep fs-22"></i>
             </button>
 
             <!-- Button Trigger Search Modal -->
-            <div class="topbar-search text-muted d-none d-xl-flex gap-2 align-items-center" data-bs-toggle="modal"
-                data-bs-target="#searchModal" type="button">
-                <i class="ti ti-search fs-18"></i>
-                <span class="me-2">Search something..</span>
-                <button type="submit" class="ms-auto btn btn-sm btn-primary shadow-none">⌘K</span>
-            </div>
+            <button class="topbar-search text-muted d-none d-xl-flex gap-2 align-items-center" data-bs-toggle="modal"
+                data-bs-target="#searchModal" type="button" aria-label="Search navigation pages">
+                <i class="ti ti-search fs-18" aria-hidden="true"></i>
+                <span class="me-2">Find a page</span>
+                <span class="ms-auto badge bg-primary-subtle text-primary">Ctrl / ⌘ K</span>
+            </button>
 
             <!-- Mega Menu Dropdown -->
             {{-- <div class="topbar-item d-none d-md-flex">
@@ -176,7 +176,7 @@
             <!-- Search for small devices -->
             <div class="topbar-item d-flex d-xl-none">
                 <button class="topbar-link btn btn-outline-primary btn-icon" data-bs-toggle="modal"
-                    data-bs-target="#searchModal" type="button">
+                    data-bs-target="#searchModal" type="button" aria-label="Search navigation pages">
                     <i class="ti ti-search fs-22"></i>
                 </button>
             </div>
@@ -186,44 +186,44 @@
                 <div class="dropdown">
                     <button class="topbar-link btn btn-outline-primary btn-icon" data-bs-toggle="dropdown"
                         data-bs-offset="0,24" type="button" aria-haspopup="false" aria-expanded="false">
-                        <img src="assets/images/flags/us.svg" alt="user-image" class="w-100 rounded" height="18"
+                        <img src="{{ asset('adminpanel/assets/images/flags/us.svg') }}" alt="user-image" class="w-100 rounded" height="18"
                             id="selected-language-image">
                     </button>
 
                     <div class="dropdown-menu dropdown-menu-end">
                         <!-- item-->
                         <a href="javascript:void(0);" class="dropdown-item" data-translator-lang="en">
-                            <img src="assets/images/flags/us.svg" alt="user-image" class="me-1 rounded" height="18"
+                            <img src="{{ asset('adminpanel/assets/images/flags/us.svg') }}" alt="user-image" class="me-1 rounded" height="18"
                                 data-translator-image> <span class="align-middle">English</span>
                         </a>
 
                         <!-- item-->
                         <a href="javascript:void(0);" class="dropdown-item" data-translator-lang="hi">
-                            <img src="assets/images/flags/in.svg" alt="user-image" class="me-1 rounded" height="18"
+                            <img src="{{ asset('adminpanel/assets/images/flags/in.svg') }}" alt="user-image" class="me-1 rounded" height="18"
                                 data-translator-image> <span class="align-middle">Hindi</span>
                         </a>
 
                         <!-- item-->
                         <a href="javascript:void(0);" class="dropdown-item">
-                            <img src="assets/images/flags/de.svg" alt="user-image" class="me-1 rounded" height="18">
+                            <img src="{{ asset('adminpanel/assets/images/flags/de.svg') }}" alt="user-image" class="me-1 rounded" height="18">
                             <span class="align-middle">German</span>
                         </a>
 
                         <!-- item-->
                         <a href="javascript:void(0);" class="dropdown-item">
-                            <img src="assets/images/flags/it.svg" alt="user-image" class="me-1 rounded" height="18">
+                            <img src="{{ asset('adminpanel/assets/images/flags/it.svg') }}" alt="user-image" class="me-1 rounded" height="18">
                             <span class="align-middle">Italian</span>
                         </a>
 
                         <!-- item-->
                         <a href="javascript:void(0);" class="dropdown-item">
-                            <img src="assets/images/flags/es.svg" alt="user-image" class="me-1 rounded" height="18">
+                            <img src="{{ asset('adminpanel/assets/images/flags/es.svg') }}" alt="user-image" class="me-1 rounded" height="18">
                             <span class="align-middle">Spanish</span>
                         </a>
 
                         <!-- item-->
                         <a href="javascript:void(0);" class="dropdown-item">
-                            <img src="assets/images/flags/ru.svg" alt="user-image" class="me-1 rounded" height="18">
+                            <img src="{{ asset('adminpanel/assets/images/flags/ru.svg') }}" alt="user-image" class="me-1 rounded" height="18">
                             <span class="align-middle">Russian</span>
                         </a>
 
@@ -231,186 +231,8 @@
                 </div>
             </div>
 
-            <!-- Notification Dropdown -->
-            <div class="topbar-item">
-                <div class="dropdown">
-                    <button class="topbar-link btn btn-outline-primary btn-icon dropdown-toggle drop-arrow-none"
-                        data-bs-toggle="dropdown" data-bs-offset="0,24" type="button" data-bs-auto-close="outside"
-                        aria-haspopup="false" aria-expanded="false">
-                        <i class="ti ti-bell animate-ring fs-22"></i>
-                        <span class="noti-icon-badge"></span>
-                    </button>
-
-                    <div class="dropdown-menu p-0 dropdown-menu-end dropdown-menu-lg" style="min-height: 300px;">
-                        <div class="p-3 border-bottom border-dashed">
-                            <div class="row align-items-center">
-                                <div class="col">
-                                    <h6 class="m-0 fs-16 fw-semibold"> Notifications</h6>
-                                </div>
-                                <div class="col-auto">
-                                    <div class="dropdown">
-                                        <a href="#" class="dropdown-toggle drop-arrow-none link-dark"
-                                            data-bs-toggle="dropdown" data-bs-offset="0,15" aria-expanded="false">
-                                            <i class="ti ti-settings fs-22 align-middle"></i>
-                                        </a>
-                                        <div class="dropdown-menu dropdown-menu-end">
-                                            <!-- item-->
-                                            <a href="javascript:void(0);" class="dropdown-item">Mark as Read</a>
-                                            <!-- item-->
-                                            <a href="javascript:void(0);" class="dropdown-item">Delete All</a>
-                                            <!-- item-->
-                                            <a href="javascript:void(0);" class="dropdown-item">Do not Disturb</a>
-                                            <!-- item-->
-                                            <a href="javascript:void(0);" class="dropdown-item">Other Settings</a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="position-relative z-2 rounded-0" style="max-height: 300px;" data-simplebar>
-                            <!-- item-->
-                            <div class="dropdown-item notification-item py-2 text-wrap active" id="notification-1">
-                                <span class="d-flex align-items-center">
-                                    <span class="me-3 position-relative flex-shrink-0">
-                                        <img src="assets/images/users/avatar-2.jpg" class="avatar-md rounded-circle"
-                                            alt="" />
-                                        <span class="position-absolute rounded-pill bg-danger notification-badge">
-                                            <i class="ti ti-message-circle"></i>
-                                            <span class="visually-hidden">unread messages</span>
-                                        </span>
-                                    </span>
-                                    <span class="flex-grow-1 text-muted">
-                                        <span class="fw-medium text-body">Glady Haid</span> commented on <span
-                                            class="fw-medium text-body">paces admin status</span>
-                                        <br />
-                                        <span class="fs-12">25m ago</span>
-                                    </span>
-                                    <span class="notification-item-close">
-                                        <button type="button"
-                                            class="btn btn-ghost-danger rounded-circle btn-sm btn-icon"
-                                            data-dismissible="#notification-1">
-                                            <i class="ti ti-x fs-16"></i>
-                                        </button>
-                                    </span>
-                                </span>
-                            </div>
-
-                            <!-- item-->
-                            <div class="dropdown-item notification-item py-2 text-wrap" id="notification-2">
-                                <span class="d-flex align-items-center">
-                                    <span class="me-3 position-relative flex-shrink-0">
-                                        <img src="assets/images/users/avatar-4.jpg" class="avatar-md rounded-circle"
-                                            alt="" />
-                                        <span class="position-absolute rounded-pill bg-info notification-badge">
-                                            <i class="ti ti-currency-dollar"></i>
-                                            <span class="visually-hidden">unread messages</span>
-                                        </span>
-                                    </span>
-                                    <span class="flex-grow-1 text-muted">
-                                        <span class="fw-medium text-body">Tommy Berry</span> donated <span
-                                            class="text-success">$100.00</span> for <span
-                                            class="fw-medium text-body">Carbon removal program</span>
-                                        <br />
-                                        <span class="fs-12">58m ago</span>
-                                    </span>
-                                    <span class="notification-item-close">
-                                        <button type="button"
-                                            class="btn btn-ghost-danger rounded-circle btn-sm btn-icon"
-                                            data-dismissible="#notification-2">
-                                            <i class="ti ti-x fs-16"></i>
-                                        </button>
-                                    </span>
-                                </span>
-                            </div>
-
-                            <!-- item-->
-                            <div class="dropdown-item notification-item py-2 text-wrap" id="notification-3">
-                                <span class="d-flex align-items-center">
-                                    <div class="avatar-md flex-shrink-0 me-3">
-                                        <span class="avatar-title bg-success-subtle text-success rounded-circle fs-22">
-                                            <iconify-icon icon="solar:wallet-money-bold-duotone"></iconify-icon>
-                                        </span>
-                                    </div>
-                                    <span class="flex-grow-1 text-muted">
-                                        You withdraw a <span class="fw-medium text-body">$500</span> by <span
-                                            class="fw-medium text-body">New York ATM</span>
-                                        <br />
-                                        <span class="fs-12">2h ago</span>
-                                    </span>
-                                    <span class="notification-item-close">
-                                        <button type="button"
-                                            class="btn btn-ghost-danger rounded-circle btn-sm btn-icon"
-                                            data-dismissible="#notification-3">
-                                            <i class="ti ti-x fs-16"></i>
-                                        </button>
-                                    </span>
-                                </span>
-                            </div>
-
-                            <!-- item-->
-                            <div class="dropdown-item notification-item py-2 text-wrap" id="notification-4">
-                                <span class="d-flex align-items-center">
-                                    <span class="me-3 position-relative flex-shrink-0">
-                                        <img src="assets/images/users/avatar-7.jpg" class="avatar-md rounded-circle"
-                                            alt="" />
-                                        <span class="position-absolute rounded-pill bg-secondary notification-badge">
-                                            <i class="ti ti-plus"></i>
-                                            <span class="visually-hidden">unread messages</span>
-                                        </span>
-                                    </span>
-                                    <span class="flex-grow-1 text-muted">
-                                        <span class="fw-medium text-body">Richard Allen</span> followed you in <span
-                                            class="fw-medium text-body">Facebook</span>
-                                        <br />
-                                        <span class="fs-12">3h ago</span>
-                                    </span>
-                                    <span class="notification-item-close">
-                                        <button type="button"
-                                            class="btn btn-ghost-danger rounded-circle btn-sm btn-icon"
-                                            data-dismissible="#notification-4">
-                                            <i class="ti ti-x fs-16"></i>
-                                        </button>
-                                    </span>
-                                </span>
-                            </div>
-
-                            <!-- item-->
-                            <div class="dropdown-item notification-item py-2 text-wrap" id="notification-5">
-                                <span class="d-flex align-items-center">
-                                    <span class="me-3 position-relative flex-shrink-0">
-                                        <img src="assets/images/users/avatar-10.jpg" class="avatar-md rounded-circle"
-                                            alt="" />
-                                        <span class="position-absolute rounded-pill bg-danger notification-badge">
-                                            <i class="ti ti-heart-filled"></i>
-                                            <span class="visually-hidden">unread messages</span>
-                                        </span>
-                                    </span>
-                                    <span class="flex-grow-1 text-muted">
-                                        <span class="fw-medium text-body">Victor Collier</span> liked you recent photo
-                                        in <span class="fw-medium text-body">Instagram</span>
-                                        <br />
-                                        <span class="fs-12">10h ago</span>
-                                    </span>
-                                    <span class="notification-item-close">
-                                        <button type="button"
-                                            class="btn btn-ghost-danger rounded-circle btn-sm btn-icon"
-                                            data-dismissible="#notification-5">
-                                            <i class="ti ti-x fs-16"></i>
-                                        </button>
-                                    </span>
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- All-->
-                        <a href="javascript:void(0);"
-                            class="dropdown-item notification-item text-center text-reset text-decoration-underline link-offset-2 fw-bold notify-item border-top border-light py-2">
-                            View All
-                        </a>
-                    </div>
-                </div>
-            </div>
+            @php $notificationPrefix = request()->routeIs('vendor.*') ? 'vendor' : 'admin'; @endphp
+            @include('shared.notification-bell', ['notificationPrefix' => $notificationPrefix, 'panelBell' => true])
 
             <!-- Apps Dropdown -->
             {{--  <div class="topbar-item d-none d-sm-flex">
@@ -423,19 +245,19 @@
                             <div class="row g-0">
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/slack.svg" alt="slack">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/slack.svg') }}" alt="slack">
                                         <span>Slack</span>
                                     </a>
                                 </div>
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/gitlab.svg" alt="Github">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/gitlab.svg') }}" alt="Github">
                                         <span>Gitlab</span>
                                     </a>
                                 </div>
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/dribbble.svg" alt="dribbble">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/dribbble.svg') }}" alt="dribbble">
                                         <span>Dribbble</span>
                                     </a>
                                 </div>
@@ -444,19 +266,19 @@
                             <div class="row g-0">
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/bitbucket.svg" alt="bitbucket">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/bitbucket.svg') }}" alt="bitbucket">
                                         <span>Bitbucket</span>
                                     </a>
                                 </div>
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/dropbox.svg" alt="dropbox">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/dropbox.svg') }}" alt="dropbox">
                                         <span>Dropbox</span>
                                     </a>
                                 </div>
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/google-cloud.svg" alt="G Suite">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/google-cloud.svg') }}" alt="G Suite">
                                         <span>G Cloud</span>
                                     </a>
                                 </div>
@@ -465,19 +287,19 @@
                             <div class="row g-0">
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/aws.svg" alt="bitbucket">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/aws.svg') }}" alt="bitbucket">
                                         <span>AWS</span>
                                     </a>
                                 </div>
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/digital-ocean.svg" alt="dropbox">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/digital-ocean.svg') }}" alt="dropbox">
                                         <span>Server</span>
                                     </a>
                                 </div>
                                 <div class="col">
                                     <a class="dropdown-icon-item" href="#">
-                                        <img src="assets/images/brands/bootstrap.svg" alt="G Suite">
+                                        <img src="{{ asset('adminpanel/assets/images/brands/bootstrap.svg') }}" alt="G Suite">
                                         <span>Bootstrap</span>
                                     </a>
                                 </div>
@@ -496,7 +318,7 @@
 
             <!-- Light/Dark Mode Button -->
             <div class="topbar-item d-none d-sm-flex">
-                <button class="topbar-link btn btn-outline-primary btn-icon" id="light-dark-mode" type="button">
+                <button class="topbar-link btn btn-outline-primary btn-icon" id="light-dark-mode" type="button" aria-label="Toggle light or dark mode">
                     <i class="ti ti-moon fs-22"></i>
                 </button>
             </div>
@@ -509,37 +331,16 @@
                         aria-expanded="false">
 
                         @php
-                            // Check if Admin is logged in
-                            if (Auth::guard('admin')->check()) {
-                                $user = Auth::guard('admin')->user();
-                                $userType = 'admin';
-                                $userName = $user->name ?? 'Admin';
-                                $userEmail = $user->email ?? '';
-                                $userAvatar = $user->avatar ?? null;
-                            }
-                            // Check if Vendor is logged in
-                            elseif (Auth::guard('vendor')->check()) {
-                                $user = Auth::guard('vendor')->user();
-                                $userType = 'vendor';
-                                $userName = $user->name ?? 'Vendor';
-                                $userEmail = $user->email ?? '';
-                                $userAvatar = $user->avatar ?? null;
-                            }
-                            // Default if no one logged in
-                            else {
-                                $userType = 'guest';
-                                $userName = 'Guest';
-                                $userEmail = '';
-                                $userAvatar = null;
-                            }
-
+                            $panelGuard = request()->is('marketplace', 'marketplace/*') ? 'vendor' : 'admin';
+                            $panelUser = Auth::guard($panelGuard)->user();
+                            $userName = $panelUser?->name ?: 'Guest';
+                            $userAvatar = $panelUser?->avatar;
                             $firstLetter = strtoupper(substr($userName, 0, 1));
-                            // Generate consistent color based on name
-                            $avatarColor = '#' . dechex(hexdec(hash('crc32', $userName)) & 0xffffff);
+                            $avatarColor = '#' . substr(hash('sha256', $userName), 0, 6);
                         @endphp
 
                         {{-- Show Avatar --}}
-                        @if ($userAvatar)
+                        @if ($userAvatar && Storage::disk('public')->exists($userAvatar))
                             <img src="{{ asset('storage/' . $userAvatar) }}" width="32" height="32"
                                 class="rounded-circle me-lg-2" style="object-fit: cover; width: 32px; height: 32px;"
                                 alt="{{ $userName }}">
@@ -565,7 +366,7 @@
                         </div>
 
                         <!-- item-->
-                        @if (Auth::guard('admin')->check())
+                        @if ($panelGuard === 'admin' && Auth::guard('admin')->check())
                             @php $admin = Auth::guard('admin')->user(); @endphp
                             @if ($admin->can('view_profile'))
                                 <a href="{{ route('admin.profile.index') }}" class="dropdown-item">
@@ -579,7 +380,7 @@
                                     <span class="align-middle">Activity Logs</span>
                                 </a>
                             @endif
-                        @elseif(Auth::guard('vendor')->check())
+                        @elseif($panelGuard === 'vendor' && Auth::guard('vendor')->check())
                             @php $vendor = Auth::guard('vendor')->user(); @endphp
                             @if ($vendor->can('view_profile'))
                                 <a href="{{ route('vendor.profile.index') }}" class="dropdown-item">
@@ -621,7 +422,7 @@
                         </a>
 
                         <!-- item-->
-                        @if (Auth::guard('admin')->check())
+                        @if ($panelGuard === 'admin' && Auth::guard('admin')->check())
                             <form method="POST" action="{{ route('admin.logout') }}" style="display: inline;">
                                 @csrf
                                 <button type="submit" class="dropdown-item active fw-semibold text-danger">
@@ -629,7 +430,7 @@
                                     <span class="align-middle">Sign Out</span>
                                 </button>
                             </form>
-                        @elseif(Auth::guard('vendor')->check())
+                        @elseif($panelGuard === 'vendor' && Auth::guard('vendor')->check())
                             <form method="POST" action="{{ route('vendor.logout') }}" style="display: inline;">
                                 @csrf
                                 <button type="submit" class="dropdown-item active fw-semibold text-danger">

@@ -1,0 +1,10 @@
+@extends('frontend.layouts.app')
+@section('content')
+@include('frontend.account.navigation')
+
+<h1 class="text-2xl font-bold">My account</h1><div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-4">
+@foreach(['Orders'=>$user->orders()->count(),'Saved addresses'=>$user->addresses()->count(),'Wishlist'=>$user->wishlists()->count()] as $label=>$count)
+<div class="bg-white border rounded-lg p-4"><p class="text-sm text-gray-500">{{ $label }}</p><p class="text-2xl font-bold">{{ $count }}</p></div>
+@endforeach
+</div><p>{{ $user->email }}</p>@if(!$user->email_verified_at)<form method="POST" action="{{ route('frontend.email.send') }}">@csrf<button type="submit">Send verification email</button></form>@else<p>Email verified</p>@endif<form class="space-y-3 bg-white border rounded p-4 my-3" method="POST" action="{{ route('frontend.account.update') }}">@csrf  @method('PATCH') <label class="block">Name<input class="border rounded p-2 w-full" type="text" name="name" value="{{ old('name', $user->name) }}"></label><label class="block">Phone Code<input class="border rounded p-2 w-full" type="text" name="phone_code" value="{{ old('phone_code', $user->phone_code) }}"></label><label class="block">Phone<input class="border rounded p-2 w-full" type="text" name="phone" value="{{ old('phone', $user->phone) }}"></label><button class="bg-blue-600 text-white rounded px-4 py-2">Save</button></form><form class="space-y-3 bg-white border rounded p-4 my-3" method="POST" action="{{ route('frontend.account.password') }}">@csrf  @method('PUT') <label class="block">Current Password<input class="border rounded p-2 w-full" type="password" name="current_password" value=""></label><label class="block">Password<input class="border rounded p-2 w-full" type="password" name="password" value=""></label><label class="block">Password Confirmation<input class="border rounded p-2 w-full" type="password" name="password_confirmation" value=""></label><button class="bg-blue-600 text-white rounded px-4 py-2">Change password</button></form>
+@endsection

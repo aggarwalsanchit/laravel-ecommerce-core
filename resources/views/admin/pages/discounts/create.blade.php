@@ -1,5 +1,5 @@
 {{-- resources/views/admin/discounts/create.blade.php --}}
-@extends('admin.layouts.app')
+@extends('management.layouts.app')
 
 @section('title', 'Create Discount')
 

@@ -107,54 +107,47 @@
                         </div>
                         <div class="card-body">
 
-                            {{-- Search and Filter --}}
-                            <div class="row mb-3">
+                            {{-- Search and Filter: matches Roles and Permissions pages --}}
+                            <form method="GET" action="{{ route('admin.users.index') }}" id="searchForm" class="row mb-3 gy-2">
+                                <input type="hidden" name="role" id="roleFilter" value="{{ request('role') }}">
+                                <input type="hidden" name="status" id="statusFilter" value="{{ request('status') }}">
                                 <div class="col-md-6">
-                                    <form action="{{ route('admin.users.index') }}" method="GET" class="d-flex gap-2"
-                                        id="searchForm">
+                                    <div class="d-flex gap-2">
                                         <input type="text" name="search" class="form-control" id="searchInput"
-                                            placeholder="Search by name or email..." value="{{ request('search') }}">
-                                        <button type="submit" class="btn btn-primary" id="searchBtn">
+                                            placeholder="Search by name, email or phone..." value="{{ request('search') }}">
+                                        <button type="submit" class="btn btn-primary" aria-label="Search">
                                             <i class="ti ti-search"></i>
                                         </button>
-                                        @if (request('search'))
-                                            <a href="{{ route('admin.users.index') }}" class="btn btn-secondary"
-                                                id="clearSearch">Clear</a>
-                                        @endif
-                                    </form>
-                                </div>
-                                <div class="col-md-6 text-end">
-                                    <div class="btn-group">
-                                        <button type="button" class="btn btn-outline-secondary dropdown-toggle"
-                                            data-bs-toggle="dropdown">
-                                            Filter by Role
-                                        </button>
-                                        <ul class="dropdown-menu" id="roleFilter">
-                                            <li><a class="dropdown-item {{ !request('role') ? 'active' : '' }}"
-                                                    href="#" data-role="">All Users</a></li>
-                                            @foreach ($roles ?? [] as $role)
-                                                <li><a class="dropdown-item {{ request('role') == $role->name ? 'active' : '' }}"
-                                                        href="#"
-                                                        data-role="{{ $role->name }}">{{ $role->name }}</a></li>
-                                            @endforeach
-                                        </ul>
-                                    </div>
-                                    <div class="btn-group ms-2">
-                                        <button type="button" class="btn btn-outline-secondary dropdown-toggle"
-                                            data-bs-toggle="dropdown">
-                                            Filter by Status
-                                        </button>
-                                        <ul class="dropdown-menu" id="statusFilter">
-                                            <li><a class="dropdown-item {{ !request('status') ? 'active' : '' }}"
-                                                    href="#" data-status="">All</a></li>
-                                            <li><a class="dropdown-item {{ request('status') == 'active' ? 'active' : '' }}"
-                                                    href="#" data-status="active">Active</a></li>
-                                            <li><a class="dropdown-item {{ request('status') == 'inactive' ? 'active' : '' }}"
-                                                    href="#" data-status="inactive">Inactive</a></li>
-                                        </ul>
+                                        <button type="button" class="btn btn-secondary" id="clearSearch"
+                                            @if (!request()->filled('search')) style="display: none;" @endif>Clear</button>
                                     </div>
                                 </div>
-                            </div>
+                                <div class="col-md-6 text-md-end">
+                                    <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                {{ request()->filled('role') ? request('role') : 'Filter by Role' }}
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li><button type="button" class="dropdown-item {{ !request()->filled('role') ? 'active' : '' }}" data-user-role="">All Roles</button></li>
+                                                @foreach ($roles as $role)
+                                                    <li><button type="button" class="dropdown-item {{ request('role') === $role->name ? 'active' : '' }}" data-user-role="{{ $role->name }}">{{ $role->name }}</button></li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                {{ request()->filled('status') ? ucfirst(request('status')) : 'Filter by Status' }}
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                @foreach (['' => 'All Statuses', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
+                                                    <li><button type="button" class="dropdown-item {{ request('status', '') === $value ? 'active' : '' }}" data-user-status="{{ $value }}">{{ $label }}</button></li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
 
                             {{-- Bulk Actions --}}
                             @if ($admin->can('activate_users') || $admin->can('deactivate_users') || $admin->can('delete_users'))
@@ -190,7 +183,7 @@
                             </div>
 
                             {{-- Pagination --}}
-                            <div class="mt-3">
+                            <div class="card-footer" id="paginationContainer">
                                 <div class="d-flex justify-content-end">
                                     {{ $users->appends(request()->query())->links('pagination::bootstrap-5') }}
                                 </div>
@@ -225,106 +218,22 @@
 @push('scripts')
     <script>
         $(document).ready(function() {
-            let currentFilters = {
-                search: '{{ request('search') }}',
-                role: '{{ request('role') }}',
-                status: '{{ request('status') }}',
-                page: {{ request('page', 1) }}
-            };
-
-            // Search with debounce
-            let searchTimer;
-            $('#searchInput').on('keyup', function() {
-                clearTimeout(searchTimer);
-                searchTimer = setTimeout(() => {
-                    currentFilters.search = $(this).val();
-                    currentFilters.page = 1;
-                    loadUsers();
-                }, 500);
+            const searchForm = document.getElementById('searchForm');
+            $('#searchInput').on('input', function () {
+                $('#clearSearch').toggle(this.value !== '');
             });
-
-            // Prevent form submission
-            $('#searchForm').on('submit', function(e) {
-                e.preventDefault();
-                currentFilters.search = $('#searchInput').val();
-                currentFilters.page = 1;
-                loadUsers();
-            });
-
-            // Clear search
-            $('#clearSearch').on('click', function(e) {
-                e.preventDefault();
+            $('#clearSearch').on('click', function () {
                 $('#searchInput').val('');
-                currentFilters.search = '';
-                currentFilters.page = 1;
-                loadUsers();
+                searchForm.requestSubmit();
             });
-
-            // Role filter
-            $('#roleFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let role = $(this).data('role');
-
-                $('#roleFilter .dropdown-item').removeClass('active');
-                $(this).addClass('active');
-
-                let buttonText = $(this).text();
-                $('#roleFilter').closest('.btn-group').find('.dropdown-toggle').html(buttonText +
-                    ' <i class="ti ti-chevron-down"></i>');
-
-                currentFilters.role = role;
-                currentFilters.page = 1;
-                loadUsers();
+            $('[data-user-role]').on('click', function () {
+                $('#roleFilter').val(this.getAttribute('data-user-role'));
+                searchForm.requestSubmit();
             });
-
-            // Status filter
-            $('#statusFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let status = $(this).data('status');
-
-                $('#statusFilter .dropdown-item').removeClass('active');
-                $(this).addClass('active');
-
-                let buttonText = $(this).text();
-                $('#statusFilter').closest('.btn-group').find('.dropdown-toggle').html(buttonText +
-                    ' <i class="ti ti-chevron-down"></i>');
-
-                currentFilters.status = status;
-                currentFilters.page = 1;
-                loadUsers();
+            $('[data-user-status]').on('click', function () {
+                $('#statusFilter').val(this.getAttribute('data-user-status'));
+                searchForm.requestSubmit();
             });
-
-            // Load users via AJAX
-            function loadUsers() {
-                $.ajax({
-                    url: '{{ route('admin.users.index') }}',
-                    type: 'GET',
-                    data: currentFilters,
-                    beforeSend: function() {
-                        $('#usersTableContainer').html(
-                            '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>'
-                        );
-                    },
-                    success: function(response) {
-                        $('#usersTableContainer').html(response.table);
-                        $('#paginationContainer').html(response.pagination);
-                        $('[data-bs-toggle="tooltip"]').tooltip();
-
-                        let url = new URL(window.location);
-                        url.searchParams.set('search', currentFilters.search || '');
-                        url.searchParams.set('role', currentFilters.role || '');
-                        url.searchParams.set('status', currentFilters.status || '');
-                        url.searchParams.set('page', currentFilters.page);
-                        window.history.pushState({}, '', url);
-                    },
-                    error: function(xhr) {
-                        console.error('Error loading users:', xhr);
-                        $('#usersTableContainer').html(
-                            '<div class="alert alert-danger">Error loading users. Please try again.</div>'
-                        );
-                    }
-                });
-            }
 
             // Select All Checkbox
             $(document).on('change', '#selectAll', function() {
@@ -343,9 +252,9 @@
             function updateBulkActionButtons() {
                 let selectedCount = $('.user-checkbox:checked').length;
                 if (selectedCount > 0) {
-                    $('.btn-outline-success, .btn-outline-warning, .btn-outline-danger').prop('disabled', false);
+                    $('button[onclick^="bulkAction("]').prop('disabled', false);
                 } else {
-                    $('.btn-outline-success, .btn-outline-warning, .btn-outline-danger').prop('disabled', true);
+                    $('button[onclick^="bulkAction("]').prop('disabled', true);
                 }
             }
 

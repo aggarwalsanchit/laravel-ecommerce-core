@@ -21,6 +21,14 @@ return new class extends Migration
             $table->string('phone_code')->nullable();
             $table->string('phone')->nullable();
             $table->string('avatar')->nullable();
+            $table->text('address')->nullable();
+            $table->string('city')->nullable();
+            $table->unsignedBigInteger('state_id')->nullable();
+            $table->unsignedBigInteger('country_id')->nullable();
+            $table->string('postal_code')->nullable();
+            $table->date('birth_date')->nullable();
+            $table->timestamp('last_login_at')->nullable();
+            $table->rememberToken();
             $table->timestamps();
         });
     }

@@ -45,7 +45,7 @@ trait LogsAdminActivity
             'ip_address' => Request::ip(),
             'user_agent' => $userAgent,
             'device' => $device,
-            'url' => Request::fullUrl(),
+            'url' => Request::route()?->getName() ?? 'unnamed',
             'method' => Request::method(),
         ]);
     }

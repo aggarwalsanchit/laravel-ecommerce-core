@@ -1,0 +1,2 @@
+69 template keys
+Registry lengths and 4 event mapping checks passed

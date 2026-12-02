@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 
 class CategoryRequest extends Model
 {
+    use \App\Traits\CatalogReviewNotifications;
     protected $table = 'category_requests';
 
     protected $fillable = [

@@ -27,8 +27,8 @@ class VendorAuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|max:255',
         ]);
 
         $throttleKey = 'vendor-login:' . Str::lower(
@@ -45,7 +45,7 @@ class VendorAuthController extends Controller
         }
 
         if (!Auth::guard('vendor')->attempt(
-            $credentials,
+            $credentials + ['is_active' => true],
             $request->boolean('remember')
         )) {
 
@@ -66,9 +66,10 @@ class VendorAuthController extends Controller
             $shop->account_status === 'suspended'
         ) {
 
+            RateLimiter::hit($throttleKey, 60);
             Auth::guard('vendor')->logout();
 
-            $request->session()->regenerate();
+            $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()->withErrors([
@@ -89,7 +90,7 @@ class VendorAuthController extends Controller
             'Vendor logged into dashboard'
         );
 
-        return redirect()->route('vendor.dashboard');
+        return redirect()->intended(route('vendor.dashboard'));
     }
 
     public function showRegisterForm()
@@ -103,7 +104,7 @@ class VendorAuthController extends Controller
             // Personal Information
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:vendors,email',
-            'password' => 'required|min:8|confirmed',
+            'password' => 'required|string|min:8|max:72|confirmed',
 
             // Shop Information
             'shop_name' => 'required|string|max:255',
@@ -122,7 +123,7 @@ class VendorAuthController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
+            return back()->withErrors($validator)->withInput($request->except(['password', 'password_confirmation', 'current_password']));
         }
 
         $validated = $validator->validated();
@@ -170,14 +171,13 @@ class VendorAuthController extends Controller
 
             $request->session()->regenerate();
 
-            return redirect()->route('vendor.dashboard')->with('success', 'Registration successful! Welcome to ' . $shop->shop_name);
+            $sent = \App\Services\TransactionalMail::welcome($vendor, 'vendor');
+            return redirect()->route('vendor.dashboard')->with('success', $sent ? 'Registration successful. Check your email to verify your address.' : 'Registration successful. Use the verification button in your dashboard to resend.');
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Vendor Registration Error: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
-            ]);
+            Log::error('Vendor registration failed', ['exception_type' => get_class($e)]);
 
-            return back()->with('error', 'Something went wrong! Please try again.')->withInput();
+            return back()->with('error', 'Something went wrong! Please try again.')->withInput($request->except(['password', 'password_confirmation', 'current_password']));
         }
     }
 
@@ -190,7 +190,7 @@ class VendorAuthController extends Controller
             Auth::guard('vendor')->logout();
         }
 
-        $request->session()->regenerate();
+        $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('vendor.login');

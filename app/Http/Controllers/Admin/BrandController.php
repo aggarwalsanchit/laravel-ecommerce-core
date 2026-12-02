@@ -33,10 +33,10 @@ class BrandController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_brands', only: ['index', 'show', 'analytics']),
+            new Middleware('permission:view_brands', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_brands', only: ['create', 'store']),
-            new Middleware('permission:edit_brands', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'bulkAction']),
-            new Middleware('permission:delete_brands', only: ['destroy']),
+            new Middleware('permission:edit_brands', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'bulkAction', 'approveRequest', 'rejectRequest']),
+            new Middleware('permission:delete_brands', only: ['destroy', 'deleteRequest']),
         ];
     }
 
@@ -351,8 +351,8 @@ class BrandController extends Controller implements HasMiddleware
             'name' => 'required|string|max:255|unique:brands,name',
             'code' => 'nullable|string|max:50|unique:brands,code',
             'description' => 'nullable|string',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'banner' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:'.\App\Services\MediaSettings::limit(2048),
+            'banner' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:'.\App\Services\MediaSettings::limit(5120),
             'order' => 'nullable|integer',
             'status' => 'boolean',
             'is_featured' => 'boolean',
@@ -457,8 +457,8 @@ class BrandController extends Controller implements HasMiddleware
             'name' => 'required|string|max:255|unique:brands,name,' . $brand->id,
             'code' => 'nullable|string|max:50|unique:brands,code,' . $brand->id,
             'description' => 'nullable|string',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'banner' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:'.\App\Services\MediaSettings::limit(2048),
+            'banner' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:'.\App\Services\MediaSettings::limit(5120),
             'order' => 'nullable|integer',
             'status' => 'boolean',
             'is_featured' => 'boolean',
@@ -543,7 +543,7 @@ class BrandController extends Controller implements HasMiddleware
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update brand: ' . $e->getMessage()
+                'message' => 'Failed to update brand: ' . "Please check the submitted values and try again."
             ], 500);
         }
     }
@@ -715,7 +715,7 @@ class BrandController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$brand->name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$brand->name}': " . "Please check the submitted values and try again.";
             }
         }
 
@@ -881,6 +881,19 @@ class BrandController extends Controller implements HasMiddleware
      */
     public function approveRequest(Request $request, $id)
     {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_brands') && $admin->can('edit_brands'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            BrandRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->approveRequestLocked($request, $id);
+        });
+    }
+
+    private function approveRequestLocked(Request $request, $id)
+    {
         $brandRequest = BrandRequest::with('vendor')->findOrFail($id);
 
         if ($brandRequest->status !== 'pending') {
@@ -953,7 +966,7 @@ class BrandController extends Controller implements HasMiddleware
             DB::rollBack();
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to approve request: ' . $e->getMessage()
+                'message' => 'Failed to approve request: ' . "Please check the submitted values and try again."
             ], 500);
         }
     }
@@ -962,6 +975,19 @@ class BrandController extends Controller implements HasMiddleware
      * Reject a brand request
      */
     public function rejectRequest(Request $request, $id)
+    {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_brands') && $admin->can('edit_brands'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            BrandRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->rejectRequestLocked($request, $id);
+        });
+    }
+
+    private function rejectRequestLocked(Request $request, $id)
     {
         $request->validate([
             'rejection_reason' => 'required|string|max:500'
@@ -1045,122 +1071,28 @@ class BrandController extends Controller implements HasMiddleware
      */
     public function bulkRequestAction(Request $request)
     {
-        $request->validate([
-            'action' => 'required|in:approve,reject,delete',
-            'request_ids' => 'required|string',
-        ]);
-
-        $action = $request->action;
-        $requestIds = json_decode($request->request_ids);
-        $requests = BrandRequest::whereIn('id', $requestIds)->get();
-
-        $count = 0;
-        $errors = [];
-        $processedRequests = [];
-
-        foreach ($requests as $brandRequest) {
+        $admin = auth('admin')->user();
+        $data = $request->validate(['action' => 'required|in:approve,reject,delete', 'request_ids' => 'required|string']);
+        abort_unless($admin && $admin->can('view_brands') && $admin->can($data['action'] === 'delete' ? 'delete_brands' : 'edit_brands'), 403);
+        if ($data['action'] !== 'delete') {
+            $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+            $request->validate(['admin_notes' => 'required|string|max:500']);
+        }
+        $ids = json_decode($data['request_ids'], true);
+        \Illuminate\Support\Facades\Validator::make(['ids' => $ids], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
+        $count = 0; $errors = [];
+        foreach ($ids as $id) {
             try {
-                if ($brandRequest->status !== 'pending' && in_array($action, ['approve', 'reject'])) {
-                    $errors[] = "Request '{$brandRequest->requested_name}' is already processed.";
-                    continue;
-                }
-
-                switch ($action) {
-                    case 'approve':
-                        // Check if brand already exists
-                        $existingBrand = Brand::where('name', $brandRequest->requested_name)->first();
-                        if ($existingBrand) {
-                            $errors[] = "Brand '{$brandRequest->requested_name}' already exists.";
-                            continue 2;
-                        }
-
-                        // Create the brand
-                        $brand = Brand::create([
-                            'name' => $brandRequest->requested_name,
-                            'slug' => Str::slug($brandRequest->requested_name),
-                            'code' => $brandRequest->requested_code ?? strtoupper(Str::slug($brandRequest->requested_name, '')),
-                            'description' => $brandRequest->description,
-                            'logo' => $brandRequest->logo,
-                            'status' => true,
-                            'order' => Brand::max('order') + 1,
-                        ]);
-
-                        // Attach categories to the brand
-                        if (!empty($brandRequest->requested_category_ids)) {
-                            $brand->categories()->sync($brandRequest->requested_category_ids);
-                        }
-
-                        // Update the request
-                        $brandRequest->update([
-                            'status' => 'approved',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'created_brand_id' => $brand->id,
-                        ]);
-                        $count++;
-                        $processedRequests[] = $brandRequest->requested_name;
-                        break;
-
-                    case 'reject':
-                        $brandRequest->update([
-                            'status' => 'rejected',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'rejection_reason' => $request->rejection_reason ?? 'Bulk rejection',
-                        ]);
-                        $count++;
-                        $processedRequests[] = $brandRequest->requested_name;
-                        break;
-
-                    case 'delete':
-                        if ($brandRequest->status === 'approved') {
-                            $errors[] = "Cannot delete approved request '{$brandRequest->requested_name}'.";
-                            continue 2;
-                        }
-
-                        if ($brandRequest->logo) {
-                            $this->deleteImageIfExists('brand-requests/' . $brandRequest->logo);
-                        }
-
-                        $brandRequest->delete();
-                        $count++;
-                        $processedRequests[] = $brandRequest->requested_name;
-                        break;
-                }
-            } catch (\Exception $e) {
-                $errors[] = "Error processing '{$brandRequest->requested_name}': " . $e->getMessage();
-            }
+                $response = match ($data['action']) {
+                    'approve' => $this->approveRequest($request, $id),
+                    'reject' => $this->rejectRequest($request, $id),
+                    'delete' => $this->deleteRequest($id),
+                };
+                if ($response->getStatusCode() < 300 && ($response->getData(true)['success'] ?? false)) $count++;
+                else $errors[] = 'Request #' . $id . ': ' . ($response->getData(true)['message'] ?? 'Not processed');
+            } catch (\Throwable $e) { report($e); $errors[] = 'Request #' . $id . ' could not be processed.'; }
         }
-
-        // Log bulk action
-        if ($count > 0) {
-            $this->logActivity(
-                'bulk_' . $action . '_requests',
-                'brand_request',
-                'admin',
-                null,
-                'Bulk Action',
-                null,
-                [
-                    'action' => $action,
-                    'affected_requests' => $processedRequests,
-                    'count' => $count,
-                    'errors' => $errors
-                ],
-                "Bulk {$action} performed on {$count} brand requests"
-            );
-        }
-
-        $message = "{$count} requests processed successfully.";
-        if (!empty($errors)) {
-            $message .= " Errors: " . implode(' ', $errors);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => $message,
-            'count' => $count,
-            'errors' => $errors
-        ]);
+        return response()->json(['success' => $count > 0, 'count' => $count, 'errors' => $errors,
+            'message' => $count . ' request(s) processed. ' . implode(' ', $errors)], $count > 0 ? 200 : 422);
     }
 }

@@ -11,6 +11,10 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        if (!app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Demo seeding is restricted to local/testing environments. Use individual production seeders.');
+        }
+
         app(PermissionRegistrar::class)
             ->forgetCachedPermissions();
 
@@ -79,6 +83,10 @@ class DatabaseSeeder extends Seeder
         // =============================================
 
         $this->call(CategorySeeder::class);
+        $this->call(BrandSeeder::class);
+        $this->call(SizeSeeder::class);
+        $this->call(ColorSeeder::class);
+        $this->call(CmsPageSeeder::class);
 
         $this->command->line('------------------------');
 

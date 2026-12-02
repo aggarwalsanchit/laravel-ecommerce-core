@@ -9,6 +9,20 @@ class VendorActivityLog extends Model
 {
     protected $table = 'vendor_activity_logs';
 
+    protected static function booted(): void
+    {
+        $redact = function ($log) {
+            $log->old_values = null;
+            $log->new_values = null;
+            $log->entity_name = null;
+            $log->description = null;
+            $log->user_agent = null;
+            $log->ip_address = null;
+        };
+        static::creating($redact);
+        static::retrieved($redact);
+    }
+
     protected $fillable = [
         'shop_id',
         'vendor_id',
@@ -32,7 +46,7 @@ class VendorActivityLog extends Model
 
     public function vendor(): BelongsTo
     {
-        return $this->belongsTo(Vendor::class);
+        return $this->belongsTo(\App\Models\Vendor::class);
     }
 
     // Scope for filtering

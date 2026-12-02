@@ -307,7 +307,7 @@ class AttributeController extends Controller implements HasMiddleware
             'value' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $attribute->id)],
             'label' => 'nullable|string|max:255',
             'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
-            'image' => 'nullable|image|max:1024',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:1024|dimensions:max_width=4000,max_height=4000',
             'price_adjustment' => 'nullable|numeric',
             'weight_adjustment' => 'nullable|numeric',
             'is_default' => 'boolean',
@@ -317,8 +317,10 @@ class AttributeController extends Controller implements HasMiddleware
 
         if ($request->hasFile('image')) {
             $image = $request->file('image');
-            $filename = time() . '_' . Str::slug($request->value) . '.' . $image->getClientOriginalExtension();
-            $image->storeAs('attribute-values', $filename, 'public');
+            $filename = bin2hex(random_bytes(20)) . '.' . $image->extension();
+            if (!$image->storeAs('attribute-values', $filename, 'public')) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['image' => 'Image storage failed.']);
+            }
             $data['image'] = $filename;
         }
 
@@ -334,10 +336,10 @@ class AttributeController extends Controller implements HasMiddleware
     public function updateValue(Request $request, AttributeValue $value)
     {
         $validated = $request->validate([
-            'value' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $value->attribute_id)->ignore($value->id)],
+            'value' => ['sometimes', 'required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $value->attribute_id)->ignore($value->id)],
             'label' => 'nullable|string|max:255',
             'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
-            'image' => 'nullable|image|max:1024',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:1024|dimensions:max_width=4000,max_height=4000',
             'price_adjustment' => 'nullable|numeric',
             'weight_adjustment' => 'nullable|numeric',
             'is_default' => 'boolean',
@@ -347,12 +349,12 @@ class AttributeController extends Controller implements HasMiddleware
         $data = \Illuminate\Support\Arr::except($validated, ['image', 'remove_image']);
 
         if ($request->hasFile('image')) {
-            if ($value->image) {
-                Storage::disk('public')->delete('attribute-values/' . $value->image);
-            }
+            // Retain the previous file until orphan cleanup; a failed update must not break the old image.
             $image = $request->file('image');
-            $filename = time() . '_' . Str::slug($request->value) . '.' . $image->getClientOriginalExtension();
-            $image->storeAs('attribute-values', $filename, 'public');
+            $filename = bin2hex(random_bytes(20)) . '.' . $image->extension();
+            if (!$image->storeAs('attribute-values', $filename, 'public')) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['image' => 'Image storage failed.']);
+            }
             $data['image'] = $filename;
         }
 
@@ -363,7 +365,15 @@ class AttributeController extends Controller implements HasMiddleware
             $data['image'] = null;
         }
 
-        $value->update($data);
+        DB::transaction(function () use ($value, $data) {
+            Attribute::whereKey($value->attribute_id)->lockForUpdate()->firstOrFail();
+            $current = AttributeValue::whereKey($value->id)->lockForUpdate()->firstOrFail();
+            if (!empty($data['is_default'])) {
+                AttributeValue::where('attribute_id', $current->attribute_id)
+                    ->where('id', '!=', $current->id)->update(['is_default' => false]);
+            }
+            $current->update($data);
+        });
 
         return response()->json(['success' => true, 'message' => 'Value updated successfully.']);
     }
@@ -547,7 +557,7 @@ class AttributeController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$attribute->name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$attribute->name}': " . "Please check the submitted values and try again.";
             }
         }
 
@@ -643,7 +653,9 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function approveRequest(Request $request, $id)
     {
-        $attributeRequest = AttributeRequest::with('vendor')->findOrFail($id);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        return DB::transaction(function () use ($request, $id) {
+        $attributeRequest = AttributeRequest::with('vendor')->lockForUpdate()->findOrFail($id);
 
         if ($attributeRequest->status !== 'pending') {
             return response()->json([
@@ -709,6 +721,8 @@ class AttributeController extends Controller implements HasMiddleware
             'admin_notes' => $request->admin_notes,
         ]);
 
+        app(\App\Services\BusinessAlerts::class)->attributeDecision($attributeRequest->vendor_id, 'attribute', $attributeRequest->id, $attributeRequest->status);
+
         // Log activity
         $this->logActivity(
             'approve_attribute_request',
@@ -730,6 +744,7 @@ class AttributeController extends Controller implements HasMiddleware
             'message' => 'Attribute request approved and attribute created successfully.',
             'attribute' => $attribute
         ]);
+        });
     }
 
     /**
@@ -737,6 +752,8 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function rejectRequest(Request $request, $id)
     {
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        return DB::transaction(function () use ($request, $id) {
         $request->validate([
             'rejection_reason' => 'required|string|max:500'
         ]);
@@ -758,6 +775,8 @@ class AttributeController extends Controller implements HasMiddleware
             'admin_notes' => $request->admin_notes,
         ]);
 
+        app(\App\Services\BusinessAlerts::class)->attributeDecision($attributeRequest->vendor_id, 'attribute', $attributeRequest->id, $attributeRequest->status);
+
         // Log activity
         $this->logActivity(
             'reject_attribute_request',
@@ -778,6 +797,7 @@ class AttributeController extends Controller implements HasMiddleware
             'success' => true,
             'message' => 'Attribute request rejected successfully.'
         ]);
+        });
     }
 
     /**
@@ -821,12 +841,25 @@ class AttributeController extends Controller implements HasMiddleware
     {
         $request->validate([
             'action' => 'required|in:approve,reject,delete',
-            'request_ids' => 'required|string',
+            'request_ids' => 'required|json',
+            'admin_notes' => 'required_if:action,approve,reject|nullable|string|max:500',
+            'rejection_reason' => 'required_if:action,reject|nullable|string|max:500',
         ]);
 
         $action = $request->action;
         abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
         $requestIds = json_decode($request->request_ids);
+        if (!is_array($requestIds) || !count($requestIds) || count($requestIds)>100 || array_filter($requestIds,fn($id)=>!is_int($id) && !(is_string($id) && ctype_digit($id)))) abort(422,'Invalid request selection.');
+        if ($action !== 'delete') {
+            $count=0; $errors=[];
+            foreach(array_unique($requestIds) as $id) {
+                try {
+                    $response=$action==='approve' ? $this->approveRequest($request,$id) : $this->rejectRequest($request,$id);
+                    if ($response->getStatusCode()===200) $count++; else $errors[]="Request #{$id}: ".($response->getData(true)['message'] ?? 'Review failed.');
+                } catch (\Throwable $e) { report($e); $errors[]="Request #{$id} could not be reviewed."; }
+            }
+            return response()->json(['success'=>true,'message'=>"{$count} requests processed. ".implode(' ',$errors),'count'=>$count,'errors'=>$errors]);
+        }
         $requests = AttributeRequest::whereIn('id', $requestIds)->get();
 
         $count = 0;
@@ -841,69 +874,6 @@ class AttributeController extends Controller implements HasMiddleware
                 }
 
                 switch ($action) {
-                    case 'approve':
-                        $existingAttribute = Attribute::where('name', $attributeRequest->requested_name)->first();
-                        if ($existingAttribute) {
-                            $errors[] = "Attribute '{$attributeRequest->requested_name}' already exists.";
-                            continue 2;
-                        }
-
-                        $attribute = Attribute::create([
-                            'name' => $attributeRequest->requested_name,
-                            'slug' => $attributeRequest->requested_slug ?? Str::slug($attributeRequest->requested_name),
-                            'type' => $attributeRequest->requested_type,
-                            'description' => $attributeRequest->description,
-                            'group_id' => $attributeRequest->requested_group_id,
-                            'is_required' => $attributeRequest->is_required,
-                            'is_filterable' => $attributeRequest->is_filterable,
-                            'requested_by' => $attributeRequest->vendor_id,
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'approval_status' => 'approved',
-                            'status' => true,
-                            'order' => Attribute::max('order') + 1,
-                        ]);
-
-                        if ($attributeRequest->requested_category_ids) {
-                            $attribute->categories()->attach($attributeRequest->requested_category_ids);
-                        }
-
-                        if ($attributeRequest->requested_values && in_array($attribute->type, ['select', 'multiselect', 'radio'])) {
-                            foreach ($attributeRequest->requested_values as $index => $valueData) {
-                                AttributeValue::create([
-                                    'attribute_id' => $attribute->id,
-                                    'value' => $valueData['value'] ?? $valueData,
-                                    'label' => $valueData['label'] ?? null,
-                                    'color_code' => $valueData['color_code'] ?? null,
-                                    'price_adjustment' => $valueData['price_adjustment'] ?? 0,
-                                    'weight_adjustment' => $valueData['weight_adjustment'] ?? 0,
-                                    'order' => $index,
-                                    'status' => true,
-                                ]);
-                            }
-                        }
-
-                        $attributeRequest->update([
-                            'status' => 'approved',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'created_attribute_id' => $attribute->id,
-                        ]);
-                        $count++;
-                        $processedRequests[] = $attributeRequest->requested_name;
-                        break;
-
-                    case 'reject':
-                        $attributeRequest->update([
-                            'status' => 'rejected',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'rejection_reason' => $request->rejection_reason ?? 'Bulk rejection',
-                        ]);
-                        $count++;
-                        $processedRequests[] = $attributeRequest->requested_name;
-                        break;
-
                     case 'delete':
                         if ($attributeRequest->status === 'approved') {
                             $errors[] = "Cannot delete approved request '{$attributeRequest->requested_name}'.";
@@ -915,7 +885,7 @@ class AttributeController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$attributeRequest->requested_name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$attributeRequest->requested_name}': " . "Please check the submitted values and try again.";
             }
         }
 
@@ -1005,7 +975,9 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function approveValueRequest(Request $request, $id)
     {
-        $valueRequest = AttributeValueRequest::with('vendor', 'attribute')->findOrFail($id);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        return DB::transaction(function () use ($request, $id) {
+        $valueRequest = AttributeValueRequest::with('vendor', 'attribute')->lockForUpdate()->findOrFail($id);
 
         if ($valueRequest->status !== 'pending') {
             return response()->json([
@@ -1048,6 +1020,8 @@ class AttributeController extends Controller implements HasMiddleware
             'admin_notes' => $request->admin_notes,
         ]);
 
+        app(\App\Services\BusinessAlerts::class)->attributeDecision($valueRequest->vendor_id, 'value', $valueRequest->id, $valueRequest->status);
+
         // Log activity
         $this->logActivity(
             'approve_value_request',
@@ -1070,6 +1044,7 @@ class AttributeController extends Controller implements HasMiddleware
             'message' => 'Value request approved and value created successfully.',
             'value' => $attributeValue
         ]);
+        });
     }
 
     /**
@@ -1077,6 +1052,8 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function rejectValueRequest(Request $request, $id)
     {
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        return DB::transaction(function () use ($request, $id) {
         $request->validate([
             'rejection_reason' => 'required|string|max:500'
         ]);
@@ -1100,6 +1077,8 @@ class AttributeController extends Controller implements HasMiddleware
             'admin_notes' => $request->admin_notes,
         ]);
 
+        app(\App\Services\BusinessAlerts::class)->attributeDecision($valueRequest->vendor_id, 'value', $valueRequest->id, $valueRequest->status);
+
         // Log activity
         $this->logActivity(
             'reject_value_request',
@@ -1121,6 +1100,7 @@ class AttributeController extends Controller implements HasMiddleware
             'success' => true,
             'message' => 'Value request rejected successfully.'
         ]);
+        });
     }
 
     /**
@@ -1164,12 +1144,25 @@ class AttributeController extends Controller implements HasMiddleware
     {
         $request->validate([
             'action' => 'required|in:approve,reject,delete',
-            'request_ids' => 'required|string',
+            'request_ids' => 'required|json',
+            'admin_notes' => 'required_if:action,approve,reject|nullable|string|max:500',
+            'rejection_reason' => 'required_if:action,reject|nullable|string|max:500',
         ]);
 
         $action = $request->action;
         abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
         $requestIds = json_decode($request->request_ids);
+        if (!is_array($requestIds) || !count($requestIds) || count($requestIds)>100 || array_filter($requestIds,fn($id)=>!is_int($id) && !(is_string($id) && ctype_digit($id)))) abort(422,'Invalid request selection.');
+        if ($action !== 'delete') {
+            $count=0; $errors=[];
+            foreach(array_unique($requestIds) as $id) {
+                try {
+                    $response=$action==='approve' ? $this->approveValueRequest($request,$id) : $this->rejectValueRequest($request,$id);
+                    if ($response->getStatusCode()===200) $count++; else $errors[]="Request #{$id}: ".($response->getData(true)['message'] ?? 'Review failed.');
+                } catch (\Throwable $e) { report($e); $errors[]="Request #{$id} could not be reviewed."; }
+            }
+            return response()->json(['success'=>true,'message'=>"{$count} requests processed. ".implode(' ',$errors),'count'=>$count,'errors'=>$errors]);
+        }
         $requests = AttributeValueRequest::whereIn('id', $requestIds)->get();
 
         $count = 0;
@@ -1186,47 +1179,6 @@ class AttributeController extends Controller implements HasMiddleware
                 $attribute = $valueRequest->attribute;
 
                 switch ($action) {
-                    case 'approve':
-                        $existingValue = AttributeValue::where('attribute_id', $attribute->id)
-                            ->where('value', $valueRequest->requested_value)
-                            ->first();
-
-                        if ($existingValue) {
-                            $errors[] = "Value '{$valueRequest->requested_value}' already exists for attribute '{$attribute->name}'.";
-                            continue 2;
-                        }
-
-                        $attributeValue = AttributeValue::create([
-                            'attribute_id' => $attribute->id,
-                            'value' => $valueRequest->requested_value,
-                            'label' => $valueRequest->requested_label,
-                            'color_code' => $valueRequest->requested_color_code,
-                            'image' => $valueRequest->requested_image,
-                            'order' => $attribute->values()->max('order') + 1,
-                            'status' => true,
-                        ]);
-
-                        $valueRequest->update([
-                            'status' => 'approved',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'created_value_id' => $attributeValue->id,
-                        ]);
-                        $count++;
-                        $processedRequests[] = $valueRequest->requested_value;
-                        break;
-
-                    case 'reject':
-                        $valueRequest->update([
-                            'status' => 'rejected',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'rejection_reason' => $request->rejection_reason ?? 'Bulk rejection',
-                        ]);
-                        $count++;
-                        $processedRequests[] = $valueRequest->requested_value;
-                        break;
-
                     case 'delete':
                         if ($valueRequest->status === 'approved') {
                             $errors[] = "Cannot delete approved request '{$valueRequest->requested_value}'.";
@@ -1238,7 +1190,7 @@ class AttributeController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$valueRequest->requested_value}': " . $e->getMessage();
+                $errors[] = "Error processing '{$valueRequest->requested_value}': " . "Please check the submitted values and try again.";
             }
         }
 

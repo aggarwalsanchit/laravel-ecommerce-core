@@ -84,7 +84,7 @@
                                     <h6 class="mb-0">Rejected</h6>
                                     <h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
                         </div>
                     </div>
@@ -163,7 +163,7 @@
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-outline-secondary dropdown-toggle"
                                                 data-bs-toggle="dropdown">
-                                                <i class="ti ti-check-circle me-1"></i> Approval Status
+                                                <i class="ti ti-circle-check me-1"></i> Approval Status
                                             </button>
                                             <ul class="dropdown-menu" id="approvalFilter">
                                                 <li><a class="dropdown-item" href="#" data-approval="">All</a></li>
@@ -232,19 +232,19 @@
                                                 </button>
                                                 <button type="button" class="btn btn-outline-info btn-sm"
                                                     onclick="bulkAction('popular')">
-                                                    <i class="ti ti-fire"></i> Mark as Popular
+                                                    <i class="ti ti-flame"></i> Mark as Popular
                                                 </button>
                                                 <button type="button" class="btn btn-outline-secondary btn-sm"
                                                     onclick="bulkAction('unpopular')">
-                                                    <i class="ti ti-fire-off"></i> Remove Popular
+                                                    <i class="ti ti-flame-off"></i> Remove Popular
                                                 </button>
                                                 <button type="button" class="btn btn-outline-success btn-sm"
                                                     onclick="bulkAction('approve')">
-                                                    <i class="ti ti-check-circle"></i> Approve Selected
+                                                    <i class="ti ti-circle-check"></i> Approve Selected
                                                 </button>
                                                 <button type="button" class="btn btn-outline-danger btn-sm"
                                                     onclick="bulkAction('reject')">
-                                                    <i class="ti ti-x-circle"></i> Reject Selected
+                                                    <i class="ti ti-circle-x"></i> Reject Selected
                                                 </button>
                                             @endif
                                             @if ($admin->can('delete_categories'))

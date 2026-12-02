@@ -144,8 +144,8 @@
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover text-nowrap mb-0">
+                                <thead class="bg-dark-subtle">
                                     <tr>
                                         <th>#</th>
                                         <th>Group Name</th>
@@ -180,7 +180,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="4" class="text-center py-4">
+                                            <td colspan="4" class="text-center py-4 table-empty">
                                                 <i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i>
                                                 <p class="mt-2">No data available</p>
                                             </td>
@@ -247,7 +247,7 @@
                         </a>
                         @if(($pendingCount ?? 0) > 0)
                             <button type="button" class="btn btn-warning" onclick="approveAllPending()">
-                                <i class="ti ti-check-all me-1"></i> Approve All Pending ({{ $pendingCount ?? 0 }})
+                                <i class="ti ti-checks me-1"></i> Approve All Pending ({{ $pendingCount ?? 0 }})
                             </button>
                         @endif
                     </div>

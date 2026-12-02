@@ -31,6 +31,8 @@ class AuditRoutes extends Command
             $uri = $route->uri();
             $methods = implode('|', $route->methods());
 
+            $issueCountBefore = count($issues);
+
             // Check duplicate route names
             if ($route->getName()) {
 
@@ -51,7 +53,9 @@ class AuditRoutes extends Command
             // Closure routes do not require controllers
             if ($action === 'Closure') {
 
-                $valid++;
+                if (count($issues) === $issueCountBefore) {
+                    $valid++;
+                }
 
                 continue;
             }
@@ -113,7 +117,9 @@ class AuditRoutes extends Command
                 continue;
             }
 
-            $valid++;
+            if (count($issues) === $issueCountBefore) {
+                    $valid++;
+                }
         }
 
         $this->newLine();

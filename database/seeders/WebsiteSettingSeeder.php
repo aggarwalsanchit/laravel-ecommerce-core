@@ -9,7 +9,7 @@ class WebsiteSettingSeeder extends Seeder
 {
     public function run()
     {
-        WebsiteSetting::updateOrCreate(
+        WebsiteSetting::firstOrCreate(
             ['id' => 1],
             [
                 // Basic Information
@@ -51,9 +51,9 @@ class WebsiteSettingSeeder extends Seeder
                 'footer_show_payment_icons' => true,
 
                 // Payment Settings
-                'payment_methods' => ['cod', 'card', 'paypal', 'razorpay'],
-                'currency_symbol' => '$',
-                'currency_code' => 'USD',
+                'payment_methods' => ['cod'],
+                'currency_symbol' => '₹',
+                'currency_code' => 'INR',
                 'currency_position' => 0,
 
                 // SEO Settings

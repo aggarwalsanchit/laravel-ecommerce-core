@@ -24,11 +24,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(125);
+        \App\Models\Order::observe(\App\Observers\OrderNotificationObserver::class);
+        foreach ([\App\Models\Order::class, \App\Models\User::class, \App\Models\Vendor::class, \App\Models\Vendor\Shop::class, \App\Models\Product::class, \App\Models\ProductVariant::class] as $model) {
+            $model::observe(\App\Observers\BusinessAlertObserver::class);
+        }
 
         // Website Settings View Composer
         View::composer('*', function ($view) {
             try {
-                $settings = WebsiteSetting::first();
+                $settings = WebsiteSetting::current();
             } catch (\Exception $e) {
                 $settings = null;
             }
@@ -42,12 +46,12 @@ class AppServiceProvider extends ServiceProvider
                     <script>
                         document.addEventListener('DOMContentLoaded', function() {
                             if (window.SwalAlert) {
-                                window.SwalAlert.success('{{ session('success') }}');
+                                window.SwalAlert.success(@json(session('success')));
                             } else {
                                 Swal.fire({
                                     icon: 'success',
                                     title: 'Success!',
-                                    text: '{{ session('success') }}',
+                                    text: @json(session('success')),
                                     timer: 3000,
                                     showConfirmButton: false,
                                     toast: true,
@@ -62,12 +66,12 @@ class AppServiceProvider extends ServiceProvider
                     <script>
                         document.addEventListener('DOMContentLoaded', function() {
                             if (window.SwalAlert) {
-                                window.SwalAlert.error('{{ session('error') }}');
+                                window.SwalAlert.error(@json(session('error')));
                             } else {
                                 Swal.fire({
                                     icon: 'error',
                                     title: 'Error!',
-                                    text: '{{ session('error') }}',
+                                    text: @json(session('error')),
                                     timer: 4000,
                                     showConfirmButton: false,
                                     toast: true,
@@ -82,12 +86,12 @@ class AppServiceProvider extends ServiceProvider
                     <script>
                         document.addEventListener('DOMContentLoaded', function() {
                             if (window.SwalAlert) {
-                                window.SwalAlert.warning('{{ session('warning') }}');
+                                window.SwalAlert.warning(@json(session('warning')));
                             } else {
                                 Swal.fire({
                                     icon: 'warning',
                                     title: 'Warning!',
-                                    text: '{{ session('warning') }}',
+                                    text: @json(session('warning')),
                                     timer: 3000,
                                     showConfirmButton: false,
                                     toast: true,
@@ -102,12 +106,12 @@ class AppServiceProvider extends ServiceProvider
                     <script>
                         document.addEventListener('DOMContentLoaded', function() {
                             if (window.SwalAlert) {
-                                window.SwalAlert.info('{{ session('info') }}');
+                                window.SwalAlert.info(@json(session('info')));
                             } else {
                                 Swal.fire({
                                     icon: 'info',
                                     title: 'Info',
-                                    text: '{{ session('info') }}',
+                                    text: @json(session('info')),
                                     timer: 3000,
                                     showConfirmButton: false,
                                     toast: true,

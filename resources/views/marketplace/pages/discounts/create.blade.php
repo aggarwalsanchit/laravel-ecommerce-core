@@ -1,5 +1,7 @@
+{{-- Legacy inactive template retained for future implementation; do not expose platform actions to vendors. --}}
+@php abort(404); @endphp
 {{-- resources/views/admin/discounts/create.blade.php --}}
-@extends('admin.layouts.app')
+@extends('management.layouts.app')
 
 @section('title', 'Create Discount')
 

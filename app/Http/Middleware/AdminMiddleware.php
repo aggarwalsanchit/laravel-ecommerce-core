@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Http\Middleware;
@@ -31,7 +30,7 @@ class AdminMiddleware
         if (!$admin->is_active) {
             Auth::guard('admin')->logout();
 
-            $request->session()->regenerate();
+            $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             if ($request->expectsJson()) {

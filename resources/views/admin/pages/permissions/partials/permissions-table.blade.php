@@ -1,3 +1,4 @@
+@php($admin = auth('admin')->user())
 {{-- resources/views/admin/permissions/partials/permissions-table.blade.php --}}
 <table class="table table-hover text-nowrap mb-0">
     <thead class="bg-dark-subtle">
@@ -58,7 +59,7 @@
                 </td>
                 <td class="pe-3">
                     <div class="hstack gap-1 justify-content-end">
-                        @php $admin = Auth::guard('admin')->user(); @endphp
+                        
                         @if ($admin->can('view_permissions'))
                             <a href="{{ route('admin.permissions.show', $permission->id) }}"
                                 class="btn btn-soft-primary btn-icon btn-sm rounded-circle" data-bs-toggle="tooltip"
@@ -92,7 +93,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="7" class="text-center py-5">
+                <td colspan="7" class="text-center py-5 table-empty">
                     <div class="empty-state">
                         <i class="ti ti-lock-off" style="font-size: 48px; opacity: 0.5;"></i>
                         <h5 class="mt-3">No Permissions Found</h5>

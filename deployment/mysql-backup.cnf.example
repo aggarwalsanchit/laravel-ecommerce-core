@@ -1,0 +1,9 @@
+# Copy outside webroot, chmod 600, fill in real values. Never commit.
+[client]
+host=localhost
+port=3306
+user=marketplace_backup
+password="REPLACE_ME"
+# For remote MySQL, configure provider CA and identity verification:
+# ssl-mode=VERIFY_IDENTITY
+# ssl-ca=/absolute/private/path/ca.pem

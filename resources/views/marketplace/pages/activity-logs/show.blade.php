@@ -5,6 +5,8 @@
 @section('content')
     <div class="page-content">
         <div class="page-container">
+@include('management.partials.page-heading', ['heading' => 'Activity Log Details', 'description' => 'Review recorded marketplace activity.'])
+
             <div class="card">
                 <div class="card-header">
                     <h4 class="card-title">Activity Log Details</h4>

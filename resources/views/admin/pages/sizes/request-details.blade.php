@@ -192,7 +192,7 @@
                 @if($sizeRequest->status === 'approved' && $sizeRequest->createdSize)
                 <div class="card mb-3">
                     <div class="card-header bg-success text-white">
-                        <h5 class="card-title mb-0"><i class="ti ti-check-circle"></i> Created Size</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-circle-check"></i> Created Size</h5>
                     </div>
                     <div class="card-body">
                         <p>The following size has been created from this request:</p>
@@ -218,11 +218,11 @@
                             <i class="ti ti-arrow-left me-1"></i> Back to Requests
                         </a>
                         @if($sizeRequest->status === 'pending')
-                            @can('approve_sizes')
+                            @can('edit_sizes')
                                 <button type="button" class="btn btn-success" onclick="approveRequest({{ $sizeRequest->id }})">
                                     <i class="ti ti-check me-1"></i> Approve Request
                                 </button>
-                                <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $sizeRequest->id }}, '{{ $sizeRequest->requested_name }}')">
+                                <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $sizeRequest->id }})">
                                     <i class="ti ti-x me-1"></i> Reject Request
                                 </button>
                             @endcan
@@ -238,65 +238,9 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-function approveRequest(requestId) {
-    Swal.fire({
-        title: 'Approve Size Request?',
-        text: 'This will create a new size and make it available to all vendors.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        confirmButtonText: 'Yes, approve it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/sizes/requests") }}/' + requestId + '/approve',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}' },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({ icon: 'success', title: 'Approved!', text: response.message, timer: 1500, showConfirmButton: false })
-                            .then(() => location.reload());
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({ icon: 'error', title: 'Error!', text: xhr.responseJSON?.message || 'Failed to approve request.', confirmButtonColor: '#d33' });
-                }
-            });
-        }
-    });
-}
 
-function showRejectModal(requestId, requestName) {
-    Swal.fire({
-        title: 'Reject Size Request',
-        html: `<p>Reject "${requestName}"?</p><textarea id="rejectionReason" class="swal2-textarea" placeholder="Provide rejection reason..." rows="3"></textarea>`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        confirmButtonText: 'Yes, reject it!',
-        preConfirm: () => {
-            const reason = document.getElementById('rejectionReason').value;
-            if (!reason) { Swal.showValidationMessage('Please provide a reason'); return false; }
-            return { reason: reason };
-        }
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/sizes/requests") }}/' + requestId + '/reject',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}', rejection_reason: result.value.reason },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({ icon: 'success', title: 'Rejected!', text: response.message, timer: 1500, showConfirmButton: false })
-                            .then(() => location.reload());
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({ icon: 'error', title: 'Error!', text: xhr.responseJSON?.message || 'Failed to reject request.', confirmButtonColor: '#d33' });
-                }
-            });
-        }
-    });
-}
+
+
 </script>
+@include('admin.pages.catalog-review-script', ['catalogReviewKind' => 'sizes'])
 @endpush

@@ -46,7 +46,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Approved</h6><h2 class="mb-0">{{ $statistics['approved'] ?? 0 }}</h2></div>
-                            <i class="ti ti-check-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Rejected</h6><h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2></div>
-                            <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                         </div>
                     </div>
                 </div>
@@ -83,8 +83,8 @@
         <div class="card">
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead class="bg-dark-subtle">
                             <tr>
                                 <th>ID</th>
                                 <th>Requested Color</th>
@@ -126,7 +126,7 @@
                                                 <i class="ti ti-eye"></i>
                                             </a>
                                             @if($request->status === 'pending')
-                                                <button type="button" class="btn btn-danger" onclick="cancelRequest({{ $request->id }}, '{{ $request->requested_name }}')">
+                                                <button type="button" class="btn btn-danger" onclick="cancelRequest({{ $request->id }}, @js($request->requested_name))">
                                                     <i class="ti ti-trash"></i>
                                                 </button>
                                             @endif
@@ -135,7 +135,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-5">
+                                    <td colspan="6" class="text-center py-5 table-empty">
                                         <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
                                         <h5 class="mt-3">No Requests Found</h5>
                                         <p class="text-muted">You haven't submitted any color requests yet.</p>

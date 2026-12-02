@@ -9,6 +9,21 @@ class AdminActivityLog extends Model
 {
     protected $table = 'admin_activity_logs';
     
+    protected static function booted(): void
+    {
+        $redact = function ($log) {
+            $log->old_values = null;
+            $log->new_values = null;
+            $log->entity_name = null;
+            $log->description = null;
+            $log->user_agent = null;
+            $log->ip_address = null;
+            $log->url = null;
+        };
+        static::creating($redact);
+        static::retrieved($redact);
+    }
+
     protected $fillable = [
         'admin_id',
         'action',

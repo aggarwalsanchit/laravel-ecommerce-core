@@ -125,7 +125,7 @@
                         @endif
                         @if ($size->is_popular)
                             <span class="badge bg-danger mt-1 d-block" style="font-size: 10px;">
-                                <i class="ti ti-fire"></i> Popular
+                                <i class="ti ti-flame"></i> Popular
                             </span>
                         @endif
                     </td>
@@ -207,7 +207,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="12" class="text-center py-5">
+                    <td colspan="12" class="text-center py-5 table-empty">
                         <div class="empty-state">
                             <i class="ti ti-ruler-off" style="font-size: 48px; opacity: 0.5;"></i>
                             <h5 class="mt-3">No Sizes Found</h5>

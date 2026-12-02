@@ -64,7 +64,7 @@ class VendorBrandController extends Controller implements HasMiddleware
             ->get();
 
         // Get vendor's pending requests count
-        $pendingRequestsCount = BrandRequest::where('vendor_id', auth('vendor')->id())
+        $pendingRequestsCount = BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->count();
 
@@ -127,7 +127,7 @@ class VendorBrandController extends Controller implements HasMiddleware
         }
 
         // Check if pending request already exists
-        $existingRequest = BrandRequest::where('vendor_id', auth('vendor')->id())
+        $existingRequest = BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('requested_name', $request->name)
             ->where('status', 'pending')
             ->first();
@@ -197,7 +197,7 @@ class VendorBrandController extends Controller implements HasMiddleware
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to submit request: ' . $e->getMessage()
+                'message' => 'Failed to submit request: ' . "Please check the submitted values and try again."
             ], 500);
         }
     }
@@ -207,7 +207,7 @@ class VendorBrandController extends Controller implements HasMiddleware
      */
     public function myRequests(Request $request)
     {
-        $query = BrandRequest::where('vendor_id', auth('vendor')->id());
+        $query = BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id));
 
         // Filter by status
         if ($request->filled('status')) {
@@ -217,10 +217,10 @@ class VendorBrandController extends Controller implements HasMiddleware
         $requests = $query->orderBy('created_at', 'desc')->paginate(15);
 
         $statistics = [
-            'total' => BrandRequest::where('vendor_id', auth('vendor')->id())->count(),
-            'pending' => BrandRequest::where('vendor_id', auth('vendor')->id())->where('status', 'pending')->count(),
-            'approved' => BrandRequest::where('vendor_id', auth('vendor')->id())->where('status', 'approved')->count(),
-            'rejected' => BrandRequest::where('vendor_id', auth('vendor')->id())->where('status', 'rejected')->count(),
+            'total' => BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->count(),
+            'pending' => BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'pending')->count(),
+            'approved' => BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'approved')->count(),
+            'rejected' => BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'rejected')->count(),
         ];
 
         return view('marketplace.pages.brands.my-requests', compact('requests', 'statistics'));
@@ -231,7 +231,7 @@ class VendorBrandController extends Controller implements HasMiddleware
      */
     public function showRequest($id)
     {
-        $request = BrandRequest::where('vendor_id', auth('vendor')->id())
+        $request = BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->with('vendor', 'approvedBy', 'createdBrand')
             ->findOrFail($id);
 
@@ -250,7 +250,7 @@ class VendorBrandController extends Controller implements HasMiddleware
      */
     public function cancelRequest($id)
     {
-        $brandRequest = BrandRequest::where('vendor_id', auth('vendor')->id())
+        $brandRequest = BrandRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->findOrFail($id);
 

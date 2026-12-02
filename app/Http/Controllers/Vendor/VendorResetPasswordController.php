@@ -28,19 +28,19 @@ class VendorResetPasswordController extends Controller
     public function reset(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'token' => 'required',
-            'email' => 'required|email|exists:vendors,email',
-            'password' => 'required|min:8|confirmed',
+            'token' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|min:8|max:72|confirmed',
         ], [
             'email.exists' => 'We could not find a vendor account with that email address.',
         ]);
 
         if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
+            return back()->withErrors($validator)->onlyInput('email');
         }
 
         $response = Password::broker('vendors')->reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            $request->only('email', 'password', 'password_confirmation', 'token') + ['is_active'=>true],
             function ($vendor, $password) {
                 $vendor->forceFill([
                     'password' => Hash::make($password)
@@ -48,7 +48,7 @@ class VendorResetPasswordController extends Controller
 
                 $vendor->save();
 
-                event(new PasswordReset($vendor));
+                event(new PasswordReset($vendor)); if($vendor->email_verified_at) try{\App\Services\TransactionalMail::send($vendor->email,'password_changed','Password changed','Your password was reset. If this was not you, contact support immediately.');}catch(\Throwable $e){report($e);}
             }
         );
 
@@ -56,6 +56,6 @@ class VendorResetPasswordController extends Controller
             return redirect()->route('vendor.login')->with('status', 'Your password has been reset! You can now login.');
         }
 
-        return back()->withErrors(['email' => trans($response)]);
+        return back()->withErrors(['email' => 'Invalid or expired reset link.']);
     }
 }

@@ -6,6 +6,7 @@
 @section('content')
     <div class="page-content">
         <div class="page-container">
+
             <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
                 <div class="flex-grow-1">
                     <h4 class="fs-18 text-uppercase fw-bold mb-0">Product Analytics Dashboard</h4>
@@ -19,6 +20,10 @@
                     </ol>
                 </div>
             </div>
+@if(auth('admin')->user()?->can('view_reports'))
+<div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2"><span>View the expanded product engagement metrics, cart quantities and order activity.</span><a class="btn btn-primary btn-sm" href="{{ route('admin.engagement',['dimension'=>'product']) }}">Detailed engagement</a></div></div>
+@endif
+
 
             {{-- Date Range Filter --}}
             <div class="card mb-4">
@@ -179,8 +184,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead class="table-light">
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="table-light bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Product</th>
@@ -193,8 +198,8 @@
                                         @forelse($topRevenueProducts ?? [] as $index => $product)
                                             <tr>
                                                 <td>{{ $index + 1 }}
-                            </div>
-                        </div>
+                            
+                        
                         </td>
                         <td>
                             <div class="d-flex align-items-center gap-2">
@@ -218,32 +223,32 @@
                                     <small class="text-muted">SKU: {{ $product->sku ?? 'N/A' }}</small>
                                 </div>
                             </div>
-                    </div>
-                </div>
+                    
+                
                 </td>
                 <td class="text-success fw-bold">
                     ${{ number_format($product->total_revenue ?? 0, 2) }}
-            </div>
-        </div>
+            
+        
         </td>
         <td>
             <span class="badge bg-warning">{{ number_format($product->total_orders ?? 0) }}</span>
-    </div>
-    </div>
+    
+    
     </td>
     <td>
         <span class="badge bg-info">{{ number_format($product->total_views ?? 0) }}</span>
-        </div>
-        </div>
+        
+        
     </td>
     </tr>
 @empty
     <tr>
-        <td colspan="5" class="text-center py-4">
+        <td colspan="5" class="text-center py-4 table-empty">
             <i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i>
             <p class="mt-2">No revenue data available</p>
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     @endforelse
@@ -264,8 +269,8 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead class="table-light bg-dark-subtle">
                             <tr>
                                 <th>#</th>
                                 <th>Product</th>
@@ -278,8 +283,8 @@
                             @forelse($topViewsProducts ?? [] as $index => $product)
                                 <tr>
                                     <td>{{ $index + 1 }}
-                </div>
-            </div>
+                
+            
             </td>
             <td>
                 <div class="d-flex align-items-center gap-2">
@@ -302,32 +307,32 @@
                         <small class="text-muted">SKU: {{ $product->sku ?? 'N/A' }}</small>
                     </div>
                 </div>
-        </div>
-    </div>
+        
+    
     </td>
     <td>
         <span class="fw-bold text-primary">{{ number_format($product->total_views ?? 0) }}</span>
-        </div>
-        </div>
+        
+        
     </td>
     <td>
         <span class="badge bg-info">{{ number_format(($product->total_views ?? 0) / 30, 1) }}</span>
-        </div>
-        </div>
+        
+        
     </td>
     <td>
         <span class="badge bg-warning">{{ number_format($product->total_orders ?? 0) }}</span>
-        </div>
-        </div>
+        
+        
     </td>
     </tr>
 @empty
     <tr>
-        <td colspan="5" class="text-center py-4">
+        <td colspan="5" class="text-center py-4 table-empty">
             <i class="ti ti-eye-off" style="font-size: 48px; opacity: 0.5;"></i>
             <p class="mt-2">No view data available</p>
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     @endforelse
@@ -350,8 +355,8 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="table-light">
+                        <table class="table table-hover text-nowrap mb-0">
+                            <thead class="table-light bg-dark-subtle">
                                 <tr>
                                     <th>#</th>
                                     <th>Product</th>
@@ -370,8 +375,8 @@
                                     @endphp
                                     <tr>
                                         <td>{{ $index + 1 }}
-                    </div>
-                </div>
+                    
+                
                 </td>
                 <td>
                     <div class="d-flex align-items-center gap-2">
@@ -394,32 +399,32 @@
                             <small class="text-muted">SKU: {{ $product->sku ?? 'N/A' }}</small>
                         </div>
                     </div>
-            </div>
-        </div>
+            
+        
         </td>
         <td>
             <span class="fw-bold text-warning">{{ number_format($product->total_orders ?? 0) }}</span>
-    </div>
-    </div>
+    
+    
     </td>
     <td class="text-success">
         ${{ number_format($product->total_revenue ?? 0, 2) }}
-        </div>
-        </div>
+        
+        
     </td>
     <td>
         <span class="badge bg-info">{{ number_format($conversionRate, 1) }}%</span>
-        </div>
-        </div>
+        
+        
     </td>
     </tr>
 @empty
     <tr>
-        <td colspan="5" class="text-center py-4">
+        <td colspan="5" class="text-center py-4 table-empty">
             <i class="ti ti-shopping-cart-off" style="font-size: 48px; opacity: 0.5;"></i>
             <p class="mt-2">No order data available</p>
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     @endforelse
@@ -440,8 +445,8 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead class="table-light bg-dark-subtle">
                             <tr>
                                 <th>Product</th>
                                 <th>Current Stock</th>
@@ -475,41 +480,41 @@
                                                 <small class="text-muted">SKU: {{ $product->sku ?? 'N/A' }}</small>
                                             </div>
                                         </div>
-                </div>
-            </div>
+                
+            
             </td>
             <td class="fw-bold text-danger">
                 {{ number_format($product->stock_quantity) }}
-        </div>
-    </div>
+        
+    
     </td>
     <td>
         <span class="badge bg-warning">{{ number_format($product->low_stock_threshold) }}</span>
-        </div>
-        </div>
+        
+        
     </td>
     <td>
         <span class="badge bg-warning text-dark">
             <i class="ti ti-alert-triangle"></i> Low Stock
         </span>
-        </div>
-        </div>
+        
+        
     </td>
     <td>
         <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-sm btn-primary">
             <i class="ti ti-edit"></i> Update Stock
         </a>
-        </div>
-        </div>
+        
+        
     </td>
     </tr>
 @empty
     <tr>
-        <td colspan="5" class="text-center py-4">
+        <td colspan="5" class="text-center py-4 table-empty">
             <i class="ti ti-package" style="font-size: 48px; opacity: 0.5;"></i>
             <p class="mt-2">No low stock products</p>
-            </div>
-            </div>
+            
+            
         </td>
     </tr>
     @endforelse
@@ -618,7 +623,7 @@
                             <i class="ti ti-list me-1"></i> Manage Products
                         </a>
                         @if (($lowStockCount ?? 0) > 0)
-                            <a href="{{ route('admin.products.export-low-stock') }}" class="btn btn-warning">
+                            <a data-panel-loader="off" href="{{ route('admin.products.export-low-stock') }}" class="btn btn-warning">
                                 <i class="ti ti-download me-1"></i> Export Low Stock Report
                             </a>
                         @endif

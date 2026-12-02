@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('avatar')->nullable();
 
             // Role & Permissions
-            $table->string('vendor_role');
+            $table->string('vendor_role')->default('vendor');
             $table->json('custom_permissions')->nullable();
 
             // Status

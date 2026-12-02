@@ -7,6 +7,8 @@
 @section('content')
 <div class="page-content">
     <div class="page-container">
+@include('management.partials.page-heading', ['heading' => 'Approve Vendor', 'description' => 'Review the shop approval request.'])
+
         <div class="card">
             <div class="card-header bg-success text-white">
                 <h4 class="mb-0">Approve Vendor Application</h4>

@@ -19,6 +19,13 @@
             </div>
         </div>
 
+        <div class="alert alert-info"><i class="ti ti-info-circle me-1"></i>
+            @if(auth('vendor')->user()->shop->products_require_approval)
+                This shop requires admin product approval. Saving this product submits it for review and it will not appear on the storefront until approved.
+            @else
+                Products for this shop are pre-approved. Active products can appear on the storefront immediately after saving.
+            @endif
+        </div>
         <div class="row">
             <div class="col-12">
                 <div class="card">
@@ -50,7 +57,7 @@
                                         data-bs-target="#tiers" type="button"><i class="ti ti-chart-line"></i> Tier
                                         Pricing</button></li>
                                 <li class="nav-item"><button class="nav-link" id="seo-tab" data-bs-toggle="tab"
-                                        data-bs-target="#seo" type="button"><i class="ti ti-meta-tag"></i> SEO &
+                                        data-bs-target="#seo" type="button"><i class="ti ti-tags"></i> SEO &
                                         Social</button></li>
                             </ul>
 
@@ -636,16 +643,21 @@
 @endsection
 
 @push('scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script src="{{ asset('adminpanel/assets/vendor/jquery/jquery.min.js') }}"></script>
+
+<script src="{{ asset('adminpanel/assets/vendor/select2/js/select2.min.js') }}"></script>
+<script src="{{ asset('adminpanel/assets/vendor/choices.js/public/assets/scripts/choices.min.js') }}"></script>
 
 <script>
     $(document).ready(function() {
+        const productEscapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        document.getElementById('productForm').addEventListener('invalid', function(event) {
+            const pane = event.target.closest('.tab-pane');
+            if (pane && window.bootstrap) { const tab = document.querySelector('[data-bs-target="#'+pane.id+'"]'); if(tab) bootstrap.Tab.getOrCreateInstance(tab).show(); }
+        }, true);
         // Initialize Select2
         $('.select2-single').select2({
-            theme: 'bootstrap-5',
+            theme: 'default',
             width: '100%',
             placeholder: 'Select option',
         });
@@ -699,17 +711,17 @@
 
             // Use the correct route name - match what you defined in routes
             $.ajax({
-                url: '{{ url('
-                marketplace / brands / by - category ') }}/' + primaryId,
+                url: '{{ url('marketplace/brands/by-category') }}/' + primaryId,
                 type: 'GET',
                 success: function(response) {
+                    if (String($('#primary_category_id').val()) !== String(primaryId)) return;
                     $('#brand_id').prop('disabled', false);
 
                     if (response.success && response.brands.length > 0) {
                         let options = '<option value="">-- Select Brand --</option>';
                         response.brands.forEach(brand => {
                             options +=
-                                `<option value="${brand.id}">${brand.name} ${brand.code ? '(' + brand.code + ')' : ''}</option>`;
+                                `<option value="${brand.id}">${productEscapeHtml(brand.name)} ${brand.code ? '(' + productEscapeHtml(brand.code) + ')' : ''}</option>`;
                         });
                         $('#brand_id').html(options);
                     } else {
@@ -731,13 +743,13 @@
         function loadSubcategories(parentIds, level) {
             if (!parentIds || parentIds.length === 0) return;
 
-            let promises = [];
+            const requestedParents = parentIds.map(String).sort().join(',');
+                let promises = [];
             let allSubcategories = [];
 
             parentIds.forEach(parentId => {
                 promises.push($.ajax({
-                    url: '{{ url('
-                    marketplace / categories ') }}/' + parentId +
+                    url: '{{ url('marketplace/categories') }}/' + parentId +
                     '/subcategories',
                     type: 'GET',
                     dataType: 'json'
@@ -745,7 +757,8 @@
             });
 
             $.when.apply($, promises).done(function(...responses) {
-                let responseArray = responses;
+                if ((selectedCategoriesByLevel[level-1] || []).map(String).sort().join(',') !== requestedParents) return;
+                    let responseArray = responses;
                 if (responses.length === 1 && !Array.isArray(responses[0])) {
                     responseArray = [responses];
                 }
@@ -769,7 +782,7 @@
 
                     let options = '';
                     allSubcategories.forEach(cat => {
-                        options += `<option value="${cat.id}">${cat.name}</option>`;
+                        options += `<option value="${cat.id}">${productEscapeHtml(cat.name)}</option>`;
                     });
 
                     let levelHtml = `
@@ -808,12 +821,14 @@
                             let selectedValues = $(this).val() || [];
                             selectedCategoriesByLevel[level] = selectedValues;
 
-                            $(`.category-level[data-level="${level + 1}"]`).remove();
-                            if (choicesInstances[level + 1]) {
-                                choicesInstances[level + 1].destroy();
-                                delete choicesInstances[level + 1];
+                            for (const key of Object.keys(selectedCategoriesByLevel)) {
+                                if (Number(key) > level) delete selectedCategoriesByLevel[key];
                             }
-                            delete selectedCategoriesByLevel[level + 1];
+                            for (let deeper = level + 1; deeper < choicesInstances.length; deeper++) {
+                                if (choicesInstances[deeper]) choicesInstances[deeper].destroy();
+                                delete choicesInstances[deeper];
+                            }
+                            $('.category-level').filter(function(){ return Number($(this).data('level')) > level; }).remove();
 
                             if (selectedValues && selectedValues.length > 0) {
                                 loadSubcategories(selectedValues, level + 1);
@@ -829,6 +844,7 @@
                 loadAttributesForSelectedCategories();
             }).fail(function(error) {
                 console.error('Failed to load subcategories:', error);
+                    $('#category-levels-container').append('<div class="alert alert-danger">Unable to load subcategories. Reselect the category to retry.</div>');
             });
         }
 
@@ -895,8 +911,7 @@
 
             if (categoryIds.length > 0) {
                 $.ajax({
-                    url: '{{ route('
-                    vendor.attributes.by - categories ') }}',
+                    url: '{{ route('vendor.attributes.by-categories') }}',
                     type: 'POST',
                     data: {
                         category_ids: categoryIds,
@@ -928,7 +943,7 @@
             attributes.forEach(attr => {
                 html +=
                     `<div class="mb-3" data-attr-id="${attr.id}">
-                <label class="form-label">${attr.name} ${attr.is_required ? '<span class="text-danger">*</span>' : ''}</label>`;
+                <label class="form-label">${productEscapeHtml(attr.name)} ${attr.is_required ? '<span class="text-danger">*</span>' : ''}</label>`;
 
                 if (attr.type === 'text' || attr.type === 'textarea' || attr.type === 'number') {
                     html +=
@@ -936,11 +951,11 @@
                 } else if (attr.type === 'select') {
                     html +=
                         `<select class="form-select attribute-select" data-attr-id="${attr.id}" name="attributes[${attr.id}]">`;
-                    html += `<option value="">-- Select ${attr.name} --</option>`;
+                    html += `<option value="">-- Select ${productEscapeHtml(attr.name)} --</option>`;
                     if (attr.values && attr.values.length) {
                         attr.values.forEach(v => {
                             html +=
-                                `<option value="${v.value}">${v.display_name || v.label || v.value}</option>`;
+                                `<option value="${productEscapeHtml(v.value)}">${v.display_name || v.label || v.value}</option>`;
                         });
                     }
                     html += `</select>`;
@@ -950,7 +965,7 @@
                     if (attr.values && attr.values.length) {
                         attr.values.forEach(v => {
                             html +=
-                                `<option value="${v.value}">${v.display_name || v.label || v.value}</option>`;
+                                `<option value="${productEscapeHtml(v.value)}">${v.display_name || v.label || v.value}</option>`;
                         });
                     }
                     html += `</select>`;
@@ -962,8 +977,8 @@
                     if (attr.values && attr.values.length) {
                         attr.values.forEach(v => {
                             html += `<div class="form-check">
-                            <input type="checkbox" class="form-check-input attribute-checkbox" data-attr-id="${attr.id}" name="attributes[${attr.id}][]" value="${v.value}" id="attr_${attr.id}_${v.value}">
-                            <label class="form-check-label" for="attr_${attr.id}_${v.value}">${v.display_name || v.label || v.value}</label>
+                            <input type="checkbox" class="form-check-input attribute-checkbox" data-attr-id="${attr.id}" name="attributes[${attr.id}][]" value="${productEscapeHtml(v.value)}" id="attr_${attr.id}_${productEscapeHtml(v.value)}">
+                            <label class="form-check-label" for="attr_${attr.id}_${productEscapeHtml(v.value)}">${v.display_name || v.label || v.value}</label>
                         </div>`;
                         });
                     }
@@ -971,8 +986,8 @@
                     if (attr.values && attr.values.length) {
                         attr.values.forEach(v => {
                             html += `<div class="form-check">
-                            <input type="radio" class="form-check-input attribute-radio" data-attr-id="${attr.id}" name="attributes[${attr.id}]" value="${v.value}" id="attr_${attr.id}_${v.value}">
-                            <label class="form-check-label" for="attr_${attr.id}_${v.value}">${v.display_name || v.label || v.value}</label>
+                            <input type="radio" class="form-check-input attribute-radio" data-attr-id="${attr.id}" name="attributes[${attr.id}]" value="${productEscapeHtml(v.value)}" id="attr_${attr.id}_${productEscapeHtml(v.value)}">
+                            <label class="form-check-label" for="attr_${attr.id}_${productEscapeHtml(v.value)}">${v.display_name || v.label || v.value}</label>
                         </div>`;
                         });
                     }
@@ -981,10 +996,10 @@
                         `<input type="date" class="form-control attribute-date" data-attr-id="${attr.id}" name="attributes[${attr.id}]">`;
                 } else {
                     html +=
-                        `<input type="text" class="form-control attribute-input" data-attr-id="${attr.id}" name="attributes[${attr.id}]" placeholder="Enter ${attr.name}">`;
+                        `<input type="text" class="form-control attribute-input" data-attr-id="${attr.id}" name="attributes[${attr.id}]" placeholder="Enter ${productEscapeHtml(attr.name)}">`;
                 }
 
-                if (attr.help_text) html += `<small class="text-muted">${attr.help_text}</small>`;
+                if (attr.help_text) html += `<small class="text-muted">${productEscapeHtml(attr.help_text)}</small>`;
                 html += `<div class="invalid-feedback" id="attributes_${attr.id}-error"></div>`;
                 html += `</div>`;
             });
@@ -996,9 +1011,9 @@
             let colors = @json($colors);
             let sizes = @json($sizes);
             let colorOptions = '<option value="">-- Select --</option>' + colors.map(c =>
-                `<option value="${c.id}">${c.name}</option>`).join('');
+                `<option value="${c.id}">${productEscapeHtml(c.name)}</option>`).join('');
             let sizeOptions = '<option value="">-- Select --</option>' + sizes.map(s =>
-                `<option value="${s.id}">${s.name}</option>`).join('');
+                `<option value="${s.id}">${productEscapeHtml(s.name)}</option>`).join('');
 
             let newRow = `
             <tr class="variant-row" data-index="${variantCounter}">
@@ -1084,7 +1099,7 @@
         // Images preview
         let imageCounter = 0;
         let imageFiles = [];
-        let mainImageIndex = 0;
+        let mainImageIndex = null;
 
         $('#images_input').on('change', function(e) {
             const files = Array.from(e.target.files);
@@ -1092,13 +1107,14 @@
 
             files.forEach((file, idx) => {
                 if (file.type.startsWith('image/')) {
+                    if (imageFiles.filter(Boolean).length >= 30) { Swal.fire({icon: "warning", text: "Maximum 30 product images."}); return; }
                     imageFiles.push(file);
                     const reader = new FileReader();
                     const currentIndex = imageCounter;
+                    if (mainImageIndex === null) mainImageIndex = currentIndex;
 
                     reader.onload = function(ev) {
-                        const isMain = (imageCounter === 0 && idx === 0) ||
-                            mainImageIndex === currentIndex;
+                        const isMain = mainImageIndex === currentIndex;
                         const previewHtml = `
                         <div class="col-md-3 image-preview-item mb-3" data-index="${currentIndex}">
                             <div class="border rounded p-2 text-center">
@@ -1114,7 +1130,7 @@
                     `;
                         container.append(previewHtml);
 
-                        if (currentIndex === 0 && idx === 0) {
+                        if (mainImageIndex === currentIndex) {
                             $('.main-image-radio').prop('checked', false);
                             $(`.main-image-radio[value="${currentIndex}"]`).prop('checked',
                                 true);
@@ -1137,6 +1153,7 @@
             imageFiles[index] = null;
 
             if (mainImageIndex === index) {
+                    mainImageIndex = null;
                 const firstRadio = $('.main-image-radio').first();
                 if (firstRadio.length) {
                     firstRadio.prop('checked', true);
@@ -1168,7 +1185,7 @@
             let slug = $('#name').val().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
                 'product-slug';
             $('#seo-preview-title').text(title.substring(0, 70));
-            $('#seo-preview-url').text('{{ url(' / ') }}/product/' + slug);
+            $('#seo-preview-url').text('{{ url('/') }}/product/' + slug);
             $('#seo-preview-desc').text(desc.substring(0, 160));
         }
 
@@ -1241,6 +1258,8 @@
             }
 
             if (!isValid) {
+                    const pane = $('.is-invalid:first').closest('.tab-pane').attr('id');
+                    if (pane && window.bootstrap) { const tab = document.querySelector('[data-bs-target="#'+pane+'"]'); if(tab) bootstrap.Tab.getOrCreateInstance(tab).show(); }
                 $('html, body').animate({
                     scrollTop: $('.is-invalid:first').offset().top - 100
                 }, 500);
@@ -1254,10 +1273,14 @@
             btn.prop('disabled', true);
 
             let formData = new FormData(this);
+            // Rebuild manually managed uploads without duplicate fields or empty file entries.
+            for (const key of Array.from(formData.keys())) {
+                if (/^(?:new_)?images(?:_alt|_is_main)?(?:\[|$)/.test(key) || /^additional_categories(?:\[|$)/.test(key)) formData.delete(key);
+            }
 
             // Add primary category
             let primaryCategory = $('#primary_category_id').val();
-            if (primaryCategory) formData.append('primary_category_id', primaryCategory);
+            if (primaryCategory) formData.set('primary_category_id', primaryCategory);
 
             // Add all additional categories
             let allAdditionalCategories = [];
@@ -1290,37 +1313,25 @@
             // Add new tags as strings (will be created in controller)
             newTags.forEach(tag => formData.append('new_tags[]', tag));
 
-            // Add attributes
-            $('.attribute-input, .attribute-select, .attribute-multiselect, .attribute-color, .attribute-date, .attribute-checkbox:checked, .attribute-radio:checked')
-                .each(function() {
-                    let attrId = $(this).data('attr-id');
-                    let value = $(this).val();
-                    if (value && value !== '') {
-                        if ($(this).is('.attribute-multiselect')) {
-                            value.forEach(v => formData.append(`attributes[${attrId}][]`, v));
-                        } else {
-                            formData.append(`attributes[${attrId}]`, value);
-                        }
-                    }
-                });
+            // Named attribute inputs are already included in FormData.
 
             // Add images
             imageFiles.forEach((file, index) => {
                 if (file) {
                     formData.append(`images[]`, file);
                     let altText = $(`input[name="images_alt[${index}]"]`).val();
-                    if (altText) formData.append(`images_alt[]`, altText);
+                    formData.append(`images_alt[]`, altText || '');
                     let isMain = $(`.main-image-radio[value="${index}"]`).is(':checked');
                     formData.append(`images_is_main[]`, isMain ? '1' : '0');
                 }
             });
 
             $.ajax({
-                url: '{{ route('
-                vendor.products.store ') }}',
+                url: '{{ route('vendor.products.store') }}',
                 type: 'POST',
                 data: formData,
-                processData: false,
+                dataType: "json",
+                    processData: false,
                 contentType: false,
                 headers: {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
@@ -1334,15 +1345,15 @@
                             timer: 2000,
                             showConfirmButton: false
                         }).then(() => {
-                            window.location.href =
-                                '{{ route('
-                            vendor.products.index ') }}';
+                            window.location.href = '{{ route('vendor.products.index') }}';
                         });
                     }
                 },
                 error: function(xhr) {
                     if (xhr.status === 422) {
-                        let errors = xhr.responseJSON.errors;
+                        let errors = xhr.responseJSON?.errors || {};
+                        const messages = Object.values(errors).flat();
+                        Swal.fire({icon:'error', title:'Please correct the product details', text:messages.join(' • ') || xhr.responseJSON?.message || 'Validation failed.'});
 
                         // Clear previous errors
                         $('.is-invalid').removeClass('is-invalid');
@@ -1372,7 +1383,9 @@
                             }
 
                             // Try to find the input element by name attribute
-                            let $input = $(`[name="${field}"]`);
+                            const parts = field.split('.');
+                            const bracketName = parts[0] + parts.slice(1).map(part => `[${part}]`).join('');
+                            let $input = $('#productForm :input').filter(function(){return this.name === field || this.name === bracketName;});
 
                             if ($input.length) {
                                 $input.addClass('is-invalid');
@@ -1445,6 +1458,8 @@
                         // Scroll to first error
                         let firstError = $('.is-invalid:first');
                         if (firstError.length) {
+                            const pane = firstError.closest('.tab-pane').attr('id');
+                            if (pane && window.bootstrap) { const tab = document.querySelector('[data-bs-target="#'+pane+'"]'); if(tab) bootstrap.Tab.getOrCreateInstance(tab).show(); }
                             $('html, body').animate({
                                 scrollTop: firstError.offset().top - 100
                             }, 500);
@@ -1473,6 +1488,8 @@
 @endpush
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/vendor/select2/css/select2.min.css') }}">
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/vendor/choices.js/public/assets/styles/choices.min.css') }}">
 <style>
     .nav-tabs .nav-link {
         color: #6c757d;

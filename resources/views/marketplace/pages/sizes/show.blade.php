@@ -46,7 +46,7 @@
                                 <span class="badge bg-warning text-dark"><i class="ti ti-star"></i> Featured</span>
                             @endif
                             @if($size->is_popular)
-                                <span class="badge bg-danger"><i class="ti ti-fire"></i> Popular</span>
+                                <span class="badge bg-danger"><i class="ti ti-flame"></i> Popular</span>
                             @endif
                         </div>
                     </div>

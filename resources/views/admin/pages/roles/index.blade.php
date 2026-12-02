@@ -226,7 +226,7 @@
 
             // Confirm Delete
             function confirmDelete(roleId, roleName) {
-                if (roleName === 'Super Admin') {
+                if (roleName === 'super_admin') {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Cannot Delete!',

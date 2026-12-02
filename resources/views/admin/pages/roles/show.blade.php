@@ -137,8 +137,8 @@
                         <div class="card-body">
                             @if ($users->count() > 0)
                                 <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
+                                    <table class="table table-hover text-nowrap mb-0">
+                                        <thead class="bg-dark-subtle">
                                             <th>ID</th>
                                             <th>Name</th>
                                             <th>Email</th>
@@ -191,7 +191,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-users-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-user-off" style="font-size: 48px; opacity: 0.5;"></i>
                                     <p class="text-muted mt-2">No users have this role assigned.</p>
                                 </div>
                             @endif
@@ -208,14 +208,14 @@
                                 <i class="ti ti-arrow-left me-1"></i> Back
                             </a>
                             @can('edit roles')
-                                @if ($role->name !== 'Super Admin')
+                                @if ($role->name !== 'super_admin')
                                     <a href="{{ route('admin.roles.edit', $role->id) }}" class="btn btn-primary">
                                         <i class="ti ti-edit me-1"></i> Edit Role
                                     </a>
                                 @endif
                             @endcan
                             @can('assign permissions')
-                                @if ($role->name !== 'Super Admin')
+                                @if ($role->name !== 'super_admin')
                                     <a href="{{ route('admin.roles.assign-permissions', $role->id) }}" class="btn btn-info">
                                         <i class="ti ti-key me-1"></i> Assign Permissions
                                     </a>

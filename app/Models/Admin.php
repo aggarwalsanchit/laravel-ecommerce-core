@@ -43,6 +43,13 @@ class Admin extends Authenticatable
         'birth_date' => 'date',
     ];
 
+    protected static function booted(): void
+    {
+        static::updating(function ($actor) {
+            if ($actor->isDirty('email')) $actor->email_verified_at = null;
+        });
+    }
+
     public function country()
     {
         return $this->belongsTo(Country::class, 'country_id');
@@ -67,7 +74,7 @@ class Admin extends Authenticatable
         if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
             return Storage::url($this->avatar);
         }
-        return asset('dummy-avatar.jpg');
+        return asset('dummy-avatar.webp');
     }
 
     /**

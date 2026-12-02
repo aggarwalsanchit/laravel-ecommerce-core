@@ -54,15 +54,15 @@
                         <table class="table table-borderless">
                             <tr>
                                 <td width="120"><strong>ID:</strong></td>
-                                <td>#{{ $category->id ?? 'N/A' }}</div></div></td>
+                                <td>#{{ $category->id ?? 'N/A' }}</td>
                             </tr>
                             <tr>
                                 <td><strong>Name:</strong></td>
-                                <td>{{ $category->name ?? 'N/A' }}</div></div></td>
+                                <td>{{ $category->name ?? 'N/A' }}</td>
                             </tr>
                             <tr>
                                 <td><strong>Slug:</strong></td>
-                                <td><code>{{ $category->slug ?? 'N/A' }}</code></div></div></td>
+                                <td><code>{{ $category->slug ?? 'N/A' }}</code></td>
                             </tr>
                             @if(!empty($category->parent))
                             <tr>
@@ -72,12 +72,12 @@
                                         <i class="ti ti-arrow-narrow-up text-success me-1"></i>
                                         {{ $category->parent->name }}
                                     </a>
-                                 </div></div></td>
+                                 </td>
                             </tr>
                             @else
                             <tr>
                                 <td><strong>Parent Category:</strong></td>
-                                <td><span class="badge bg-secondary">Main Category</span></div></div></td>
+                                <td><span class="badge bg-secondary">Main Category</span></td>
                             </tr>
                             @endif
                             <tr>
@@ -88,7 +88,7 @@
                                     @else
                                         Top Level
                                     @endif
-                                 </div></div></td>
+                                 </td>
                             </tr>
                             <tr>
                                 <td><strong>Status:</strong></td>
@@ -98,7 +98,7 @@
                                     @else
                                         <span class="badge bg-danger">Inactive</span>
                                     @endif
-                                 </div></div></td>
+                                 </td>
                             </tr>
                             <tr>
                                 <td><strong>Created:</strong></td>
@@ -108,7 +108,7 @@
                                     @else
                                         —
                                     @endif
-                                 </div></div></td>
+                                 </td>
                             </tr>
                         </table>
                     </div>

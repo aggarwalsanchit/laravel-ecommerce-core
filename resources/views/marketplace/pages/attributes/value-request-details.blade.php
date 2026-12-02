@@ -74,7 +74,7 @@
                         <table class="table table-borderless">
                             <tr>
                                 <th width="150">Attribute:</th>
-                                <td>{{ $request->attribute->name ?? 'Unknown' }} ({{ $request->attribute->type_label ?? 'Unknown' }})</div></div></td>
+                                <td>{{ $request->attribute->name ?? 'Unknown' }} ({{ $request->attribute->type_label ?? 'Unknown' }})</td>
                             </tr>
                             @if($request->requested_color_code)
                             <tr>
@@ -84,12 +84,12 @@
                                         <div style="width: 30px; height: 30px; background-color: {{ $request->requested_color_code }}; border-radius: 50%; border: 1px solid #ddd;"></div>
                                         <code>{{ $request->requested_color_code }}</code>
                                     </div>
-                                 </div></div></td>
+                                 </td>
                             </tr>
                             @endif
                             <tr>
                                 <th>Reason:</th>
-                                <td>{{ $request->reason }}</div></div></td>
+                                <td>{{ $request->reason }}</td>
                             </tr>
                         </table>
                     </div>
@@ -161,7 +161,7 @@
                             <i class="ti ti-arrow-left me-1"></i> Back to Requests
                         </a>
                         @if($request->status === 'pending')
-                            <button type="button" class="btn btn-danger" onclick="cancelValueRequest({{ $request->id }}, '{{ $request->requested_value }}')">
+                            <button type="button" class="btn btn-danger" onclick="cancelValueRequest({{ $request->id }}, @js($request->requested_value))">
                                 <i class="ti ti-trash me-1"></i> Cancel Request
                             </button>
                         @endif

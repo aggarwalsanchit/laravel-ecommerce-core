@@ -159,7 +159,7 @@
                 {{-- Tips Card --}}
                 <div class="card mt-3">
                     <div class="card-header">
-                        <h6 class="mb-0"><i class="ti ti-light-bulb"></i> Tips for a Successful Request</h6>
+                        <h6 class="mb-0"><i class="ti ti-bulb"></i> Tips for a Successful Request</h6>
                     </div>
                     <div class="card-body">
                         <ul class="mb-0">

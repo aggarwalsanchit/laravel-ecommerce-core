@@ -69,11 +69,11 @@
                             </div>
 
                             <div class="d-flex justify-content-center gap-2 flex-wrap">
-                                @can('edit_users')
+                                @if (auth('admin')->user()->can('edit_users') && $user->id !== auth('admin')->id() && !$user->hasRole('super_admin', 'admin'))
                                     <a href="{{ route('admin.users.edit', $user->id) }}" class="btn btn-primary btn-sm">
                                         <i class="ti ti-edit me-1"></i> Edit User
                                     </a>
-                                @endcan
+                                @endif
 
                                 @if (!$user->is_active && auth('admin')->user()->can('activate_users'))
                                     <button class="btn btn-success btn-sm" onclick="confirmActivate({{ $user->id }})">
@@ -81,14 +81,14 @@
                                     </button>
                                 @endif
 
-                                @if ($user->is_active && auth('admin')->user()->can('deactivate_users') && $user->id !== auth('admin')->id())
+                                @if ($user->is_active && auth('admin')->user()->can('deactivate_users') && $user->id !== auth('admin')->id() && !$user->hasRole('super_admin', 'admin'))
                                     <button class="btn btn-warning btn-sm"
                                         onclick="confirmDeactivate({{ $user->id }})">
                                         <i class="ti ti-user-x me-1"></i> Deactivate
                                     </button>
                                 @endif
 
-                                @if (auth('admin')->user()->can('delete_users') && $user->id !== auth('admin')->id() && !$user->hasRole('Super Admin'))
+                                @if (auth('admin')->user()->can('delete_users') && $user->id !== auth('admin')->id() && !$user->hasRole('super_admin', 'admin'))
                                     <button class="btn btn-danger btn-sm" onclick="confirmDelete({{ $user->id }})">
                                         <i class="ti ti-trash me-1"></i> Delete
                                     </button>
@@ -277,10 +277,7 @@
                             <h5 class="card-title mb-0"><i class="ti ti-history me-1"></i> Recent Activity</h5>
                         </div>
                         <div class="card-body">
-                            <div class="text-center py-4">
-                                <i class="ti ti-activity" style="font-size: 48px; opacity: 0.5;"></i>
-                                <p class="text-muted mt-2">Activity logs coming soon.</p>
-                            </div>
+                            @include('shared.recent-request-activity')
                         </div>
                     </div>
                 </div>

@@ -200,7 +200,7 @@ class VendorUserController extends Controller implements HasMiddleware
                     ->where('guard_name', 'vendor'),
             ],
 
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048|dimensions:max_width=4000,max_height=4000',
         ]);
 
         $data = collect($validated)
@@ -307,7 +307,9 @@ class VendorUserController extends Controller implements HasMiddleware
             "Viewed staff details: {$staff->name}"
         );
 
-        return view('marketplace.pages.staff.show', compact('staff'));
+        $canViewActivity = ($vendor->is_owner || (int) $vendor->id === (int) $staff->id) && $vendor->can('view_logs');
+        $recentActivity = $canViewActivity ? \Illuminate\Support\Facades\DB::table('request_audit_events')->where('panel', 'vendor')->where('actor_id', $staff->id)->where('shop_id', $vendor->shop_id)->orderByDesc('id')->limit(20)->get() : collect();
+        return view('marketplace.pages.staff.show', compact('staff', 'recentActivity', 'canViewActivity'));
     }
 
     /**
@@ -391,7 +393,7 @@ class VendorUserController extends Controller implements HasMiddleware
                     ->where('guard_name', 'vendor'),
             ],
 
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048|dimensions:max_width=4000,max_height=4000',
 
             'remove_avatar' => 'nullable|boolean',
         ]);

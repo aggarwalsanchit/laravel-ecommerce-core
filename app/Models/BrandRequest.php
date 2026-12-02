@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class BrandRequest extends Model
 {
+    use \App\Traits\CatalogReviewNotifications;
     protected $table = 'brand_requests';
 
     protected $fillable = [

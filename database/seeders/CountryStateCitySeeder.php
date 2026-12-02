@@ -3,7 +3,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class CountryStateCitySeeder extends Seeder
@@ -12,36 +11,16 @@ class CountryStateCitySeeder extends Seeder
     {
         $this->command->info('Starting country, state and city import...');
 
-        Schema::disableForeignKeyConstraints();
-
-        try {
-            // Clear existing location data in child-to-parent order.
-            DB::table('cities')->truncate();
-            DB::table('states')->truncate();
-            DB::table('countries')->truncate();
-
-            // Import in parent-to-child order.
+        if (DB::table('countries')->exists() || DB::table('states')->exists() || DB::table('cities')->exists()) {
+            throw new RuntimeException('Location import requires empty location tables. Existing locations are preserved.');
+        }
+        DB::transaction(function () {
             $this->importSqlInserts('countries');
             $this->importSqlInserts('states');
-            // $this->importSqlInserts('cities');
-
-            $this->command->info('Location data imported successfully.');
-
-            $this->command->info(
-                'Countries: ' . DB::table('countries')->count()
-            );
-
-            $this->command->info(
-                'States: ' . DB::table('states')->count()
-            );
-
-            $this->command->info(
-                'Cities: ' . DB::table('cities')->count()
-            );
-        } finally {
-            // Always restore foreign key checks, even if importing fails.
-            Schema::enableForeignKeyConstraints();
-        }
+            if (!DB::table('countries')->exists() || !DB::table('states')->exists()) {
+                throw new RuntimeException('Location import produced no records.');
+            }
+        });
     }
 
     private function importSqlInserts(string $table): void

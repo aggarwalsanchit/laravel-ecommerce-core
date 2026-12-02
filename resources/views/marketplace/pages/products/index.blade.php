@@ -27,7 +27,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Total Products</h6>
-                                    <h2 class="mb-0">{{ $statistics['total'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="total">{{ $statistics['total'] ?? 0 }}</h2>
                                 </div>
                                 <i class="ti ti-package" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
@@ -40,7 +40,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Active Products</h6>
-                                    <h2 class="mb-0">{{ $statistics['active'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="active">{{ $statistics['active'] ?? 0 }}</h2>
                                 </div>
                                 <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
@@ -53,7 +53,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Pending Approval</h6>
-                                    <h2 class="mb-0">{{ $statistics['pending_approval'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="pending_approval">{{ $statistics['pending_approval'] ?? 0 }}</h2>
                                 </div>
                                 <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
@@ -66,7 +66,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Low Stock</h6>
-                                    <h2 class="mb-0">{{ $statistics['low_stock'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="low_stock">{{ $statistics['low_stock'] ?? 0 }}</h2>
                                 </div>
                                 <i class="ti ti-alert-triangle" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
@@ -83,9 +83,9 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Approved</h6>
-                                    <h2 class="mb-0">{{ $statistics['approved'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="approved">{{ $statistics['approved'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-check-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
                         </div>
                     </div>
@@ -96,9 +96,9 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Rejected</h6>
-                                    <h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="rejected">{{ $statistics['rejected'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
                         </div>
                     </div>
@@ -109,7 +109,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-0">Out of Stock</h6>
-                                    <h2 class="mb-0">{{ $statistics['out_of_stock'] ?? 0 }}</h2>
+                                    <h2 class="mb-0" data-product-stat="out_of_stock">{{ $statistics['out_of_stock'] ?? 0 }}</h2>
                                 </div>
                                 <i class="ti ti-package-off" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
@@ -169,7 +169,7 @@
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-outline-secondary dropdown-toggle"
                                                 data-bs-toggle="dropdown">
-                                                <i class="ti ti-check-circle me-1"></i> Approval Status
+                                                <i class="ti ti-circle-check me-1"></i> Approval Status
                                             </button>
                                             <ul class="dropdown-menu" id="approvalFilter">
                                                 <li><a class="dropdown-item" href="#" data-approval="">All</a></li>
@@ -251,14 +251,19 @@
     <script>
         $(document).ready(function() {
             let currentFilters = {
-                search: '{{ request('search') }}',
-                status: '{{ request('status') }}',
-                approval_status: '{{ request('approval_status') }}',
-                stock: '{{ request('stock') }}',
-                sort_by: '{{ request('sort_by', 'created_at') }}',
-                sort_order: '{{ request('sort_order', 'desc') }}',
-                page: 1
+                search: @js(request('search')),
+                status: @js(request('status')),
+                approval_status: @js(request('approval_status')),
+                stock: @js(request('stock_status', request('stock', ''))),
+                sort_by: @js(request('sort_by', 'created_at')),
+                sort_order: @js(request('sort_order', 'desc')),
+                category_id: @js(request('category_id')),
+                brand_id: @js(request('brand_id')),
+                vendor_id: @js(request('vendor_id')),
+                featured: @js(request('featured')),
+                page: @js((int) request('page', 1))
             };
+            let pendingRequest = null;
 
             // Search button click
             $('#searchBtn').on('click', function() {
@@ -326,9 +331,9 @@
             });
 
             // Pagination click handler
-            $(document).on('click', '.pagination a', function(e) {
+            $(document).on('click', '#paginationContainer .pagination a', function(e) {
                 e.preventDefault();
-                let page = $(this).attr('href').split('page=')[1];
+                let page = new URL(this.href).searchParams.get('page');
                 if (page) {
                     currentFilters.page = page;
                     loadProducts();
@@ -337,16 +342,11 @@
 
             // Load products via AJAX
             function loadProducts() {
-                $.ajax({
+                if (pendingRequest) pendingRequest.abort();
+                pendingRequest = $.ajax({
                     url: '{{ route('vendor.products.index') }}',
                     type: 'GET',
                     data: currentFilters,
-                    beforeSend: function() {
-                        $('#productsTableContainer').html(
-                            '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>'
-                        );
-                        $('#paginationContainer').html('');
-                    },
                     success: function(response) {
                         $('#productsTableContainer').html(response.table);
                         $('#paginationContainer').html(response.pagination);
@@ -359,6 +359,7 @@
                         url.searchParams.set('search', currentFilters.search || '');
                         url.searchParams.set('status', currentFilters.status || '');
                         url.searchParams.set('approval_status', currentFilters.approval_status || '');
+                        url.searchParams.delete('stock_status');
                         url.searchParams.set('stock', currentFilters.stock || '');
                         url.searchParams.set('sort_by', currentFilters.sort_by || 'created_at');
                         url.searchParams.set('sort_order', currentFilters.sort_order || 'desc');
@@ -367,33 +368,30 @@
 
                         $('[data-bs-toggle="tooltip"]').tooltip();
 
-                        $('#selectAll').off('change').on('change', function() {
-                            $('.product-checkbox').prop('checked', $(this).prop('checked'));
-                        });
-
-                        $('.product-checkbox').off('change').on('change', function() {
-                            let allChecked = $('.product-checkbox:checked').length === $(
-                                '.product-checkbox').length;
-                            $('#selectAll').prop('checked', allChecked);
-                        });
                     },
-                    error: function() {
-                        $('#productsTableContainer').html(
-                            '<div class="alert alert-danger">Error loading products</div>');
-                    }
+                    error: function(xhr, status) {
+                        if (status !== 'abort') Swal.fire({icon: 'error', title: 'Unable to load products', text: 'Please try again.'});
+                    },
+                    complete: function() { pendingRequest = null; }
                 });
             }
 
             function updateStatistics(statistics) {
-                $('.bg-primary .h2').text(statistics.total || 0);
-                $('.bg-success .h2').text(statistics.active || 0);
-                $('.bg-warning .h2').text(statistics.pending_approval || 0);
-                $('.bg-danger .h2').text(statistics.low_stock || 0);
-                $('.bg-secondary .h2').text(statistics.approved || 0);
-                $('.bg-danger:eq(1) .h2').text(statistics.rejected || 0);
-                $('.bg-info .h2').text(statistics.out_of_stock || 0);
+                $('[data-product-stat]').each(function() {
+                    $(this).text(statistics[$(this).data('product-stat')] ?? 0);
+                });
             }
 
+            $('#productsTableContainer').on('change', '.toggle-status', function() {
+                toggleStatus($(this).data('id'), this);
+            });
+            $('#productsTableContainer').on('change', '#selectAll', function() {
+                $('#productsTableContainer .product-checkbox').prop('checked', this.checked);
+            });
+            $('#productsTableContainer').on('change', '.product-checkbox', function() {
+                const boxes = $('#productsTableContainer .product-checkbox');
+                $('#selectAll').prop('checked', boxes.length > 0 && boxes.filter(':checked').length === boxes.length);
+            });
             if ($('#searchInput').val()) {
                 $('#clearSearch').show();
             }
@@ -401,15 +399,17 @@
 
         function toggleStatus(productId, element) {
             let isChecked = $(element).prop('checked');
+            $(element).prop('disabled', true);
 
             $.ajax({
-                url: '{{ url('vendor/products') }}/' + productId + '/toggle-status',
+                url: (@js(route('vendor.products.index')) + '/') + productId + '/toggle-status',
                 type: 'POST',
                 data: {
                     _token: '{{ csrf_token() }}'
                 },
                 success: function(response) {
                     if (response.success) {
+                        $(element).prop('checked', !!response.status);
                         Swal.fire({
                             icon: 'success',
                             title: 'Updated!',
@@ -427,7 +427,8 @@
                         text: 'Failed to update status.',
                         confirmButtonColor: '#d33'
                     });
-                }
+                },
+                complete: function() { $(element).prop('disabled', false); }
             });
         }
 
@@ -443,7 +444,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     let form = $('#deleteForm');
-                    form.attr('action', '{{ url('vendor/products') }}/' + productId);
+                    form.attr('action', (@js(route('vendor.products.index')) + '/') + productId);
 
                     $.ajax({
                         url: form.attr('action'),

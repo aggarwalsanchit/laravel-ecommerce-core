@@ -53,7 +53,7 @@
                                     <li class="nav-item">
                                         <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo"
                                             type="button">
-                                            <i class="ti ti-meta-tag"></i> SEO & Social
+                                            <i class="ti ti-tags"></i> SEO & Social
                                         </button>
                                     </li>
                                 </ul>
@@ -240,7 +240,7 @@
                                         <div class="mt-3">
                                             <button type="button" class="btn btn-sm btn-outline-primary"
                                                 id="selectAllCategories">
-                                                <i class="ti ti-check-all"></i> Select All
+                                                <i class="ti ti-checks"></i> Select All
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-secondary"
                                                 id="deselectAllCategories">

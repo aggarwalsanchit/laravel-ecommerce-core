@@ -16,9 +16,13 @@ class ShopDocument extends Model
         'document_path',
         'document_number',
         'notes',
+        'verification_status',
+        'reviewed_at',
+        'reviewed_by',
+        'review_notes',
     ];
 
-    protected $casts = [];
+    protected $casts = ['reviewed_at' => 'datetime'];
 
     public function shop()
     {
@@ -27,6 +31,6 @@ class ShopDocument extends Model
 
     public function getDocumentUrlAttribute()
     {
-        return $this->document_path ? Storage::url($this->document_path) : null;
+        return $this->document_path && auth('admin')->check() && auth('admin')->user()->can('approve_vendors') ? route('admin.verification-documents.download', $this->id) : null;
     }
 }

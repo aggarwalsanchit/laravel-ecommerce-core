@@ -19,6 +19,13 @@
             </div>
         </div>
 
+        <div class="alert alert-info"><i class="ti ti-info-circle me-1"></i>
+            @if(auth('vendor')->user()->shop->products_require_approval)
+                This shop requires admin product approval. Saving this product submits it for review and it will not appear on the storefront until approved.
+            @else
+                Products for this shop are pre-approved. Active products can appear on the storefront immediately after saving.
+            @endif
+        </div>
         <div class="row">
             <div class="col-12">
                 <div class="card">
@@ -74,7 +81,7 @@
                                 <li class="nav-item">
                                     <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo"
                                         type="button">
-                                        <i class="ti ti-meta-tag"></i> SEO & Social
+                                        <i class="ti ti-tags"></i> SEO & Social
                                     </button>
                                 </li>
                             </ul>
@@ -1080,16 +1087,21 @@
 @endsection
 
 @push('scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script src="{{ asset('adminpanel/assets/vendor/jquery/jquery.min.js') }}"></script>
+
+<script src="{{ asset('adminpanel/assets/vendor/select2/js/select2.min.js') }}"></script>
+<script src="{{ asset('adminpanel/assets/vendor/choices.js/public/assets/scripts/choices.min.js') }}"></script>
 
 <script>
     $(document).ready(function() {
+        const productEscapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        document.getElementById('productForm').addEventListener('invalid', function(event) {
+            const pane = event.target.closest('.tab-pane');
+            if (pane && window.bootstrap) { const tab = document.querySelector('[data-bs-target="#'+pane.id+'"]'); if(tab) bootstrap.Tab.getOrCreateInstance(tab).show(); }
+        }, true);
         // Initialize Select2
         $('.select2-single').select2({
-            theme: 'bootstrap-5',
+            theme: 'default',
             width: '100%'
         });
 
@@ -1126,8 +1138,7 @@
             let currentBrandId = $('#brand_id').val();
 
             $.ajax({
-                url: '{{ url('
-                marketplace / brands / by - category ') }}/' + primaryId,
+                url: '{{ url('marketplace/brands/by-category') }}/' + primaryId,
                 type: 'GET',
                 success: function(response) {
                     if (response.success && response.brands.length > 0) {
@@ -1135,7 +1146,7 @@
                         response.brands.forEach(brand => {
                             let selected = (currentBrandId == brand.id) ? 'selected' : '';
                             options +=
-                                `<option value="${brand.id}" ${selected}>${brand.name} ${brand.code ? '(' + brand.code + ')' : ''}</option>`;
+                                `<option value="${brand.id}" ${selected}>${productEscapeHtml(brand.name)} ${brand.code ? '(' + productEscapeHtml(brand.code) + ')' : ''}</option>`;
                         });
                         $('#brand_id').html(options);
                     } else {
@@ -1227,8 +1238,7 @@
 
             if (allSelectedIds.length > 0) {
                 $.ajax({
-                    url: '{{ route('
-                    vendor.categories.get - names ') }}',
+                    url: '{{ route('vendor.categories.get-names') }}',
                     type: 'POST',
                     data: {
                         ids: allSelectedIds,
@@ -1239,7 +1249,7 @@
                             '<div class="d-flex flex-wrap gap-2" id="additional-categories-list">';
                         response.categories.forEach(cat => {
                             html += `<span class="badge bg-secondary fs-6 p-2" data-category-id="${cat.id}">
-                                    <i class="ti ti-folder"></i> ${cat.name}
+                                    <i class="ti ti-folder"></i> ${productEscapeHtml(cat.name)}
                                     <input type="hidden" name="additional_categories[]" value="${cat.id}">
                                 </span>`;
                         });
@@ -1288,8 +1298,7 @@
             if (!parentId) return;
 
             $.ajax({
-                url: '{{ url('
-                marketplace / categories ') }}/' + parentId + '/subcategories',
+                url: '{{ url('marketplace/categories') }}/' + parentId + '/subcategories',
                 type: 'GET',
                 dataType: 'json',
                 success: function(response) {
@@ -1301,7 +1310,7 @@
                             let selected = tempSelectedCategories.includes(cat.id) ?
                                 'selected' : '';
                             options +=
-                                `<option value="${cat.id}" ${selected}>${cat.name}</option>`;
+                                `<option value="${cat.id}" ${selected}>${productEscapeHtml(cat.name)}</option>`;
                         });
 
                         let levelHtml = `
@@ -1410,8 +1419,7 @@
             if ($('#attributes-view-mode').length) $('#attributes-view-mode').hide();
 
             $.ajax({
-                url: '{{ route('
-                vendor.attributes.by - categories ') }}',
+                url: '{{ route('vendor.attributes.by-categories') }}',
                 type: 'POST',
                 data: {
                     category_ids: categoryIds,
@@ -1466,22 +1474,22 @@
 
                 html +=
                     `<div class="col-md-6 mb-3" data-attr-id="${attr.id}">
-                        <label class="form-label fw-semibold">${escapeHtml(attr.name)} ${attr.is_required ? '<span class="text-danger">*</span>' : ''}</label>`;
+                        <label class="form-label fw-semibold">${productEscapeHtml(attr.name)} ${attr.is_required ? '<span class="text-danger">*</span>' : ''}</label>`;
 
                 if (attr.type === 'text' || attr.type === 'textarea') {
                     html +=
-                        `<textarea class="form-control attribute-field" name="attributes[${attr.id}]" rows="3" placeholder="Enter ${escapeHtml(attr.name)}">${escapeHtml(existingValue)}</textarea>`;
+                        `<textarea class="form-control attribute-field" name="attributes[${attr.id}]" rows="3" placeholder="Enter ${productEscapeHtml(attr.name)}">${productEscapeHtml(existingValue)}</textarea>`;
                 } else if (attr.type === 'number') {
                     html +=
-                        `<input type="number" step="any" class="form-control attribute-field" name="attributes[${attr.id}]" value="${escapeHtml(existingValue)}" placeholder="Enter ${escapeHtml(attr.name)}">`;
+                        `<input type="number" step="any" class="form-control attribute-field" name="attributes[${attr.id}]" value="${productEscapeHtml(existingValue)}" placeholder="Enter ${productEscapeHtml(attr.name)}">`;
                 } else if (attr.type === 'select') {
                     html += `<select class="form-select attribute-field" name="attributes[${attr.id}]">
-                            <option value="">-- Select ${escapeHtml(attr.name)} --</option>`;
+                            <option value="">-- Select ${productEscapeHtml(attr.name)} --</option>`;
                     if (attr.values && attr.values.length) {
                         attr.values.forEach(v => {
                             let selected = (existingValue == v.value) ? 'selected' : '';
                             html +=
-                                `<option value="${escapeHtml(v.value)}" ${selected}>${escapeHtml(v.display_name || v.label || v.value)}</option>`;
+                                `<option value="${productEscapeHtml(v.value)}" ${selected}>${productEscapeHtml(v.display_name || v.label || v.value)}</option>`;
                         });
                     }
                     html += `</select>`;
@@ -1493,7 +1501,7 @@
                         attr.values.forEach(v => {
                             let selected = existingArray.includes(v.value) ? 'selected' : '';
                             html +=
-                                `<option value="${escapeHtml(v.value)}" ${selected}>${escapeHtml(v.display_name || v.label || v.value)}</option>`;
+                                `<option value="${productEscapeHtml(v.value)}" ${selected}>${productEscapeHtml(v.display_name || v.label || v.value)}</option>`;
                         });
                     }
                     html += `</select>`;
@@ -1507,8 +1515,8 @@
                         attr.values.forEach(v => {
                             let checked = existingArray.includes(v.value) ? 'checked' : '';
                             html += `<div class="form-check">
-                                    <input type="checkbox" class="form-check-input attribute-field" name="attributes[${attr.id}][]" value="${escapeHtml(v.value)}" id="attr_${attr.id}_${v.value}" ${checked}>
-                                    <label class="form-check-label" for="attr_${attr.id}_${v.value}">${escapeHtml(v.display_name || v.label || v.value)}</label>
+                                    <input type="checkbox" class="form-check-input attribute-field" name="attributes[${attr.id}][]" value="${productEscapeHtml(v.value)}" id="attr_${attr.id}_${productEscapeHtml(v.value)}" ${checked}>
+                                    <label class="form-check-label" for="attr_${attr.id}_${productEscapeHtml(v.value)}">${productEscapeHtml(v.display_name || v.label || v.value)}</label>
                                 </div>`;
                         });
                         html += `</div>`;
@@ -1518,27 +1526,27 @@
                         attr.values.forEach(v => {
                             let checked = (existingValue == v.value) ? 'checked' : '';
                             html += `<div class="form-check">
-                                    <input type="radio" class="form-check-input attribute-field" name="attributes[${attr.id}]" value="${escapeHtml(v.value)}" id="attr_${attr.id}_${v.value}" ${checked}>
-                                    <label class="form-check-label" for="attr_${attr.id}_${v.value}">${escapeHtml(v.display_name || v.label || v.value)}</label>
+                                    <input type="radio" class="form-check-input attribute-field" name="attributes[${attr.id}]" value="${productEscapeHtml(v.value)}" id="attr_${attr.id}_${productEscapeHtml(v.value)}" ${checked}>
+                                    <label class="form-check-label" for="attr_${attr.id}_${productEscapeHtml(v.value)}">${productEscapeHtml(v.display_name || v.label || v.value)}</label>
                                 </div>`;
                         });
                     }
                 } else if (attr.type === 'color') {
                     html += `<div class="d-flex gap-2">
-                            <input type="color" class="form-control attribute-field" style="width: 60px; height: 38px;" name="attributes[${attr.id}]" value="${escapeHtml(existingValue) || '#000000'}">
-                            <input type="text" class="form-control" value="${escapeHtml(existingValue) || '#000000'}" onchange="this.previousElementSibling.value=this.value">
+                            <input type="color" class="form-control attribute-field" style="width: 60px; height: 38px;" name="attributes[${attr.id}]" value="${productEscapeHtml(existingValue) || '#000000'}">
+                            <input type="text" class="form-control" value="${productEscapeHtml(existingValue) || '#000000'}" onchange="this.previousElementSibling.value=this.value">
                         </div>`;
                 } else if (attr.type === 'date') {
                     html +=
-                        `<input type="date" class="form-control attribute-field" name="attributes[${attr.id}]" value="${escapeHtml(existingValue)}">`;
+                        `<input type="date" class="form-control attribute-field" name="attributes[${attr.id}]" value="${productEscapeHtml(existingValue)}">`;
                 } else {
                     html +=
-                        `<input type="text" class="form-control attribute-field" name="attributes[${attr.id}]" value="${escapeHtml(existingValue)}" placeholder="Enter ${escapeHtml(attr.name)}">`;
+                        `<input type="text" class="form-control attribute-field" name="attributes[${attr.id}]" value="${productEscapeHtml(existingValue)}" placeholder="Enter ${productEscapeHtml(attr.name)}">`;
                 }
 
                 if (attr.help_text) {
                     html +=
-                        `<small class="text-muted d-block mt-1">${escapeHtml(attr.help_text)}</small>`;
+                        `<small class="text-muted d-block mt-1">${productEscapeHtml(attr.help_text)}</small>`;
                 }
                 html += `</div>`;
             });
@@ -1617,17 +1625,17 @@
                         let displayValue = Array.isArray(value) ? value.join(', ') : value;
                         viewModeHtml += `
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-semibold">${escapeHtml(attributeNames[attrId] || 'Attribute')}</label>
-                                    <div class="form-control bg-light">${escapeHtml(displayValue)}</div>
+                                    <label class="form-label fw-semibold">${productEscapeHtml(attributeNames[attrId] || 'Attribute')}</label>
+                                    <div class="form-control bg-light">${productEscapeHtml(displayValue)}</div>
                                     <input type="hidden" name="attributes[${attrId}]" value='${JSON.stringify(value)}'>
                                 </div>
                             `;
                     } else if (value && value !== '') {
                         viewModeHtml += `
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-semibold">${escapeHtml(attributeNames[attrId] || 'Attribute')}</label>
-                                    <div class="form-control bg-light">${escapeHtml(value)}</div>
-                                    <input type="hidden" name="attributes[${attrId}]" value="${escapeHtml(value)}">
+                                    <label class="form-label fw-semibold">${productEscapeHtml(attributeNames[attrId] || 'Attribute')}</label>
+                                    <div class="form-control bg-light">${productEscapeHtml(value)}</div>
+                                    <input type="hidden" name="attributes[${attrId}]" value="${productEscapeHtml(value)}">
                                 </div>
                             `;
                     }
@@ -1684,18 +1692,14 @@
             $(this).closest('.highlight-row').remove();
         });
 
-        let variantCounter = {
-            {
-                $product - > variants - > count()
-            }
-        };
+        let variantCounter = {{ $product->variants->count() }};
         $('#add-variant').click(function() {
             let colors = @json($colors);
             let sizes = @json($sizes);
             let colorOptions = '<option value="">-- Select --</option>' + colors.map(c =>
-                `<option value="${c.id}">${c.name}</option>`).join('');
+                `<option value="${c.id}">${productEscapeHtml(c.name)}</option>`).join('');
             let sizeOptions = '<option value="">-- Select --</option>' + sizes.map(s =>
-                `<option value="${s.id}">${s.name}</option>`).join('');
+                `<option value="${s.id}">${productEscapeHtml(s.name)}</option>`).join('');
 
             let newRow = `<tr class="variant-row">
                     <td><select class="form-select form-select-sm" name="new_variants[${variantCounter}][color_id]">${colorOptions}</select></td>
@@ -1724,11 +1728,7 @@
             $(this).closest('tr').hide();
         });
 
-        let tierCounter = {
-            {
-                $product - > tierPrices - > count()
-            }
-        };
+        let tierCounter = {{ $product->tierPrices->count() }};
         $('#add-tier').click(function() {
             let newRow = `<tr class="tier-row">
                     <td><input type="number" class="form-control form-control-sm" name="new_tiers[${tierCounter}][min_quantity]" placeholder="Min"></td>
@@ -1751,11 +1751,7 @@
             $(this).closest('tr').hide();
         });
 
-        let videoCount = {
-            {
-                $product - > videos - > count()
-            }
-        };
+        let videoCount = {{ $product->videos->count() }};
         $('#add-video').click(function() {
             let newRow = `<div class="video-row row mb-2">
                     <div class="col-md-5"><input type="url" class="form-control" name="new_videos[${videoCount}][url]" placeholder="Video URL"></div>
@@ -1847,7 +1843,7 @@
             let slug = $('#name').val().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
                 'product-slug';
             $('#seo-preview-title').text(title.substring(0, 70));
-            $('#seo-preview-url').text('{{ url(' / ') }}/product/' + slug);
+            $('#seo-preview-url').text('{{ url('/') }}/product/' + slug);
             $('#seo-preview-desc').text(desc.substring(0, 160));
         }
 
@@ -1891,6 +1887,8 @@
             }
 
             if (!isValid) {
+                    const pane = $('.is-invalid:first').closest('.tab-pane').attr('id');
+                    if (pane && window.bootstrap) { const tab = document.querySelector('[data-bs-target="#'+pane+'"]'); if(tab) bootstrap.Tab.getOrCreateInstance(tab).show(); }
                 $('html, body').animate({
                     scrollTop: $('.is-invalid:first').offset().top - 100
                 }, 500);
@@ -1904,12 +1902,16 @@
             btn.prop('disabled', true);
 
             let formData = new FormData(this);
+            // Rebuild manually managed uploads without duplicate fields or empty file entries.
+            for (const key of Array.from(formData.keys())) {
+                if (/^(?:new_)?images(?:_alt|_is_main)?(?:\[|$)/.test(key)) formData.delete(key);
+            }
 
             imageFiles.forEach((file, index) => {
                 if (file) {
-                    formData.append(`new_images[]`, file);
+                    formData.append(`images[]`, file);
                     let altText = $(`input[name="new_images_alt[${index}]"]`).val();
-                    if (altText) formData.append(`new_images_alt[]`, altText);
+                    formData.append(`images_alt[]`, altText || '');
                     let isMain = $(`.new-main-image-radio[value="${index}"]`).is(':checked');
                     formData.append(`new_images_is_main[]`, isMain ? '1' : '0');
                 }
@@ -1925,11 +1927,11 @@
             selectedTagIds.forEach(id => formData.append('tags[]', id));
 
             $.ajax({
-                url: '{{ route('
-                vendor.products.update ', $product->id) }}',
+                url: '{{ route('vendor.products.update', $product->id) }}',
                 type: 'POST',
                 data: formData,
-                processData: false,
+                dataType: "json",
+                    processData: false,
                 contentType: false,
                 success: function(response) {
                     if (response.success) {
@@ -1940,15 +1942,15 @@
                             timer: 2000,
                             showConfirmButton: false
                         }).then(() => {
-                            window.location.href =
-                                '{{ route('
-                            vendor.products.index ') }}';
+                            window.location.href = '{{ route('vendor.products.index') }}';
                         });
                     }
                 },
                 error: function(xhr) {
                     if (xhr.status === 422) {
-                        let errors = xhr.responseJSON.errors;
+                        let errors = xhr.responseJSON?.errors || {};
+                        const messages = Object.values(errors).flat();
+                        Swal.fire({icon:'error', title:'Please correct the product details', text:messages.join(' • ') || xhr.responseJSON?.message || 'Validation failed.'});
                         $.each(errors, function(field, msgs) {
                             if (field === 'tags' || field === 'tags_select' ||
                                 field === 'tags_select[]') {
@@ -1990,6 +1992,8 @@
 @endpush
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/vendor/select2/css/select2.min.css') }}">
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/vendor/choices.js/public/assets/styles/choices.min.css') }}">
 <style>
     .nav-tabs .nav-link {
         color: #6c757d;

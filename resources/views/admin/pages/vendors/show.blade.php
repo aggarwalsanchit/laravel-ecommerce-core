@@ -18,9 +18,10 @@ $isVerified = $shop->account_status === 'verified';
 $isRejected = $shop->account_status === 'rejected';
 $isSuspended = $shop->account_status === 'suspended';
 
-$isReadyForApproval = $isPending &&
-$shop->ready_for_approve &&
-$profileCompletion >= 70;
+$completion = \App\Http\Controllers\Vendor\VendorApprovedController::calculateCompletion($shop);
+$profileIsComplete = $completion['is_ready'];
+$documentsVerified = $completion['documents_verified'];
+$isReadyForApproval = $isPending && $profileIsComplete && $documentsVerified;
 
 $canApprove = $admin->can('approve_vendors') &&
 $isReadyForApproval;
@@ -36,12 +37,14 @@ $isSuspended;
 @endphp
 <div class="page-content">
     <div class="page-container">
+@include('management.partials.page-heading', ['heading' => 'Shop Details', 'description' => 'Review shop profile, verification and staff.'])
+
 
         {{-- Shop Banner --}}
         <div class="card mb-4">
             <div class="position-relative">
                 @if ($shop->shop_banner && Storage::disk('public')->exists($shop->shop_banner))
-                <img src="{{ Storage::url($shop->shop_banner) }}" alt="{{ $shop->shop_name }}" class="img-fluid w-100"
+                <img src="{{ asset('storage/'.$shop->shop_banner) }}" alt="{{ $shop->shop_name }}" class="img-fluid w-100"
                     style="height: 200px; object-fit: cover; border-radius: 10px 10px 0 0;">
                 @else
                 <div class="bg-primary w-100 d-flex align-items-center justify-content-center"
@@ -55,7 +58,7 @@ $isSuspended;
                     <div class="border border-4 border-white rounded-circle bg-white shadow-sm"
                         style="width: 100px; height: 100px;">
                         @if ($shop->shop_logo && Storage::disk('public')->exists($shop->shop_logo))
-                        <img src="{{ Storage::url($shop->shop_logo) }}" alt="{{ $shop->shop_name }}"
+                        <img src="{{ asset('storage/'.$shop->shop_logo) }}" alt="{{ $shop->shop_name }}"
                             class="rounded-circle w-100 h-100" style="object-fit: cover;">
                         @else
                         <div
@@ -156,9 +159,7 @@ $isSuspended;
                                 <small>
                                     <i class="ti ti-info-circle me-1"></i>
 
-                                    All mandatory fields must be completed
-                                    before this shop can be approved.
-                                    Minimum required completion: 70%.
+                                    All mandatory profile fields must be completed and every uploaded document must be accepted before approval.
                                 </small>
                             </div>
 
@@ -267,6 +268,21 @@ $isSuspended;
                                 <td>
                                     <span class="badge bg-secondary"
                                         id="vendorTypeBadge">{{ ucfirst(str_replace('_', ' ', $shop->vendor_type ?? 'N/A')) }}</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Product Approval:</th>
+                                <td>
+                                    <span class="badge {{ $shop->products_require_approval ? 'bg-warning text-dark' : 'bg-success' }} text-wrap text-start">
+                                        {{ $shop->products_require_approval ? 'Admin approval required' : 'Pre-approved' }}
+                                    </span>
+                                    @if($admin->can('approve_vendors') && $admin->can('view_vendors'))
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary text-wrap" data-bs-toggle="modal" data-bs-target="#productApprovalPolicyModal">
+                                            <i class="ti ti-edit"></i> Change Policy
+                                        </button>
+                                    </div>
+                                    @endif
                                 </td>
                             </tr>
                             <tr>
@@ -490,11 +506,11 @@ $isSuspended;
                                 </span>
 
                                 <span class="badge
-                    {{ $isReadyForApproval || $isVerified
+                    {{ $profileIsComplete || $isVerified
                         ? 'bg-success-subtle text-success'
                         : 'bg-secondary-subtle text-secondary' }}">
 
-                                    {{ $isReadyForApproval || $isVerified ? 'Complete' : 'Not confirmed' }}
+                                    {{ $profileIsComplete || $isVerified ? 'Complete' : 'Not confirmed' }}
 
                                 </span>
 
@@ -508,7 +524,7 @@ $isSuspended;
 
                                 <span class="badge bg-info-subtle text-info">
 
-                                    {{ $isReadyForApproval || $isVerified ? max(0, $profileCompletion - 70) . '/30' : 'Not available' }}
+                                    {{ $profileIsComplete || $isVerified ? max(0, $profileCompletion - 70) . '/30' : 'Not available' }}
 
                                 </span>
 
@@ -585,11 +601,10 @@ $isSuspended;
 
                             <i class="ti ti-clock me-1"></i>
 
-                            <strong>Profile Incomplete</strong>
+                            <strong>{{ $profileIsComplete ? 'Document Review Required' : 'Profile Incomplete' }}</strong>
 
                             <p class="small mb-0 mt-1">
-                                The shop owner must complete all
-                                mandatory information before approval.
+                                {{ $profileIsComplete ? 'Accept every uploaded document before approving this shop.' : 'The shop owner must complete all mandatory information before approval.' }}
                             </p>
 
                         </div>
@@ -606,7 +621,7 @@ $isSuspended;
                 {{-- Shop Description --}}
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h5 class="card-title mb-0"><i class="ti ti-description"></i> Shop Description</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-file-description"></i> Shop Description</h5>
                     </div>
                     <div class="card-body">
                         <p>{{ $shop->shop_description ?? 'No description provided.' }}</p>
@@ -757,20 +772,68 @@ $isSuspended;
                     </div>
                 </div>
 
+                @if($admin->can('approve_vendors') && $admin->can('view_vendors'))
+                @php $profileChanges = \App\Models\Vendor\ShopProfileChange::where('shop_id', $shop->id)->latest('id')->get(); @endphp
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="card-title mb-0">Business Profile Change Requests</h5></div>
+                    <div class="card-body">
+                    @forelse($profileChanges as $change)
+                        <div class="border rounded p-3 mb-3">
+                            <h6>{{ ucfirst($change->section) }} details #{{ $change->id }} — {{ ucfirst($change->status) }}</h6>
+                            <small class="text-muted">{{ $change->created_at }}</small>
+                            <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Field</th><th>Previous value</th><th>Requested value</th></tr></thead><tbody>
+                            @foreach($change->proposed_values as $field => $value)
+                                @if(($change->previous_values[$field] ?? null) !== $value)
+                                <tr><td>{{ \Illuminate\Support\Str::headline($field) }}</td><td>{{ $change->previous_values[$field] ?? '—' }}</td><td>{{ $value ?? '—' }}</td></tr>
+                                @endif
+                            @endforeach
+                            </tbody></table></div>
+                            @if($change->review_notes)<p>Admin note: {{ $change->review_notes }}</p>@endif
+                            @if($change->status === 'pending')
+                                <form method="POST" action="{{ route('admin.vendors.profile-changes.review', [$shop->id, $change->id]) }}">
+                                    @csrf
+                                    <label class="form-label">Review note (required)</label>
+                                    <textarea name="review_notes" class="form-control mb-2" required maxlength="2000"></textarea>
+                                    <p class="text-muted small">Verify the new details independently before accepting. Accepted documents are not replaced by this action.</p>
+                                    <button name="decision" value="accepted" class="btn btn-success" type="submit">Accept Changes</button>
+                                    <button name="decision" value="rejected" class="btn btn-outline-danger" type="submit">Reject Changes</button>
+                                </form>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="text-muted mb-0">No business profile change requests.</p>
+                    @endforelse
+                    </div>
+                </div>
+                @endif
                 {{-- Documents --}}
                 <div class="card mb-4">
                     <div class="card-header">
                         <h5 class="card-title mb-0"><i class="ti ti-file"></i> Uploaded Documents</h5>
+                        <span class="text-muted small">{{ $shop->documents->where('verification_status', 'verified')->count() }} / {{ $shop->documents->count() }} accepted</span>
                     </div>
                     <div class="card-body">
+                        @foreach($errors->all() as $error)
+                            <div class="alert alert-danger">{{ $error }}</div>
+                        @endforeach
                         @if ($shop->documents && $shop->documents->count() > 0)
+                        @if($admin->can('approve_vendors') && $shop->documents->contains(fn($doc) => $doc->verification_status !== 'verified'))
+                            <form method="POST" action="{{ route('admin.vendors.documents.accept-all', $shop->id) }}" class="border rounded p-3 mb-3">
+                                @csrf
+                                <input type="hidden" name="document_revision" value="{{ hash('sha256', $shop->documents->sortBy('id')->map(fn($doc) => $doc->id . '|' . $doc->document_path . '|' . $doc->verification_status . '|' . $doc->reviewed_at)->implode('\n')) }}">
+                                <label class="form-label" for="bulk-review-notes">Note for all pending or rejected documents</label>
+                                <textarea id="bulk-review-notes" name="review_notes" class="form-control mb-2" maxlength="2000" required></textarea>
+                                <button type="submit" class="btn btn-success">Accept All Documents</button>
+                                <small class="text-muted d-block mt-1">Only accept after reviewing all uploaded files. Existing acceptance notes are preserved.</small>
+                            </form>
+                        @endif
                         <div class="table-responsive">
                             <table class="table table-sm">
                                 <thead>
                                     <tr>
                                         <th>Document Type</th>
                                         <th>Document Name</th>
-                                        <th>Status</th>
+                                        <th>Status / Review Note</th>
                                         <th>Uploaded On</th>
                                         <th>Action</th>
                                     </tr>
@@ -785,20 +848,37 @@ $isSuspended;
                                         <td>{{ $document->document_name }}</td>
                                         <td>
                                             @if ($document->verification_status === 'verified')
-                                            <span class="badge bg-success">Verified</span>
-                                            @elseif($document->verification_status === 'pending')
+                                            <span class="badge bg-success">Accepted</span>
+                                            @elseif(($document->verification_status ?? 'pending') === 'pending')
                                             <span class="badge bg-warning">Pending</span>
                                             @else
                                             <span class="badge bg-danger">Rejected</span>
                                             @endif
+                                            @if($document->review_notes)<div class="small text-wrap mt-1" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $document->review_notes }}</div>@endif
                                         </td>
                                         <td>{{ $document->created_at->format('d M Y') }}</td>
                                         <td>
                                             @if ($admin->can('approve_vendors') && \Illuminate\Support\Facades\Route::has('admin.verification-documents.download'))
-                                            <a href="{{ route('admin.verification-documents.download', $document->id) }}"
+                                            <a data-panel-loader="off" href="{{ route('admin.verification-documents.download', $document->id) }}"
                                                 class="btn btn-sm btn-outline-primary">
                                                 <i class="ti ti-download"></i> Download
                                             </a>
+                                            @foreach(['verified' => 'Accept', 'rejected' => 'Reject'] as $reviewStatus => $reviewLabel)
+                                                @if($document->verification_status !== $reviewStatus && ($reviewStatus !== 'rejected' || !$shop->verified_at || $document->verification_status !== 'verified'))
+                                                <details class="mt-2">
+                                                    <summary class="btn btn-sm {{ $reviewStatus === 'verified' ? 'btn-outline-success' : 'btn-outline-danger' }}">{{ $reviewLabel }}</summary>
+                                                    <form class="mt-2" method="POST" action="{{ route('admin.vendors.documents.review', ['id'=>$shop->id,'document'=>$document->id]) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="verification_status" value="{{ $reviewStatus }}">
+                                                        <input type="hidden" name="document_revision" value="{{ hash('sha256', $document->document_path . '|' . $document->verification_status . '|' . $document->reviewed_at) }}">
+                                                        <label class="form-label" for="review-{{ $document->id }}-{{ $reviewStatus }}">{{ $reviewLabel }} note *</label>
+                                                        <textarea id="review-{{ $document->id }}-{{ $reviewStatus }}" name="review_notes" class="form-control form-control-sm mb-2" maxlength="2000" required></textarea>
+                                                        <button type="submit" class="btn btn-sm {{ $reviewStatus === 'verified' ? 'btn-success' : 'btn-danger' }}">Confirm {{ $reviewLabel }}</button>
+                                                    </form>
+                                                </details>
+                                                @endif
+                                            @endforeach
+                                            @if($document->reviewed_at)<small class="text-muted">Reviewed {{ $document->reviewed_at->format('d M Y H:i') }}</small>@endif
                                             @else
                                             <span class="text-muted small">Private document</span>
                                             @endif
@@ -936,6 +1016,45 @@ $isSuspended;
 
 @endif
 
+{{-- Change Product Approval Policy Modal --}}
+@if($admin->can('approve_vendors') && $admin->can('view_vendors'))
+<div class="modal fade" id="productApprovalPolicyModal" tabindex="-1" aria-labelledby="productApprovalPolicyTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('admin.vendors.product-approval-policy', $shop->id) }}">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title" id="productApprovalPolicyTitle">Change Product Approval Policy</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="currentProductApprovalPolicy">Current Product Approval Policy</label>
+                        <input type="text" class="form-control" id="currentProductApprovalPolicy" value="{{ $shop->products_require_approval ? 'Admin approval required' : 'Pre-approved' }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="newProductApprovalPolicy">New Product Approval Policy</label>
+                        <select class="form-select" id="newProductApprovalPolicy" name="products_require_approval" required>
+                            <option value="0" @selected(!$shop->products_require_approval)>Pre-approved</option>
+                            <option value="1" @selected($shop->products_require_approval)>Admin approval required</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-info mb-0">
+                        <div class="mb-2"><strong>Pre-approved:</strong> Active products can appear on the storefront immediately after saving.</div>
+                        <div class="mb-2"><strong>Admin approval required:</strong> Products remain hidden until an administrator accepts them.</div>
+                        <small>Applies to future product submissions and edits. Existing product decisions are unchanged.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Approval Policy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 {{-- Approve Modal with Verification Notes --}}
 <div class="modal fade" id="approveModal" tabindex="-1">
     <div class="modal-dialog">
@@ -951,7 +1070,7 @@ $isSuspended;
                     <input type="text" id="approveShopName" class="form-control" readonly>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Verification Notes <span class="text-danger">*</span></label>
+                    <label class="form-label">Product approval policy</label><select class="form-select" name="products_require_approval" id="approveProductPolicy"><option value="0" @selected(!$shop->products_require_approval)>Pre-approved</option><option value="1" @selected($shop->products_require_approval)>Admin approval required</option></select></div><div class="mb-3"><label class="form-label">Verification Notes <span class="text-danger">*</span></label>
                     <textarea id="verificationNotes" class="form-control" rows="4"
                         placeholder="Enter verification notes (e.g., documents verified, business details confirmed, etc.)"></textarea>
                     <small class="text-muted">These notes will be saved and visible to the vendor</small>
@@ -1193,7 +1312,8 @@ $isSuspended;
             headers: { 'Accept': 'application/json' },
             data: {
                 _token: '{{ csrf_token() }}',
-                verification_notes: notes
+                verification_notes: notes,
+                products_require_approval: $('#approveProductPolicy').val()
             },
             success: function(response) {
                 if (response.success) {

@@ -129,9 +129,9 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" class="text-center py-5">
+                    <td colspan="11" class="text-center py-5 table-empty">
                         <div class="empty-state">
-                            <i class="ti ti-layout-sidebar-off" style="font-size: 48px; opacity: 0.5;"></i>
+                            <i class="ti ti-layout-sidebar" style="font-size: 48px; opacity: 0.5;"></i>
                             <h5 class="mt-3">No Attribute Groups Found</h5>
                             <p class="text-muted">Get started by creating a new attribute group.</p>
                             @can('create_attribute_groups')

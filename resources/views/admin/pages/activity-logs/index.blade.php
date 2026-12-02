@@ -86,7 +86,7 @@
             <div class="card-header">
                 <div class="d-flex justify-content-between align-items-center">
                     <h5 class="card-title mb-0">Activity Logs</h5>
-                    <a href="{{ route('admin.activity-logs.export', request()->query()) }}" class="btn btn-sm btn-success">
+                    <a data-panel-loader="off" href="{{ route('admin.activity-logs.export', request()->query()) }}" class="btn btn-sm btn-success">
                         <i class="ti ti-download"></i> Export CSV
                     </a>
                 </div>
@@ -144,8 +144,8 @@
 
                 {{-- Logs Table --}}
                 <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead class="bg-dark-subtle">
                             <tr>
                                 <th>Date & Time</th>
                                 <th>Admin</th>
@@ -197,7 +197,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="9" class="text-center py-4">
+                                <td colspan="9" class="text-center py-4 table-empty">
                                     <i class="ti ti-activity fs-1 text-muted"></i>
                                     <p class="mt-2">No activity logs found</p>
                                 </td>
@@ -208,7 +208,7 @@
                 </div>
 
                 <div class="mt-3">
-                    {{ $logs->withQueryString()->links() }}
+                    {{ $logs->withQueryString()->links('pagination::bootstrap-5') }}
                 </div>
             </div>
         </div>

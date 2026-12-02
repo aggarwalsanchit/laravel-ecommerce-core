@@ -34,7 +34,7 @@ class CategoryController extends Controller implements HasMiddleware
             new Middleware('permission:view_categories', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_categories', only: ['create', 'store', 'quickStore']),
             new Middleware('permission:edit_categories', only: ['edit', 'update', 'toggleStatus', 'toggleMenu', 'toggleFeatured', 'togglePopular', 'bulkAction']),
-            new Middleware('permission:approve_categories', only: ['approveRequest', 'rejectRequest']),
+            new Middleware('permission:edit_categories', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_categories', only: ['destroy', 'deleteRequest']),
         ];
     }
@@ -86,6 +86,19 @@ class CategoryController extends Controller implements HasMiddleware
      * Approve a category request and create the category
      */
     public function approveRequest(Request $request, $id)
+    {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_categories') && $admin->can('edit_categories'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            CategoryRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->approveRequestLocked($request, $id);
+        });
+    }
+
+    private function approveRequestLocked(Request $request, $id)
     {
         $categoryRequest = CategoryRequest::with('vendor')->findOrFail($id);
 
@@ -157,6 +170,19 @@ class CategoryController extends Controller implements HasMiddleware
      * Reject a category request
      */
     public function rejectRequest(Request $request, $id)
+    {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_categories') && $admin->can('edit_categories'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            CategoryRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->rejectRequestLocked($request, $id);
+        });
+    }
+
+    private function rejectRequestLocked(Request $request, $id)
     {
         $request->validate([
             'rejection_reason' => 'required|string|max:500'
@@ -240,117 +266,30 @@ class CategoryController extends Controller implements HasMiddleware
      */
     public function bulkRequestAction(Request $request)
     {
-        $request->validate([
-            'action' => 'required|in:approve,reject,delete',
-            'request_ids' => 'required|string',
-        ]);
-
-        $action = $request->action;
-        $requestIds = json_decode($request->request_ids);
-        $requests = CategoryRequest::whereIn('id', $requestIds)->get();
-
-        $count = 0;
-        $errors = [];
-        $processedRequests = [];
-
-        foreach ($requests as $categoryRequest) {
+        $admin = auth('admin')->user();
+        $data = $request->validate(['action' => 'required|in:approve,reject,delete', 'request_ids' => 'required|string']);
+        abort_unless($admin && $admin->can('view_categories') && $admin->can($data['action'] === 'delete' ? 'delete_categories' : 'edit_categories'), 403);
+        if ($data['action'] !== 'delete') {
+            $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+            $request->validate(['admin_notes' => 'required|string|max:500']);
+        }
+        $ids = json_decode($data['request_ids'], true);
+        \Illuminate\Support\Facades\Validator::make(['ids' => $ids], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
+        $count = 0; $errors = [];
+        foreach ($ids as $id) {
             try {
-                if ($categoryRequest->status !== 'pending' && in_array($action, ['approve', 'reject'])) {
-                    $errors[] = "Request '{$categoryRequest->requested_name}' is already processed.";
-                    continue;
-                }
-
-                switch ($action) {
-                    case 'approve':
-                        // Check if category already exists
-                        $existingCategory = Category::where('name', $categoryRequest->requested_name)->first();
-                        if ($existingCategory) {
-                            $errors[] = "Category '{$categoryRequest->requested_name}' already exists.";
-                            continue 2;
-                        }
-
-                        $category = Category::create([
-                            'name' => $categoryRequest->requested_name,
-                            'slug' => Str::slug($categoryRequest->requested_name),
-                            'description' => $categoryRequest->description,
-                            'parent_id' => $categoryRequest->requested_parent_id,
-                            'image' => $categoryRequest->image,
-                            'requested_by' => $categoryRequest->vendor_id,
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'approval_status' => 'approved',
-                            'status' => true,
-                            'order' => Category::max('order') + 1,
-                        ]);
-
-                        $categoryRequest->update([
-                            'status' => 'approved',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'created_category_id' => $category->id,
-                        ]);
-                        $count++;
-                        $processedRequests[] = $categoryRequest->requested_name;
-                        break;
-
-                    case 'reject':
-                        $categoryRequest->update([
-                            'status' => 'rejected',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'rejection_reason' => $request->rejection_reason ?? 'Bulk rejection',
-                        ]);
-                        $count++;
-                        $processedRequests[] = $categoryRequest->requested_name;
-                        break;
-
-                    case 'delete':
-                        if ($categoryRequest->status === 'approved') {
-                            $errors[] = "Cannot delete approved request '{$categoryRequest->requested_name}'.";
-                            continue 2;
-                        }
-                        $categoryRequest->delete();
-                        $count++;
-                        $processedRequests[] = $categoryRequest->requested_name;
-                        break;
-                }
-            } catch (\Exception $e) {
-                $errors[] = "Error processing '{$categoryRequest->requested_name}': " . $e->getMessage();
-            }
+                $response = match ($data['action']) {
+                    'approve' => $this->approveRequest($request, $id),
+                    'reject' => $this->rejectRequest($request, $id),
+                    'delete' => $this->deleteRequest($id),
+                };
+                if ($response->getStatusCode() < 300 && ($response->getData(true)['success'] ?? false)) $count++;
+                else $errors[] = 'Request #' . $id . ': ' . ($response->getData(true)['message'] ?? 'Not processed');
+            } catch (\Throwable $e) { report($e); $errors[] = 'Request #' . $id . ' could not be processed.'; }
         }
-
-        // Log bulk action
-        if ($count > 0) {
-            $this->logActivity(
-                'bulk_' . $action . '_requests',
-                'category_request',
-                'admin',
-                null,
-                'Bulk Action',
-                null,
-                [
-                    'action' => $action,
-                    'affected_requests' => $processedRequests,
-                    'count' => $count,
-                    'errors' => $errors
-                ],
-                "Bulk {$action} performed on {$count} category requests"
-            );
-        }
-
-        $message = "{$count} requests processed successfully.";
-        if (!empty($errors)) {
-            $message .= " Errors: " . implode(' ', $errors);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => $message,
-            'count' => $count,
-            'errors' => $errors
-        ]);
+        return response()->json(['success' => $count > 0, 'count' => $count, 'errors' => $errors,
+            'message' => $count . ' request(s) processed. ' . implode(' ', $errors)], $count > 0 ? 200 : 422);
     }
-
     /**
      * Display a listing of categories.
      */
@@ -594,9 +533,9 @@ class CategoryController extends Controller implements HasMiddleware
             'description' => 'nullable|string',
             'short_description' => 'nullable|string|max:500',
             'parent_id' => 'nullable|exists:categories,id',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
-            'thumbnail_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:10240',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:'.\App\Services\MediaSettings::limit(5120),
+            'thumbnail_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:'.\App\Services\MediaSettings::limit(2048),
+            'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:'.\App\Services\MediaSettings::limit(10240),
             'order' => 'nullable|integer',
             'status' => 'boolean',
             'show_in_menu' => 'boolean',
@@ -708,9 +647,9 @@ class CategoryController extends Controller implements HasMiddleware
             'description' => 'nullable|string',
             'short_description' => 'nullable|string|max:500',
             'parent_id' => 'nullable|exists:categories,id',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
-            'thumbnail_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:10240',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:'.\App\Services\MediaSettings::limit(5120),
+            'thumbnail_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:'.\App\Services\MediaSettings::limit(2048),
+            'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:'.\App\Services\MediaSettings::limit(10240),
             'order' => 'nullable|integer',
             'status' => 'boolean',
             'show_in_menu' => 'boolean',
@@ -1179,7 +1118,7 @@ class CategoryController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$category->name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$category->name}': " . "Please check the submitted values and try again.";
             }
         }
 

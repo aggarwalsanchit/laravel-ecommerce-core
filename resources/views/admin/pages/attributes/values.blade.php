@@ -134,8 +134,8 @@
                                     </tr>
                                     @empty
                                     <tr id="no-records-row">
-                                        <td colspan="9" class="text-center py-5">
-                                            <i class="ti ti-list-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                        <td colspan="9" class="text-center py-5 table-empty">
+                                            <i class="ti ti-list-details" style="font-size: 48px; opacity: 0.5;"></i>
                                             <h5 class="mt-3">No Values Added Yet</h5>
                                             <p class="text-muted">Click "Add Value" to create options for this attribute.</p>
                                         </td>
@@ -326,64 +326,8 @@ $(document).ready(function() {
                         $('#no-records-row').remove();
                     }
                     
-                    // Append new row
-                    let newRow = `
-                        <tr data-id="${response.value.id}" data-order="${response.value.order}">
-                            <td class="drag-handle text-center" style="cursor: move;">
-                                <i class="ti ti-grip-vertical text-muted"></i>
-                            </td>
-                            <td>
-                                <input type="text" class="form-control form-control-sm value-input" 
-                                       data-id="${response.value.id}" data-field="value" 
-                                       value="${response.value.value}">
-                            </td>
-                            <td>
-                                <input type="text" class="form-control form-control-sm" 
-                                       data-id="${response.value.id}" data-field="label" 
-                                       value="${response.value.label || ''}">
-                            </td>
-                            <td>
-                                <input type="color" class="form-control form-control-sm color-input" 
-                                       data-id="${response.value.id}" data-field="color_code" 
-                                       value="${response.value.color_code || '#000000'}" style="height: 38px;">
-                            </td>
-                            <td>
-                                <input type="number" step="0.01" class="form-control form-control-sm" 
-                                       data-id="${response.value.id}" data-field="price_adjustment" 
-                                       value="${response.value.price_adjustment || 0}">
-                            </td>
-                            <td>
-                                <input type="number" step="0.01" class="form-control form-control-sm" 
-                                       data-id="${response.value.id}" data-field="weight_adjustment" 
-                                       value="${response.value.weight_adjustment || 0}">
-                            </td>
-                            <td class="text-center">
-                                <input type="radio" name="default_value" class="form-check-input default-radio" 
-                                       value="${response.value.id}">
-                            </td>
-                            <td class="text-center">
-                                <div class="form-check form-switch d-inline-block">
-                                    <input type="checkbox" class="form-check-input status-toggle" 
-                                           data-id="${response.value.id}" data-field="status" checked>
-                                </div>
-                            </td>
-                            <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-danger delete-value" 
-                                        data-id="${response.value.id}" data-name="${response.value.value}">
-                                    <i class="ti ti-trash"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `;
-                    $('#values-tbody').append(newRow);
-                    
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Added!',
-                        text: 'Value added successfully.',
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
+                    // Render persisted values through Blade escaping instead of injecting JSON into HTML.
+                    window.location.reload();
                 }
             },
             error: function(xhr) {
@@ -412,22 +356,21 @@ $(document).ready(function() {
     });
 
     // Auto-save on input change (debounced)
-    let debounceTimer;
+    const debounceTimers = new WeakMap();
     $(document).on('input', '.value-input, .color-input, [data-field="label"], [data-field="price_adjustment"], [data-field="weight_adjustment"]', function() {
-        clearTimeout(debounceTimer);
+        clearTimeout(debounceTimers.get(this));
         let $this = $(this);
         let valueId = $this.data('id');
         let field = $this.data('field');
         let value = $this.val();
         
-        debounceTimer = setTimeout(function() {
+        debounceTimers.set(this, setTimeout(function() {
             $.ajax({
                 url: '{{ url("admin/attributes/values") }}/' + valueId,
                 type: 'PUT',
                 data: {
                     _token: '{{ csrf_token() }}',
-                    field: field,
-                    value: value
+                    [field]: value
                 },
                 success: function(response) {
                     if (response.success) {
@@ -445,7 +388,7 @@ $(document).ready(function() {
                     }, 1000);
                 }
             });
-        }, 500);
+        }, 500));
     });
 
     // Toggle status
@@ -459,8 +402,7 @@ $(document).ready(function() {
             type: 'PUT',
             data: {
                 _token: '{{ csrf_token() }}',
-                field: 'status',
-                value: status
+                status: status
             },
             success: function(response) {
                 if (response.success) {
@@ -484,8 +426,7 @@ $(document).ready(function() {
             type: 'PUT',
             data: {
                 _token: '{{ csrf_token() }}',
-                field: 'is_default',
-                value: 1
+                is_default: 1
             },
             success: function(response) {
                 if (response.success) {
@@ -529,7 +470,7 @@ $(document).ready(function() {
                                 $('#values-tbody').html(`
                                     <tr id="no-records-row">
                                         <td colspan="9" class="text-center py-5">
-                                            <i class="ti ti-list-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                            <i class="ti ti-list-details" style="font-size: 48px; opacity: 0.5;"></i>
                                             <h5 class="mt-3">No Values Added Yet</h5>
                                             <p class="text-muted">Click "Add Value" to create options for this attribute.</p>
                                         </td>

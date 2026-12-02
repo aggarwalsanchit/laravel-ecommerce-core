@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Traits\LogsAdminActivity;
 
 class AuthController extends Controller
@@ -25,24 +26,27 @@ class AuthController extends Controller
     {
         // Validate the request
         $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|max:255',
         ]);
 
         // Get credentials and remember me value
         $credentials = $request->only('email', 'password');
-        $remember = $request->filled('remember');
+        $remember = $request->boolean('remember');
+        $key = 'admin-login:'.hash('sha256', strtolower($credentials['email']).'|'.$request->ip());
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->withErrors(['email' => 'Too many attempts. Try again later.'])->onlyInput('email');
+        }
+        RateLimiter::hit($key, 60);
 
         // Attempt login
-        if (Auth::guard('admin')->attempt($credentials, $remember)) {
+        if (Auth::guard('admin')->attempt($credentials + ['is_active' => true], $remember)) {
 
-            $admin = Auth::guard('admin')->user();
-
+            RateLimiter::clear($key);
+            $request->session()->regenerate();
             // Log login activity
             $this->logLogin('Admin logged into dashboard');
 
-            // Regenerate session to prevent session fixation
-            $request->session()->regenerate();
 
             return redirect()->intended(route('admin.dashboard'));
         }

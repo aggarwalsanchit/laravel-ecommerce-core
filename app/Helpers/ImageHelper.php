@@ -40,17 +40,17 @@ if (!function_exists('getImageUrl')) {
     function getImageUrl($path, $default = null)
     {
         if (!$path) {
-            return $default ?? asset('images/placeholder.jpg');
+            return $default ?? asset('dummy-avatar.webp');
         }
 
         try {
             if (Storage::disk('public')->exists($path)) {
                 return Storage::disk('public')->url($path);
             }
-            return $default ?? asset('images/placeholder.jpg');
+            return $default ?? asset('dummy-avatar.webp');
         } catch (\Exception $e) {
             \Log::error('Error getting image URL: ' . $e->getMessage());
-            return $default ?? asset('images/placeholder.jpg');
+            return $default ?? asset('dummy-avatar.webp');
         }
     }
 }

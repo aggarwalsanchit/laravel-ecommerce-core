@@ -31,7 +31,7 @@
                             @if($attribute->icon)
                                 <i class="{{ $attribute->icon }} fs-1 text-primary"></i>
                             @else
-                                <i class="ti ti-input fs-1 text-primary"></i>
+                                <i class="ti ti-forms fs-1 text-primary"></i>
                             @endif
                         </div>
                         <h3>{{ $attribute->name }}</h3>
@@ -108,7 +108,7 @@
                 @if($attribute->approval_status !== 'approved')
                 <div class="card mb-3">
                     <div class="card-header">
-                        <h5 class="card-title mb-0"><i class="ti ti-check-circle"></i> Approval Information</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-circle-check"></i> Approval Information</h5>
                     </div>
                     <div class="card-body">
                         <div class="mb-2"><strong>Status:</strong> {!! $attribute->status_badge !!}</div>
@@ -250,7 +250,7 @@
                                         </td>
                                         <td>{{ $value->price_adjustment ? '$'.$value->price_adjustment : '—' }}</td>
                                         <td>{{ $value->weight_adjustment ? $value->weight_adjustment.' kg' : '—' }}</td>
-                                        <td class="text-center">@if($value->is_default)<i class="ti ti-check-circle text-success"></i>@else—@endif</td>
+                                        <td class="text-center">@if($value->is_default)<i class="ti ti-circle-check text-success"></i>@else—@endif</td>
                                         <td>@if($value->status)<span class="badge bg-success">Active</span>@else<span class="badge bg-danger">Inactive</span>@endif</td>
                                     </tr>
                                     @endforeach
@@ -281,7 +281,7 @@
                 {{-- SEO Information Card --}}
                 <div class="card mb-3">
                     <div class="card-header">
-                        <h5 class="card-title mb-0"><i class="ti ti-meta-tag"></i> SEO Information</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-tags"></i> SEO Information</h5>
                     </div>
                     <div class="card-body">
                         @php 

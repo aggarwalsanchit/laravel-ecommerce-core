@@ -20,6 +20,7 @@ return new class extends Migration
             $table->json('highlights')->nullable(); // bullet points
             $table->unsignedBigInteger('brand_id')->nullable();
             $table->unsignedBigInteger('vendor_id')->nullable(); // null = admin product
+            $table->foreignId('shop_id')->constrained('shops')->restrictOnDelete();
             $table->string('sku')->unique()->nullable();
             $table->string('barcode')->nullable();
             $table->unsignedBigInteger('primary_category_id')->nullable();

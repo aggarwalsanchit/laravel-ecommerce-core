@@ -62,7 +62,7 @@ class VendorCategoryController extends Controller implements HasMiddleware
             ->get();
 
         // Get vendor's pending requests count
-        $pendingRequestsCount = CategoryRequest::where('vendor_id', auth('vendor')->id())
+        $pendingRequestsCount = CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->count();
 
@@ -127,7 +127,7 @@ class VendorCategoryController extends Controller implements HasMiddleware
         }
 
         // Check if pending request already exists
-        $existingRequest = CategoryRequest::where('vendor_id', auth('vendor')->id())
+        $existingRequest = CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('requested_name', $request->name)
             ->where('status', 'pending')
             ->first();
@@ -209,7 +209,7 @@ class VendorCategoryController extends Controller implements HasMiddleware
      */
     public function myRequests(Request $request)
     {
-        $query = CategoryRequest::where('vendor_id', auth('vendor')->id());
+        $query = CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id));
 
         // Filter by status
         if ($request->filled('status')) {
@@ -219,10 +219,10 @@ class VendorCategoryController extends Controller implements HasMiddleware
         $requests = $query->orderBy('created_at', 'desc')->paginate(15);
 
         $statistics = [
-            'total' => CategoryRequest::where('vendor_id', auth('vendor')->id())->count(),
-            'pending' => CategoryRequest::where('vendor_id', auth('vendor')->id())->where('status', 'pending')->count(),
-            'approved' => CategoryRequest::where('vendor_id', auth('vendor')->id())->where('status', 'approved')->count(),
-            'rejected' => CategoryRequest::where('vendor_id', auth('vendor')->id())->where('status', 'rejected')->count(),
+            'total' => CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->count(),
+            'pending' => CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'pending')->count(),
+            'approved' => CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'approved')->count(),
+            'rejected' => CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))->where('status', 'rejected')->count(),
         ];
 
         return view('marketplace.pages.categories.my-requests', compact('requests', 'statistics'));
@@ -233,7 +233,7 @@ class VendorCategoryController extends Controller implements HasMiddleware
      */
     public function showRequest($id)
     {
-        $request = CategoryRequest::where('vendor_id', auth('vendor')->id())
+        $request = CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->with('vendor', 'approvedBy', 'createdCategory', 'requestedParent')
             ->findOrFail($id);
 
@@ -245,7 +245,7 @@ class VendorCategoryController extends Controller implements HasMiddleware
      */
     public function cancelRequest($id)
     {
-        $categoryRequest = CategoryRequest::where('vendor_id', auth('vendor')->id())
+        $categoryRequest = CategoryRequest::whereHas('vendor', fn ($query) => $query->forShop(auth('vendor')->user()->shop_id))
             ->where('status', 'pending')
             ->findOrFail($id);
 

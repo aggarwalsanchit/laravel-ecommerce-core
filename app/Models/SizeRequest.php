@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 
 class SizeRequest extends Model
 {
+    use \App\Traits\CatalogReviewNotifications;
     protected $table = 'size_requests';
 
     protected $fillable = [

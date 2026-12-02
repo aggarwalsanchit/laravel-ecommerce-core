@@ -19,10 +19,11 @@ class PermissionController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_permissions', only: ['index', 'show']),
-            new Middleware('permission:create_permissions', only: ['create', 'store']),
-            new Middleware('permission:edit_permissions', only: ['edit', 'update']),
-            new Middleware('permission:delete_permissions', only: ['destroy']),
+            'role:super_admin,admin',
+            new Middleware('permission:view_permissions,admin', only: ['index', 'show']),
+            new Middleware('permission:create_permissions,admin', only: ['create', 'store']),
+            new Middleware('permission:edit_permissions,admin', only: ['edit', 'update']),
+            new Middleware('permission:delete_permissions,admin', only: ['destroy']),
         ];
     }
 
@@ -85,7 +86,7 @@ class PermissionController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $request->validate([
-            'permissions' => 'required|string',
+            'permissions' => 'required|string|max:10000',
         ]);
 
         // Get permissions from input, split by comma, trim spaces
@@ -210,6 +211,7 @@ class PermissionController extends Controller implements HasMiddleware
      */
     public function show(Permission $permission)
     {
+        abort_unless($permission->guard_name === 'admin', 404);
         $roles = $permission->roles()
             ->where('guard_name', 'admin')
             ->paginate(10);
@@ -222,6 +224,7 @@ class PermissionController extends Controller implements HasMiddleware
      */
     public function edit(Permission $permission)
     {
+        abort_unless($permission->guard_name === 'admin', 404);
         return view('admin.pages.permissions.edit', compact('permission'));
     }
 
@@ -230,6 +233,7 @@ class PermissionController extends Controller implements HasMiddleware
      */
     public function update(Request $request, Permission $permission)
     {
+        abort_unless($permission->guard_name === 'admin', 404);
         // Ensure permission is for admin guard
         if ($permission->guard_name !== 'admin') {
             if ($request->ajax()) {
@@ -250,6 +254,9 @@ class PermissionController extends Controller implements HasMiddleware
         $newName = preg_replace('/[^a-z0-9_]/', '', $newName);
         $newName = trim($newName, '_');
 
+        abort_if($newName === '' || $permission->roles()->exists() || $permission->users()->exists(), 422, 'Assigned permissions cannot be renamed.');
+        $request->validate(['name' => 'max:255']);
+        abort_if(Permission::where('guard_name', 'admin')->where('name', $newName)->where('id', '!=', $permission->id)->exists(), 422, 'Permission already exists.');
         $oldName = $permission->name;
 
         $permission->update([
@@ -285,6 +292,7 @@ class PermissionController extends Controller implements HasMiddleware
      */
     public function destroy(Permission $permission)
     {
+        abort_unless($permission->guard_name === 'admin', 404);
         // Check if user has permission to delete
         if (!auth('admin')->user()->can('delete_permissions')) {
             if (request()->ajax()) {
@@ -298,6 +306,7 @@ class PermissionController extends Controller implements HasMiddleware
 
         // Check if permission is assigned to any roles
         $rolesCount = $permission->roles()->count();
+        abort_if($permission->users()->exists(), 422, 'Permission is directly assigned to users.');
 
         if ($rolesCount > 0) {
             $assignedRoles = $permission->roles()->pluck('name')->toArray();
@@ -358,6 +367,7 @@ class PermissionController extends Controller implements HasMiddleware
 
         $action = $request->action;
         $permissionIds = json_decode($request->permission_ids);
+        validator(['ids' => $permissionIds], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
 
         // Check permission
         if (!auth('admin')->user()->can('delete_permissions')) {
@@ -381,6 +391,7 @@ class PermissionController extends Controller implements HasMiddleware
 
         foreach ($permissions as $permission) {
             $rolesCount = $permission->roles()->count();
+        abort_if($permission->users()->exists(), 422, 'Permission is directly assigned to users.');
 
             if ($rolesCount == 0) {
                 $permissionName = $permission->name;

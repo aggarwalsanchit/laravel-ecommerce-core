@@ -9,7 +9,7 @@ class OrderPayment extends Model
 {
     protected $fillable = [
         'order_id', 'payment_method',
-        'transaction_id', 'gateway_reference', 'gateway_name',
+        'transaction_id', 'gateway_reference', 'gateway_name', 'checkout_attempt_id', 'shared_gateway_payment_id',
         'amount', 'currency', 'status',
         'gateway_response', 'failure_reason',
         'paid_at', 'refunded_at',
@@ -21,6 +21,21 @@ class OrderPayment extends Model
         'paid_at'          => 'datetime',
         'refunded_at'      => 'datetime',
     ];
+
+    public function checkoutAttempt(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\CheckoutPaymentAttempt::class,'checkout_attempt_id');
+    }
+
+    public function getDisplayTransactionIdAttribute(): ?string
+    {
+        return $this->shared_gateway_payment_id ?: $this->transaction_id;
+    }
+
+    public function gatewayCreationUncertain(): bool
+    {
+        return (bool) ($this->gateway_response['order_creation_uncertain'] ?? false);
+    }
 
     public function order(): BelongsTo
     {

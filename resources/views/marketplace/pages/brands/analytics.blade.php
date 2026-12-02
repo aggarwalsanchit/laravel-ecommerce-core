@@ -1,5 +1,7 @@
+{{-- Legacy inactive template retained for future implementation; do not expose platform actions to vendors. --}}
+@php abort(404); @endphp
 {{-- resources/views/admin/categories/analytics.blade.php --}}
-@extends('admin.layouts.app')
+@extends('management.layouts.app')
 
 @section('title', 'Category Analytics')
 
@@ -86,8 +88,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Category</th>
@@ -126,7 +128,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data available</td>
+                                                <td colspan="4" class="text-center table-empty">No data available</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -146,8 +148,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Category</th>
@@ -174,7 +176,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data available</td>
+                                                <td colspan="4" class="text-center table-empty">No data available</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -196,8 +198,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Category</th>
@@ -224,7 +226,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data available</td>
+                                                <td colspan="4" class="text-center table-empty">No data available</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -244,8 +246,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>Category</th>
                                             <th>SEO Score</th>
@@ -298,7 +300,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center">No data available</td>
+                                                <td colspan="4" class="text-center table-empty">No data available</td>
                                             </tr>
                                         @endforelse
                                     </tbody>

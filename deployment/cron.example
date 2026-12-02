@@ -1,0 +1,6 @@
+# User crontab, not /etc/crontab. Replace paths and create private writable log directory.
+# Both hosting types: scheduler (one installation only).
+* * * * * cd /home/ACCOUNT/marketplace && /usr/bin/php artisan schedule:run >> /home/ACCOUNT/private-logs/marketplace-scheduler.log 2>&1
+# Shared hosting ONLY: optional database queue drain. Do not also run Supervisor.
+# Requires flock and a private writable lock directory; uncomment after checking provider limits.
+# * * * * * cd /home/ACCOUNT/marketplace && /usr/bin/flock -n /home/ACCOUNT/private-logs/marketplace-queue.lock /usr/bin/php artisan queue:work database --stop-when-empty --max-time=50 --timeout=60 --tries=3 >> /home/ACCOUNT/private-logs/marketplace-queue.log 2>&1

@@ -115,7 +115,7 @@
                 @if(isset($attribute_group->approval_status) && $attribute_group->approval_status !== 'approved')
                 <div class="card mb-3">
                     <div class="card-header">
-                        <h5 class="card-title mb-0"><i class="ti ti-check-circle"></i> Approval Information</h5>
+                        <h5 class="card-title mb-0"><i class="ti ti-circle-check"></i> Approval Information</h5>
                     </div>
                     <div class="card-body">
                         <div class="mb-2">
@@ -172,8 +172,8 @@
                     <div class="card-body">
                         @if(isset($attribute_group->attributes) && $attribute_group->attributes->count() > 0)
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="bg-dark-subtle">
                                         <tr>
                                             <th>Name</th>
                                             <th>Type</th>
@@ -191,7 +191,7 @@
                                                     @if($attribute->icon)
                                                         <i class="{{ $attribute->icon }} text-primary"></i>
                                                     @else
-                                                        <i class="ti ti-input text-primary"></i>
+                                                        <i class="ti ti-forms text-primary"></i>
                                                     @endif
                                                     <a href="{{ route('admin.attributes.show', $attribute->id) }}" class="text-decoration-none">
                                                         {{ $attribute->name }}
@@ -202,14 +202,14 @@
                                             <td><span class="badge bg-info">{{ $attribute->type_label ?? $attribute->type }}</span></td>
                                             <td>
                                                 @if($attribute->is_required)
-                                                    <i class="ti ti-check-circle text-success"></i> Yes
+                                                    <i class="ti ti-circle-check text-success"></i> Yes
                                                 @else
                                                     <i class="ti ti-circle-x text-danger"></i> No
                                                 @endif
                                             </td>
                                             <td>
                                                 @if($attribute->is_filterable)
-                                                    <i class="ti ti-check-circle text-success"></i> Yes
+                                                    <i class="ti ti-circle-check text-success"></i> Yes
                                                 @else
                                                     <i class="ti ti-circle-x text-danger"></i> No
                                                 @endif
@@ -238,7 +238,7 @@
                             </div>
                         @else
                             <div class="text-center py-4">
-                                <i class="ti ti-list-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                <i class="ti ti-list-details" style="font-size: 48px; opacity: 0.5;"></i>
                                 <p class="text-muted mt-2">No attributes in this group yet.</p>
                                 <a href="{{ route('admin.attributes.create') }}?group_id={{ $attribute_group->id }}" class="btn btn-sm btn-primary">
                                     <i class="ti ti-plus"></i> Add Attribute to this Group

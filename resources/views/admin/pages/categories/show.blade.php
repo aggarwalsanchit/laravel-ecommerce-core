@@ -73,7 +73,7 @@
                             @else
                                 <div class="text-center mb-4">
                                     <div class="bg-light rounded p-3">
-                                        <i class="ti ti-banner-off" style="font-size: 32px; opacity: 0.5;"></i>
+                                        <i class="ti ti-flag-off" style="font-size: 32px; opacity: 0.5;"></i>
                                         <p class="text-muted mt-1 mb-0 small">No banner image uploaded</p>
                                     </div>
                                 </div>
@@ -230,7 +230,7 @@
                                         <span class="badge bg-warning"><i class="ti ti-star"></i> Featured</span>
                                     @endif
                                     @if ($category->is_popular)
-                                        <span class="badge bg-danger"><i class="ti ti-fire"></i> Popular</span>
+                                        <span class="badge bg-danger"><i class="ti ti-flame"></i> Popular</span>
                                     @endif
                                     @if ($category->is_trending)
                                         <span class="badge bg-info"><i class="ti ti-trending-up"></i> Trending</span>
@@ -247,7 +247,7 @@
                     <div class="card mb-3">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="ti ti-check-circle"></i> Approval Information
+                                <i class="ti ti-circle-check"></i> Approval Information
                             </h5>
                         </div>
                         <div class="card-body">
@@ -419,7 +419,7 @@
                     <div class="card mb-3">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="ti ti-meta-tag"></i> SEO & Meta Information
+                                <i class="ti ti-tags"></i> SEO & Meta Information
                             </h5>
                         </div>
                         <div class="card-body">

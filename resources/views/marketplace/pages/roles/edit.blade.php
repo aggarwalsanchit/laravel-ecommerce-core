@@ -65,7 +65,7 @@
                                         <div>
                                             <button type="button" class="btn btn-sm btn-outline-primary"
                                                 id="selectAllPermissions">
-                                                <i class="ti ti-check-all"></i> Select All
+                                                <i class="ti ti-checks"></i> Select All
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-secondary ms-2"
                                                 id="deselectAllPermissions">
@@ -207,10 +207,10 @@
                 let checkedPermissions = $('.permission-checkbox:checked').length;
 
                 if (checkedPermissions === totalPermissions) {
-                    $('#selectAllPermissions').html('<i class="ti ti-check-all"></i> All Selected');
+                    $('#selectAllPermissions').html('<i class="ti ti-checks"></i> All Selected');
                     $('#selectAllPermissions').removeClass('btn-outline-primary').addClass('btn-success');
                 } else {
-                    $('#selectAllPermissions').html('<i class="ti ti-check-all"></i> Select All');
+                    $('#selectAllPermissions').html('<i class="ti ti-checks"></i> Select All');
                     $('#selectAllPermissions').removeClass('btn-success').addClass('btn-outline-primary');
                 }
             }

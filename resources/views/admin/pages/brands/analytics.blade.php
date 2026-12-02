@@ -6,6 +6,7 @@
 @section('content')
     <div class="page-content">
         <div class="page-container">
+
             <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
                 <div class="flex-grow-1">
                     <h4 class="fs-18 text-uppercase fw-bold mb-0">Brand Analytics Dashboard</h4>
@@ -18,6 +19,10 @@
                     </ol>
                 </div>
             </div>
+@if(auth('admin')->user()?->can('view_reports'))
+<div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2"><span>View the expanded brand engagement metrics, cart quantities and order activity.</span><a class="btn btn-primary btn-sm" href="{{ route('admin.engagement',['dimension'=>'brand']) }}">Detailed engagement</a></div></div>
+@endif
+
 
             {{-- Date Range Filter --}}
             <div class="card mb-4">
@@ -178,8 +183,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead class="table-light">
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="table-light bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Brand</th>
@@ -229,7 +234,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4 table-empty">
                                                     <i class="ti ti-chart-line"
                                                         style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No revenue data available</p>
@@ -253,8 +258,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead class="table-light">
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="table-light bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Brand</th>
@@ -305,7 +310,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4 table-empty">
                                                     <i class="ti ti-eye-off" style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No view data available</p>
                                                 </td>
@@ -330,8 +335,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead class="table-light">
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="table-light bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Brand</th>
@@ -384,7 +389,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4 table-empty">
                                                     <i class="ti ti-shopping-cart-off"
                                                         style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No order data available</p>
@@ -408,8 +413,8 @@
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead class="table-light">
+                                <table class="table table-hover text-nowrap mb-0">
+                                    <thead class="table-light bg-dark-subtle">
                                         <tr>
                                             <th>#</th>
                                             <th>Brand</th>
@@ -456,7 +461,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4 table-empty">
                                                     <i class="ti ti-star-off" style="font-size: 48px; opacity: 0.5;"></i>
                                                     <p class="mt-2">No featured brands</p>
                                                 </td>
@@ -569,7 +574,7 @@
                                 <a href="{{ route('admin.brands.index') }}" class="btn btn-secondary">
                                     <i class="ti ti-list me-1"></i> Manage Brands
                                 </a>
-                                <a href="{{ route('admin.brands.export') }}" class="btn btn-info">
+                                <a data-panel-loader="off" href="{{ route('admin.brands.export') }}" class="btn btn-info">
                                     <i class="ti ti-download me-1"></i> Export Report
                                 </a>
                                 <button type="button" class="btn btn-warning" onclick="refreshAnalytics()">

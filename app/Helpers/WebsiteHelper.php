@@ -8,7 +8,7 @@ class WebsiteHelper
 {
     public static function getSetting($key, $default = null)
     {
-        // $settings = WebsiteSetting::getSettings();
+        $settings = WebsiteSetting::current();
         return $settings->$key ?? $default;
     }
 
@@ -37,7 +37,7 @@ class WebsiteHelper
 
     public static function getCurrencySymbol()
     {
-        return self::getSetting('currency_symbol', '$');
+        return self::getSetting('currency_symbol', '₹');
     }
 
     public static function formatPrice($price)

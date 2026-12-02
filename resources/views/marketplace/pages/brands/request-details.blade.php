@@ -61,15 +61,15 @@
                                 <tr>
                                     <th width="150">Brand Name:</th>
                                     <td><strong>{{ $request->requested_name }}</strong>
-                        </div>
-                    </div>
+                        
+                    
                     </td>
                     </tr>
                     <tr>
                         <th>Brand Code:</th>
                         <td><code>{{ $request->requested_code ?? 'N/A' }}</code>
-                </div>
-            </div>
+                
+            
             </td>
             </tr>
             <tr>
@@ -102,15 +102,15 @@
     @if ($request->description)
         <tr>
             <th>Description:</th>
-            <td>{{ $request->description }}</div>
-                </div>
+            <td>{{ $request->description }}
+                
             </td>
         </tr>
     @endif
     <tr>
         <th>Reason:</th>
-        <td>{{ $request->reason }}</div>
-            </div>
+        <td>{{ $request->reason }}
+            
         </td>
     </tr>
     </table>
@@ -183,7 +183,7 @@
             </a>
             @if ($request->status === 'pending')
                 <button type="button" class="btn btn-danger"
-                    onclick="cancelRequest({{ $request->id }}, '{{ $request->requested_name }}')">
+                    onclick="cancelRequest({{ $request->id }}, @js($request->requested_name))">
                     <i class="ti ti-trash me-1"></i> Cancel Request
                 </button>
             @endif

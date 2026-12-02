@@ -3,14 +3,18 @@
 
 <head>
     @include('management.partials.head')
+    @include('management.partials.panel-loader-head')
 
     {{-- Page-specific CSS --}}
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/panel-consistency.css') }}?v=5">
 </head>
 
 <body>
+    <a class="panel-skip" href="#panel-main">Skip to content</a>
+    @include('management.partials.panel-loader')
 
-    <main>
+    <main id="panel-main" tabindex="-1">
         @yield('content')
     </main>
 

@@ -71,6 +71,14 @@ class VendorProductController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
+        $request->validate([
+            'search' => 'nullable|string|max:150', 'status' => 'nullable|string|max:30',
+            'approval_status' => 'nullable|string|max:30', 'stock' => 'nullable|string|max:30',
+            'stock_status' => 'nullable|string|max:30', 'sort_by' => 'nullable|string|max:30',
+            'sort_order' => 'nullable|string|max:10', 'category_id' => 'nullable|integer',
+            'brand_id' => 'nullable|integer', 'vendor_id' => 'nullable|integer',
+            'featured' => 'nullable|string|max:10', 'page' => 'nullable|integer|min:1',
+        ]);
         $vendor = auth('vendor')->user();
 
         abort_unless(
@@ -81,7 +89,7 @@ class VendorProductController extends Controller implements HasMiddleware
         $shopId = $vendor->shop_id;
 
         $query = Product::where('shop_id', $shopId)
-            ->with(['brand', 'mainImage']);
+            ->with(['brand', 'mainImage', 'primaryCategory']);
 
         // Search
         if ($request->filled('search')) {
@@ -113,22 +121,33 @@ class VendorProductController extends Controller implements HasMiddleware
         }
 
         // Filter by stock status
-        if ($request->filled('stock_status')) {
-            $query->where('stock_status', $request->stock_status);
+        $stock = $request->input('stock_status', $request->input('stock'));
+        if ($stock === 'low') {
+            $query->where('track_stock', true)->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'low_stock_threshold');
+        } elseif (in_array($stock, ['out', 'outofstock'], true)) {
+            $query->where('stock_status', 'outofstock');
+        } elseif (in_array($stock, ['instock', 'backorder'], true)) {
+            $query->where('stock_status', $stock);
         }
 
         // Sorting
         $sortBy = $request->get('sort_by', 'created_at');
         $sortOrder = $request->get('sort_order', 'desc');
-        $query->orderBy($sortBy, $sortOrder);
+        $sortBy = in_array($sortBy, ['id', 'created_at', 'updated_at', 'name', 'price', 'stock_quantity'], true) ? $sortBy : 'created_at';
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'desc';
+        $query->orderBy($sortBy, $sortOrder)->orderBy('id');
 
         $products = $query->paginate(15);
 
-        // Get aggregated analytics
+        // Aggregate the current page in one query instead of three per product.
+        $totals = Product::whereIn('id', $products->getCollection()->modelKeys())
+            ->withSum('dailyAnalytics as total_views', 'views')
+            ->withSum('dailyAnalytics as total_orders', 'orders')
+            ->withSum('dailyAnalytics as total_revenue', 'revenue')->get()->keyBy('id');
         foreach ($products as $product) {
-            $product->total_views = $product->dailyAnalytics()->sum('views');
-            $product->total_orders = $product->dailyAnalytics()->sum('orders');
-            $product->total_revenue = $product->dailyAnalytics()->sum('revenue');
+            $product->total_views = $totals[$product->id]->total_views ?? 0;
+            $product->total_orders = $totals[$product->id]->total_orders ?? 0;
+            $product->total_revenue = $totals[$product->id]->total_revenue ?? 0;
         }
 
         // Statistics
@@ -145,13 +164,20 @@ class VendorProductController extends Controller implements HasMiddleware
                 ->where('stock_quantity', '>', 0)
                 ->count(),
             'out_of_stock' => Product::where('shop_id', $shopId)
-                ->where('stock_quantity', 0)
+                ->where('stock_status', 'outofstock')
                 ->count(),
         ];
 
         $categories = Category::active()->orderBy('name')->get();
         $brands = Brand::active()->orderBy('name')->get();
 
+        if ($request->ajax()) {
+            return response()->json([
+                'table' => view('marketplace.pages.products.partials.products-table', compact('products'))->render(),
+                'pagination' => $products->withQueryString()->links('pagination::bootstrap-5')->render(),
+                'statistics' => $statistics,
+            ]);
+        }
         return view('marketplace.pages.products.index', compact('products', 'statistics', 'categories', 'brands'));
     }
 
@@ -239,8 +265,8 @@ class VendorProductController extends Controller implements HasMiddleware
             'canonical_url' => 'nullable|url',
             'og_title' => 'nullable|string|max:255',
             'og_description' => 'nullable|string',
-            'og_image' => 'nullable|image|max:2048',
-            'primary_category_id' => 'nullable|integer|exists:categories,id,status,1,approval_status,approved',
+            'og_image' => 'nullable|image|max:'.\App\Services\MediaSettings::limit(2048).'',
+            'primary_category_id' => 'required|integer|exists:categories,id,status,1,approval_status,approved',
             'additional_categories' => 'nullable|array',
             'additional_categories.*' => 'integer|distinct|exists:categories,id,status,1,approval_status,approved',
             'tags' => 'nullable|array',
@@ -248,7 +274,7 @@ class VendorProductController extends Controller implements HasMiddleware
             'new_tags' => 'nullable|array',
             'new_tags.*' => 'nullable|string',
             'images' => 'nullable|array|max:30',
-            'images.*' => 'image|max:5120',
+            'images.*' => 'image|max:'.\App\Services\MediaSettings::limit(5120).'',
             'images_alt' => 'nullable|array',
             'images_alt.*' => 'nullable|string|max:255',
             'images_is_main' => 'nullable|array',
@@ -265,7 +291,7 @@ class VendorProductController extends Controller implements HasMiddleware
             'variants.*.compare_price' => 'nullable|numeric|min:0|max:9999999999.99',
             'variants.*.wholesale_price' => 'nullable|numeric|min:0|max:9999999999.99',
             'variants.*.stock_quantity' => 'nullable|integer|min:0',
-            'variants.*.image' => 'nullable|image|max:2048',
+            'variants.*.image' => 'nullable|image|max:'.\App\Services\MediaSettings::limit(2048).'',
             'variants.*.image_alt' => 'nullable|string|max:255',
             'attributes' => 'nullable|array',
             'tier_prices' => 'nullable|array|max:100',
@@ -303,9 +329,12 @@ class VendorProductController extends Controller implements HasMiddleware
             $data['status'] = $request->has('status');
 
 
-            $data['approval_status'] = 'pending';
+            $policyShop = \App\Models\Vendor\Shop::whereKey(auth('vendor')->user()->shop_id)->lockForUpdate()->firstOrFail();
+            abort_unless($policyShop->isVerified(), 403);
+            $data['approval_status'] = $policyShop->products_require_approval ? 'pending' : 'approved';
+            $data['approval_note'] = null;
             $data['approved_by'] = null;
-            $data['approved_at'] = null;
+            $data['approved_at'] = $data['approval_status'] === 'approved' ? now() : null;
             $data['is_featured'] = false;
             $data['is_bestseller'] = false;
             $data['is_new'] = true;
@@ -492,6 +521,9 @@ class VendorProductController extends Controller implements HasMiddleware
             }
 
             $this->normalizeMainImage($product);
+            if ($product->approval_status === 'pending') {
+                app(\App\Services\BusinessAlerts::class)->productReview($product);
+            }
             DB::commit();
             $this->newImagePaths = [];
 
@@ -508,12 +540,12 @@ class VendorProductController extends Controller implements HasMiddleware
             if ($request->ajax()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Product created successfully.',
+                    'message' => $product->approval_status === 'pending' ? 'Product submitted for admin review.' : 'Product created and approved automatically.',
                     'product' => $product
                 ]);
             }
 
-            return redirect()->route('vendor.products.index')->with('success', 'Product created successfully.');
+            return redirect()->route('vendor.products.index')->with('success', $product->approval_status === 'pending' ? 'Product submitted for admin review.' : 'Product created and approved automatically.');
         } catch (\Throwable $e) {
             DB::rollBack();
             foreach ($this->newImagePaths as $path) {
@@ -678,7 +710,7 @@ class VendorProductController extends Controller implements HasMiddleware
             'canonical_url' => 'nullable|url',
             'og_title' => 'nullable|string|max:255',
             'og_description' => 'nullable|string',
-            'og_image' => 'nullable|image|max:2048',
+            'og_image' => 'nullable|image|max:'.\App\Services\MediaSettings::limit(2048).'',
             'primary_category_id' => 'nullable|integer|exists:categories,id,status,1,approval_status,approved',
             'additional_categories' => 'nullable|array',
             'additional_categories.*' => 'integer|distinct|exists:categories,id,status,1,approval_status,approved',
@@ -687,7 +719,7 @@ class VendorProductController extends Controller implements HasMiddleware
             'new_tags' => 'nullable|array',
             'new_tags.*' => 'nullable|string|max:255',
             'images' => 'nullable|array|max:30',
-            'images.*' => 'image|max:5120',
+            'images.*' => 'image|max:'.\App\Services\MediaSettings::limit(5120).'',
             'images_alt' => 'nullable|array',
             'images_alt.*' => 'nullable|string|max:255',
             'existing_images_alt' => 'nullable|array',
@@ -711,7 +743,7 @@ class VendorProductController extends Controller implements HasMiddleware
             'new_variants.*.wholesale_price' => 'nullable|numeric|min:0|max:9999999999.99',
             'new_variants.*.stock_quantity' => 'nullable|integer|min:0',
             'new_variants.*.sku' => 'nullable|string|max:100',
-            'new_variants.*.image' => 'nullable|image|max:2048',
+            'new_variants.*.image' => 'nullable|image|max:'.\App\Services\MediaSettings::limit(2048).'',
             'new_variants.*.image_alt' => 'nullable|string|max:255',
             'new_variants.*.remove_image' => 'nullable|boolean',
             'existing_variants' => 'nullable|array|max:200',
@@ -723,7 +755,7 @@ class VendorProductController extends Controller implements HasMiddleware
             'existing_variants.*.wholesale_price' => 'nullable|numeric|min:0|max:9999999999.99',
             'existing_variants.*.stock_quantity' => 'nullable|integer|min:0',
             'existing_variants.*.sku' => 'nullable|string|max:100',
-            'existing_variants.*.image' => 'nullable|image|max:2048',
+            'existing_variants.*.image' => 'nullable|image|max:'.\App\Services\MediaSettings::limit(2048).'',
             'existing_variants.*.image_alt' => 'nullable|string|max:255',
             'existing_variants.*.remove_image' => 'nullable|boolean',
             'existing_variants.*.current_image' => 'nullable|string|max:255',
@@ -775,9 +807,12 @@ class VendorProductController extends Controller implements HasMiddleware
                 $data['primary_category_id'] = $request->primary_category_id;
             }
 
-            $data['approval_status'] = 'pending';
+            $policyShop = \App\Models\Vendor\Shop::whereKey(auth('vendor')->user()->shop_id)->lockForUpdate()->firstOrFail();
+            abort_unless($policyShop->isVerified(), 403);
+            $data['approval_status'] = $policyShop->products_require_approval ? 'pending' : 'approved';
+            $data['approval_note'] = null;
             $data['approved_by'] = null;
-            $data['approved_at'] = null;
+            $data['approved_at'] = $data['approval_status'] === 'approved' ? now() : null;
             $data['rejection_reason'] = null;
             $product->update($data);
 
@@ -839,7 +874,7 @@ class VendorProductController extends Controller implements HasMiddleware
             // Update existing images alt text
             if ($request->has('existing_images_alt') && is_array($request->existing_images_alt)) {
                 foreach ($request->existing_images_alt as $imageId => $altText) {
-                    $image = ProductImage::find($imageId);
+                    $image = ProductImage::where('product_id', $product->id)->find($imageId);
                     if ($image && $image->product_id == $product->id) {
                         $image->update(['alt_text' => $altText]);
                     }
@@ -851,7 +886,7 @@ class VendorProductController extends Controller implements HasMiddleware
                 // Reset all images to not main
                 ProductImage::where('product_id', $product->id)->update(['is_main' => false]);
                 // Set the selected image as main
-                $mainImage = ProductImage::find($request->main_image_id);
+                $mainImage = ProductImage::where('product_id', $product->id)->find($request->main_image_id);
                 if ($mainImage && $mainImage->product_id == $product->id) {
                     $mainImage->update(['is_main' => true]);
                 }
@@ -860,7 +895,7 @@ class VendorProductController extends Controller implements HasMiddleware
             // Remove deleted images
             if ($request->has('remove_images') && is_array($request->remove_images)) {
                 foreach ($request->remove_images as $imageId) {
-                    $image = ProductImage::find($imageId);
+                    $image = ProductImage::where('product_id', $product->id)->find($imageId);
                     if ($image && $image->product_id == $product->id) {
                         $this->deleteImageIfExists('products/' . $image->image);
                         $image->delete();
@@ -926,7 +961,7 @@ class VendorProductController extends Controller implements HasMiddleware
             // Remove deleted variants
             if ($request->has('remove_variants') && is_array($request->remove_variants)) {
                 foreach ($request->remove_variants as $variantId) {
-                    $variant = ProductVariant::find($variantId);
+                    $variant = ProductVariant::where('product_id', $product->id)->find($variantId);
                     if ($variant && $variant->product_id == $product->id) {
                         if ($variant->image) {
                             $this->deleteImageIfExists('variants/' . $variant->image);
@@ -939,7 +974,7 @@ class VendorProductController extends Controller implements HasMiddleware
             // Update existing variants
             if ($request->has('existing_variants') && is_array($request->existing_variants)) {
                 foreach ($validated['existing_variants'] as $variantId => $variantData) {
-                    $variant = ProductVariant::find($variantId);
+                    $variant = ProductVariant::where('product_id', $product->id)->find($variantId);
                     if ($variant && $variant->product_id == $product->id) {
                         $variantData['image'] = $variantData['image'] ?? $variant->image;
                         // Handle variant image removal
@@ -1088,7 +1123,7 @@ class VendorProductController extends Controller implements HasMiddleware
             // Update existing tiers
             if ($request->has('existing_tiers') && is_array($request->existing_tiers)) {
                 foreach ($validated['existing_tiers'] as $tierId => $tierData) {
-                    $tier = ProductTierPrice::find($tierId);
+                    $tier = ProductTierPrice::where('product_id', $product->id)->find($tierId);
                     if ($tier && $tier->product_id == $product->id) {
                         $tier->update([
                             'min_quantity' => $tierData['min_quantity'] ?? $tier->min_quantity,
@@ -1111,6 +1146,9 @@ class VendorProductController extends Controller implements HasMiddleware
             }
 
             $this->normalizeMainImage($product);
+            if ($product->approval_status === 'pending') {
+                app(\App\Services\BusinessAlerts::class)->productReview($product);
+            }
             DB::commit();
             $this->newImagePaths = [];
 
@@ -1127,12 +1165,12 @@ class VendorProductController extends Controller implements HasMiddleware
             if ($request->ajax()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Product updated successfully.',
+                    'message' => $product->approval_status === 'pending' ? 'Product submitted for admin review.' : 'Product updated and approved automatically.',
                     'product' => $product
                 ]);
             }
 
-            return redirect()->route('vendor.products.index')->with('success', 'Product updated successfully.');
+            return redirect()->route('vendor.products.index')->with('success', $product->approval_status === 'pending' ? 'Product submitted for admin review.' : 'Product updated and approved automatically.');
         } catch (\Throwable $e) {
             DB::rollBack();
             foreach ($this->newImagePaths as $path) {
@@ -1480,6 +1518,22 @@ class VendorProductController extends Controller implements HasMiddleware
     /**
      * Product analytics dashboard for vendor
      */
+    public function exportLowStock()
+    {
+        $vendor = auth('vendor')->user();
+        abort_unless($vendor && $vendor->shop?->isVerified() && $vendor->can('view_products') && $vendor->can('export_products'), 403);
+        $shopId = $vendor->shop_id;
+        return response()->streamDownload(function () use ($shopId) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['ID', 'Name', 'SKU', 'Current Stock', 'Low Stock Threshold', 'Status'], ',', '"', '');
+            $safe = static fn ($value) => preg_match('/^[\x00-\x20]*[=+@-]|^[\t\r\n]/', (string)$value) ? "'".(string)$value : (string)$value;
+            foreach (Product::where('shop_id', $shopId)->where('track_stock', true)->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'low_stock_threshold')->lazyById(200) as $product) {
+                fputcsv($file, [$product->id, $safe($product->name), $safe($product->sku ?? 'N/A'), $product->stock_quantity, $product->low_stock_threshold, $product->status ? 'Active' : 'Inactive'], ',', '"', '');
+            }
+            fclose($file);
+        }, 'low-stock-products-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function analytics(Request $request)
     {
         $vendor = auth('vendor')->user();

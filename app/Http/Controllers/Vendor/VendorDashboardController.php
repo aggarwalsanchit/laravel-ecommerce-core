@@ -24,125 +24,30 @@ class VendorDashboardController extends Controller
     {
         $vendor = Auth::guard('vendor')->user();
 
-        // Basic stats
-        // $totalOrders = $vendor->orders()->count();
-        // $totalRevenue = $vendor->orders()->where('status', 'delivered')->sum('total_amount');
-        // $totalProducts = $vendor->products()->count();
-        // $totalCustomers = $vendor->orders()->distinct('user_id')->count('user_id');
-
-        // // Order status counts
-        // $deliveredOrders = $vendor->orders()->where('status', 'delivered')->count();
-        // $pendingOrders = $vendor->orders()->where('status', 'pending')->count();
-        // $cancelledOrders = $vendor->orders()->where('status', 'cancelled')->count();
-
-        // // Sales by period
-        // $todaySales = $vendor->orders()->whereDate('created_at', today())->sum('total_amount');
-        // $weekSales = $vendor->orders()->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->sum('total_amount');
-        // $monthSales = $vendor->orders()->whereMonth('created_at', now()->month)->sum('total_amount');
-
-        // // Recent orders
-        // $recentOrders = $vendor->orders()->with('user')->latest()->limit(5)->get();
-
-        // Top products
-        // $topProducts = $vendor->products()
-        //     ->withCount('orderItems')
-        //     ->orderBy('order_items_count', 'desc')
-        //     ->limit(5)
-        //     ->get();
-
-        // Chart data
-        // $chartData = $this->getChartData($vendor);
-
-        // Profile completion
-        $profileCompletion = (int) (
-            $vendor->shop?->profile_completed ?? 0
-        );
-
-        // Reviews
-        // $totalReviews = $vendor->reviews()->count();
-        // $averageRating = $vendor->reviews()->avg('rating') ?? 0;
-
-        return view('marketplace.pages.dashboard', compact(
-            'vendor',
-            // 'totalOrders',
-            // 'totalRevenue',
-            // 'totalProducts',
-            // 'totalCustomers',
-            // 'deliveredOrders',
-            // 'pendingOrders',
-            // 'cancelledOrders',
-            // 'todaySales',
-            // 'weekSales',
-            // 'monthSales',
-            // 'recentOrders',
-            // 'topProducts',
-            // 'chartData',
-            'profileCompletion',
-            // 'totalReviews',
-            // 'averageRating'
-        ));
-    }
-
-    protected function getChartData($vendor)
-    {
-        $months = collect(range(1, 12))->map(function ($month) {
-            return date('M', mktime(0, 0, 0, $month, 1));
-        });
-
-        $revenue = collect(range(1, 12))->map(function ($month) use ($vendor) {
-            return $vendor->orders()
-                ->whereMonth('created_at', $month)
-                ->whereYear('created_at', now()->year)
-                ->sum('total_amount');
-        });
-
-        return [
-            'labels' => $months,
-            'revenue' => $revenue
-        ];
+        abort_unless($vendor?->can('view_dashboard'), 403);
+        $profileCompletion = max(0, min(100, (int) ($vendor->shop?->profile_completed ?? 0)));
+        $stats = $vendor->shop?->isVerified() && $vendor->shop_id
+            ? app(\App\Services\DashboardMetrics::class)->get((int) $vendor->shop_id,
+                ordersAllowed: $vendor->can('view_orders'), productsAllowed: $vendor->can('view_products')) : null;
+        $reviewDocuments = $vendor->is_owner && $vendor->shop ? $vendor->shop->documents()->get() : collect();
+        return view('marketplace.pages.dashboard', compact('vendor','profileCompletion','stats','reviewDocuments'));
     }
 
     public function salesReport(Request $request)
     {
-        $vendor = Auth::user()->vendor;
-
-        $query = Order::where('vendor_id', $vendor->id);
-
-        if ($request->filled('from_date')) {
-            $query->whereDate('created_at', '>=', $request->from_date);
-        }
-
-        if ($request->filled('to_date')) {
-            $query->whereDate('created_at', '<=', $request->to_date);
-        }
-
-        $orders = $query->orderBy('created_at', 'desc')->paginate(20);
-        $totalRevenue = $query->sum('vendor_earning');
-        $totalCommission = $query->sum('admin_commission');
-
-        return view('marketplace.reports.sales', compact('orders', 'totalRevenue', 'totalCommission'));
+        $vendor = Auth::guard('vendor')->user();
+        abort_unless($vendor?->shop?->isVerified() && $vendor->can('view_reports'), 403);
+        $dates = $request->validate(['from_date'=>'nullable|date_format:Y-m-d','to_date'=>'nullable|date_format:Y-m-d|after_or_equal:from_date']);
+        $query = Order::where('shop_id', $vendor->shop_id);
+        if (!empty($dates['from_date'])) $query->whereDate('created_at','>=',$dates['from_date']);
+        if (!empty($dates['to_date'])) $query->whereDate('created_at','<=',$dates['to_date']);
+        $orders = $query->latest()->paginate(20)->withQueryString();
+        return view('management.pages.shop-sales-report', compact('orders'));
     }
-
     public function payouts()
     {
         $vendor = Auth::guard('vendor')->user();
-
-        abort_unless(
-            $vendor
-                && $vendor->shop?->isVerified()
-                && $vendor->shop->isThirdParty()
-                && $vendor->can('view_withdrawals'),
-            403
-        );
-
-        $payouts = $vendor->commissionLogs()
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
-
-        $totalEarnings = $vendor->commissionLogs()->sum('vendor_earning');
-        $totalPaid = $vendor->commissionLogs()->where('is_paid', true)->sum('vendor_earning');
-        $pendingAmount = $totalEarnings - $totalPaid;
-
-        return view('marketplace.payouts', compact('payouts', 'totalEarnings', 'totalPaid', 'pendingAmount'));
+        abort_unless($vendor?->shop?->isVerified() && $vendor->shop->isThirdParty() && $vendor->can('view_withdrawals'),403);
+        return redirect()->route('vendor.finance.index');
     }
 }

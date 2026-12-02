@@ -35,7 +35,7 @@ class SizeController extends Controller implements HasMiddleware
             new Middleware('permission:view_sizes', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_sizes', only: ['create', 'store', 'quickStore']),
             new Middleware('permission:edit_sizes', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular', 'bulkAction']),
-            new Middleware('permission:approve_sizes', only: ['approveRequest', 'rejectRequest']),
+            new Middleware('permission:edit_sizes', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_sizes', only: ['destroy', 'deleteRequest']),
         ];
     }
@@ -215,6 +215,19 @@ class SizeController extends Controller implements HasMiddleware
      */
     public function approveRequest(Request $request, $id)
     {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_sizes') && $admin->can('edit_sizes'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            SizeRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->approveRequestLocked($request, $id);
+        });
+    }
+
+    private function approveRequestLocked(Request $request, $id)
+    {
         $sizeRequest = SizeRequest::with('vendor')->findOrFail($id);
 
         if ($sizeRequest->status !== 'pending') {
@@ -308,6 +321,19 @@ class SizeController extends Controller implements HasMiddleware
      */
     public function rejectRequest(Request $request, $id)
     {
+        $admin = auth('admin')->user();
+        abort_unless($admin && $admin->can('view_sizes') && $admin->can('edit_sizes'), 403);
+        $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+        $request->validate(['admin_notes' => 'required|string|max:500']);
+        $request->merge(['rejection_reason' => $request->admin_notes]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            SizeRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            return $this->rejectRequestLocked($request, $id);
+        });
+    }
+
+    private function rejectRequestLocked(Request $request, $id)
+    {
         $request->validate([
             'rejection_reason' => 'required|string|max:500'
         ]);
@@ -390,136 +416,30 @@ class SizeController extends Controller implements HasMiddleware
      */
     public function bulkRequestAction(Request $request)
     {
-        $request->validate([
-            'action' => 'required|in:approve,reject,delete',
-            'request_ids' => 'required|string',
-        ]);
-
-        $action = $request->action;
-        $requestIds = json_decode($request->request_ids);
-        $requests = SizeRequest::whereIn('id', $requestIds)->get();
-
-        $count = 0;
-        $errors = [];
-        $processedRequests = [];
-
-        foreach ($requests as $sizeRequest) {
+        $admin = auth('admin')->user();
+        $data = $request->validate(['action' => 'required|in:approve,reject,delete', 'request_ids' => 'required|string']);
+        abort_unless($admin && $admin->can('view_sizes') && $admin->can($data['action'] === 'delete' ? 'delete_sizes' : 'edit_sizes'), 403);
+        if ($data['action'] !== 'delete') {
+            $request->merge(['admin_notes' => trim((string) $request->input('admin_notes', ''))]);
+            $request->validate(['admin_notes' => 'required|string|max:500']);
+        }
+        $ids = json_decode($data['request_ids'], true);
+        \Illuminate\Support\Facades\Validator::make(['ids' => $ids], ['ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
+        $count = 0; $errors = [];
+        foreach ($ids as $id) {
             try {
-                if ($sizeRequest->status !== 'pending' && in_array($action, ['approve', 'reject'])) {
-                    $errors[] = "Request '{$sizeRequest->requested_name}' is already processed.";
-                    continue;
-                }
-
-                switch ($action) {
-                    case 'approve':
-                        $existingSize = Size::where('code', $sizeRequest->requested_code)->first();
-                        if ($existingSize) {
-                            $errors[] = "Size '{$sizeRequest->requested_name}' already exists with code {$sizeRequest->requested_code}.";
-                            continue 2;
-                        }
-
-                        $size = Size::create([
-                            'name' => $sizeRequest->requested_name,
-                            'slug' => Str::slug($sizeRequest->requested_name . '-' . $sizeRequest->requested_gender),
-                            'code' => $sizeRequest->requested_code,
-                            'gender' => $sizeRequest->requested_gender,
-                            'chest' => $sizeRequest->requested_chest,
-                            'waist' => $sizeRequest->requested_waist,
-                            'hip' => $sizeRequest->requested_hip,
-                            'inseam' => $sizeRequest->requested_inseam,
-                            'shoulder' => $sizeRequest->requested_shoulder,
-                            'sleeve' => $sizeRequest->requested_sleeve,
-                            'neck' => $sizeRequest->requested_neck,
-                            'height' => $sizeRequest->requested_height,
-                            'weight' => $sizeRequest->requested_weight,
-                            'us_size' => $sizeRequest->requested_us_size,
-                            'uk_size' => $sizeRequest->requested_uk_size,
-                            'eu_size' => $sizeRequest->requested_eu_size,
-                            'au_size' => $sizeRequest->requested_au_size,
-                            'jp_size' => $sizeRequest->requested_jp_size,
-                            'cn_size' => $sizeRequest->requested_cn_size,
-                            'int_size' => $sizeRequest->requested_int_size,
-                            'description' => $sizeRequest->description,
-                            'image' => $sizeRequest->image,
-                            'requested_by' => $sizeRequest->vendor_id,
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'approval_status' => 'approved',
-                            'status' => true,
-                            'order' => Size::max('order') + 1,
-                        ]);
-
-                        if ($sizeRequest->requested_category_ids) {
-                            $size->categories()->attach($sizeRequest->requested_category_ids);
-                        }
-
-                        $sizeRequest->update([
-                            'status' => 'approved',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'created_size_id' => $size->id,
-                        ]);
-                        $count++;
-                        $processedRequests[] = $sizeRequest->requested_name;
-                        break;
-
-                    case 'reject':
-                        $sizeRequest->update([
-                            'status' => 'rejected',
-                            'approved_by' => auth('admin')->id(),
-                            'approved_at' => now(),
-                            'rejection_reason' => $request->rejection_reason ?? 'Bulk rejection',
-                        ]);
-                        $count++;
-                        $processedRequests[] = $sizeRequest->requested_name;
-                        break;
-
-                    case 'delete':
-                        if ($sizeRequest->status === 'approved') {
-                            $errors[] = "Cannot delete approved request '{$sizeRequest->requested_name}'.";
-                            continue 2;
-                        }
-                        $sizeRequest->delete();
-                        $count++;
-                        $processedRequests[] = $sizeRequest->requested_name;
-                        break;
-                }
-            } catch (\Exception $e) {
-                $errors[] = "Error processing '{$sizeRequest->requested_name}': " . $e->getMessage();
-            }
+                $response = match ($data['action']) {
+                    'approve' => $this->approveRequest($request, $id),
+                    'reject' => $this->rejectRequest($request, $id),
+                    'delete' => $this->deleteRequest($id),
+                };
+                if ($response->getStatusCode() < 300 && ($response->getData(true)['success'] ?? false)) $count++;
+                else $errors[] = 'Request #' . $id . ': ' . ($response->getData(true)['message'] ?? 'Not processed');
+            } catch (\Throwable $e) { report($e); $errors[] = 'Request #' . $id . ' could not be processed.'; }
         }
-
-        if ($count > 0) {
-            $this->logActivity(
-                'bulk_' . $action . '_requests',
-                'size_request',
-                'admin',
-                null,
-                'Bulk Action',
-                null,
-                [
-                    'action' => $action,
-                    'affected_requests' => $processedRequests,
-                    'count' => $count,
-                    'errors' => $errors
-                ],
-                "Bulk {$action} performed on {$count} size requests"
-            );
-        }
-
-        $message = "{$count} requests processed successfully.";
-        if (!empty($errors)) {
-            $message .= " Errors: " . implode(' ', $errors);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => $message,
-            'count' => $count,
-            'errors' => $errors
-        ]);
+        return response()->json(['success' => $count > 0, 'count' => $count, 'errors' => $errors,
+            'message' => $count . ' request(s) processed. ' . implode(' ', $errors)], $count > 0 ? 200 : 422);
     }
-
     /**
      * Show form for creating new size.
      */
@@ -955,7 +875,7 @@ class SizeController extends Controller implements HasMiddleware
                         break;
                 }
             } catch (\Exception $e) {
-                $errors[] = "Error processing '{$size->name}': " . $e->getMessage();
+                $errors[] = "Error processing '{$size->name}': " . "Please check the submitted values and try again.";
             }
         }
 

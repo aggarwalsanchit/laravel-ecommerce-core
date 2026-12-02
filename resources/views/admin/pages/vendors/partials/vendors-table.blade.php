@@ -29,6 +29,9 @@
                 </td>
                 <td>
                     <div>
+                        @if($shop->shop_logo && Storage::disk('public')->exists($shop->shop_logo))
+                        <img src="{{ asset('storage/'.$shop->shop_logo) }}" alt="{{ $shop->shop_name }} logo" class="rounded mb-1" width="40" height="40" style="object-fit:contain">
+                        @endif
                         <div class="fw-semibold">{{ $shop->shop_name ?? 'N/A' }}</div>
                         @if ($shop->shop_slug)
                         <small class="text-muted">Slug: {{ $shop->shop_slug }}</small>
@@ -76,9 +79,14 @@
                     </div>
                 </td>
                 <td>
-                    @if (
+                    @if ($shop->account_status === 'verified')
+                    <span class="badge bg-success-subtle text-success">Approved</span>
+                    @elseif ($shop->account_status !== 'pending')
+                    <span class="badge bg-secondary-subtle text-secondary">Not applicable</span>
+                    @elseif (
                     $shop->account_status === 'pending' &&
                     $shop->ready_for_approve &&
+                    $shop->has_documents && !$shop->has_unaccepted_documents &&
                     (float) $shop->profile_completed >= 70
                     )
                     <span class="badge bg-success-subtle text-success">
@@ -103,10 +111,12 @@
                         @endif
                     </div>
                     <div class="mt-1">
-                        @if ($shop->verification_status === 'verified')
+                        @if ($shop->account_status === 'verified')
                         <span class="badge bg-info-subtle text-info fs-10 p-1">Verified</span>
-                        @elseif($shop->verification_status === 'pending')
+                        @elseif($shop->account_status === 'pending')
                         <span class="badge bg-warning-subtle text-warning fs-10 p-1">Pending</span>
+                        @elseif($shop->account_status === 'suspended')
+                        <span class="badge bg-warning-subtle text-warning fs-10 p-1">Suspended</span>
                         @else
                         <span class="badge bg-secondary-subtle text-secondary fs-10 p-1">Rejected</span>
                         @endif
@@ -142,7 +152,7 @@
             </tr>
             @empty
             <tr>
-                <td colspan="10" class="text-center py-5">
+                <td colspan="10" class="text-center py-5 table-empty">
                     <div class="empty-state">
                         <i class="ti ti-building-store" style="font-size: 48px; opacity: 0.5;"></i>
                         <h5 class="mt-3">No Shops Found</h5>

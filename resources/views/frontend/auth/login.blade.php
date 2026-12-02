@@ -24,7 +24,7 @@
             <button class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
                 Login
             </button>
-        </form>
+        </form><a class="text-blue-600" href="{{ route('frontend.password.request') }}">Forgot password?</a>
 
         <p class="text-sm text-gray-500 mt-4 text-center">
             Don't have an account?

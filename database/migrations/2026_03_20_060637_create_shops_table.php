@@ -66,7 +66,10 @@ return new class extends Migration
             $table->boolean('accepts_cod')->default(true);
             $table->boolean('is_featured')->default(false);
             $table->integer('commission_rate')->default(10);
-            $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->unsignedTinyInteger('own_store_unique')
+                ->nullable()
+                ->storedAs("CASE WHEN vendor_type = 'own_store' THEN 1 ELSE NULL END");
             $table->timestamps();
 
 
@@ -74,6 +77,7 @@ return new class extends Migration
             $table->index('account_status');
             $table->index('shop_slug');
             $table->index('shop_email');
+            $table->unique('own_store_unique', 'shops_single_own_store_unique');
         });
     }
 

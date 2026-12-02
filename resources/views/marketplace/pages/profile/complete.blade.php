@@ -2,20 +2,21 @@
 
 @extends('management.layouts.app')
 
-@section('title', 'Complete Your Store Profile')
+@section('title', $verifiedProfile ? 'Business Profile & Documents' : 'Complete Your Store Profile')
 
 @section('content')
 <div class="page-content">
     <div class="page-container">
         <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
             <div class="flex-grow-1">
-                <h4 class="fs-18 text-uppercase fw-bold mb-0">Complete Your Store Profile</h4>
-                <p class="text-muted mb-0">Provide your store details to start selling</p>
+                <h4 class="fs-18 text-uppercase fw-bold mb-0">{{ $verifiedProfile ? 'Business Profile & Documents' : 'Complete Your Store Profile' }}</h4>
+                <p class="text-muted mb-0">{{ $verifiedProfile ? 'View and update your existing business details' : 'Provide your store details to start selling' }}</p>
             </div>
             <div class="text-end">
                 <ol class="breadcrumb m-0 py-0">
                     <li class="breadcrumb-item"><a href="{{ route('vendor.dashboard') }}">Dashboard</a></li>
-                    <li class="breadcrumb-item active">Complete Profile</li>
+                    @if($verifiedProfile)<li class="breadcrumb-item"><a href="{{ route('vendor.settings.edit') }}">Shop Settings</a></li>@endif
+                    <li class="breadcrumb-item active">Business Profile</li>
                 </ol>
             </div>
         </div>
@@ -27,7 +28,7 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <h4 class="card-title">Store Information</h4>
-                                <p class="text-muted mb-0">Complete all required fields to get verified</p>
+                                <p class="text-muted mb-0">{{ $verifiedProfile ? 'Verified shop — bank and tax changes require admin review' : 'Complete all required fields to get verified' }}</p>
                             </div>
                             <div class="text-end">
                                 <span class="badge bg-primary fs-13">Profile Completion: <span
@@ -36,7 +37,20 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <form id="profileForm" method="POST" action="{{ route('vendor.profile.save-tab') }}"
+                        @if($reviewDocuments->contains(fn($doc) => $doc->verification_status === 'rejected'))
+                            <div class="alert alert-danger">
+                                <strong>Documents require correction</strong>
+                                @foreach($reviewDocuments->where('verification_status', 'rejected') as $rejectedDoc)
+                                    <div class="mt-1"><strong>{{ $rejectedDoc->document_name }}:</strong> {{ $rejectedDoc->review_notes ?: 'Please upload a corrected document.' }}</div>
+                                @endforeach
+                                <div class="mt-2">Open the Documents tab and replace the rejected files. Each replacement will return to Pending.</div>
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="bootstrap.Tab.getOrCreateInstance(document.getElementById('documents-tab')).show()">Review rejected documents</button>
+                            </div>
+                        @endif
+                        @if($verifiedProfile)
+                            <div class="alert alert-info">Your shop remains verified. Personal and shop details save normally. Bank and tax changes are reviewed before replacing active details. Accepted documents cannot be replaced.</div>
+                        @endif
+                        <form id="profileForm" method="POST" action="{{ route($verifiedProfile ? 'vendor.settings.business-profile.save' : 'vendor.profile.save-tab') }}"
                             enctype="multipart/form-data" novalidate>
                             @csrf
                             <input type="hidden" name="tab" id="currentTab" value="personal">
@@ -177,7 +191,7 @@
                                                     data-has-existing="{{ ($shop->shop_logo && Storage::disk('public')->exists($shop->shop_logo)) ? 'true' : 'false' }}">
                                                 <div id="logo-preview" class="mt-2">
                                                     @if ($shop->shop_logo)
-                                                    <img src="{{ Storage::url($shop->shop_logo) }}"
+                                                    <img src="{{ asset('storage/'.$shop->shop_logo) }}"
                                                         width="80" class="rounded border">
                                                     <input type="hidden" name="existing_shop_logo"
                                                         value="{{ $shop->shop_logo }}">
@@ -193,7 +207,7 @@
                                                     accept="image/*" onchange="previewImage(this, 'banner-preview')">
                                                 <div id="banner-preview" class="mt-2">
                                                     @if ($shop->shop_banner)
-                                                    <img src="{{ Storage::url($shop->shop_banner) }}"
+                                                    <img src="{{ asset('storage/'.$shop->shop_banner) }}"
                                                         width="120" class="rounded border">
                                                     @endif
                                                 </div>
@@ -212,7 +226,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Country <span
                                                         class="text-danger">*</span></label>
-                                                <select name="country_id" data-choices id="country_id"
+                                                <select name="country_id" id="country_id"
                                                     class="form-select" data-required="true">
                                                     <option value="">Select Country</option>
                                                     @foreach ($countries ?? [] as $country)
@@ -352,6 +366,16 @@
 
                                 {{-- ========== TAX INFO TAB ========== --}}
                                 <div class="tab-pane fade" id="tax" role="tabpanel">
+                                    @if($verifiedProfile)
+                                        @php $change = $profileReviews->get('tax'); @endphp
+                                        @if($change)
+                                            <div class="alert alert-{ $change->status === 'rejected' ? 'danger' : ($change->status === 'accepted' ? 'success' : 'warning') }">
+                                                Latest change request: <strong>{{ ucfirst($change->status) }}</strong>.
+                                                @if($change->review_notes)<div>Admin note: {{ $change->review_notes }}</div>@endif
+                                                @if($change->status === 'pending')<div>Current approved values are displayed below. A new request may be submitted after review.</div>@endif
+                                            </div>
+                                        @endif
+                                    @endif
                                     <div class="row">
                                         <div class="col-md-12">
                                             <div class="alert alert-info mb-3">
@@ -479,6 +503,16 @@
 
                                 {{-- ========== BANK INFO TAB ========== --}}
                                 <div class="tab-pane fade" id="bank" role="tabpanel">
+                                    @if($verifiedProfile)
+                                        @php $change = $profileReviews->get('bank'); @endphp
+                                        @if($change)
+                                            <div class="alert alert-{ $change->status === 'rejected' ? 'danger' : ($change->status === 'accepted' ? 'success' : 'warning') }">
+                                                Latest change request: <strong>{{ ucfirst($change->status) }}</strong>.
+                                                @if($change->review_notes)<div>Admin note: {{ $change->review_notes }}</div>@endif
+                                                @if($change->status === 'pending')<div>Current approved values are displayed below. A new request may be submitted after review.</div>@endif
+                                            </div>
+                                        @endif
+                                    @endif
                                     <div class="row">
                                         <div class="col-md-12">
                                             <div class="alert alert-info mb-3">
@@ -602,6 +636,21 @@
                                 {{-- ========== DOCUMENTS TAB ========== --}}
                                 <div class="tab-pane fade" id="documents" role="tabpanel">
                                     <div class="row">
+                                        @if($reviewDocuments->isNotEmpty())
+                                        <div class="col-12 mb-3">
+                                            <h6>Document review status</h6>
+                                            @foreach($reviewDocuments as $reviewDoc)
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                                    <span>{{ $reviewDoc->document_name }}</span>
+                                                    <span class="badge {{ $reviewDoc->verification_status === 'verified' ? 'bg-success' : ($reviewDoc->verification_status === 'rejected' ? 'bg-danger' : 'bg-warning text-dark') }}">{{ $reviewDoc->verification_status === 'verified' ? 'Accepted' : ucfirst($reviewDoc->verification_status ?? 'pending') }}</span>
+                                                    @if($reviewDoc->verification_status === 'verified')<small class="text-muted"><i class="ti ti-lock"></i> Locked</small>@endif
+                                                    @if($shop->documents->contains('id', $reviewDoc->id))<a class="btn btn-sm btn-outline-primary" href="{{ route('vendor.verification-documents.download', $reviewDoc->id) }}">Download</a>@endif
+                                                    @if($reviewDoc->review_notes)<small class="{{ $reviewDoc->verification_status === 'rejected' ? 'text-danger' : 'text-muted' }}">Admin note: {{ $reviewDoc->review_notes }}</small>@endif
+                                                    @if($reviewDoc->verification_status === 'rejected')<small class="text-danger">Upload a corrected {{ $reviewDoc->document_name }} below.</small>@endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        @endif
                                         <div class="col-md-12">
                                             <div class="alert alert-danger mb-3">
                                                 <i class="ti ti-alert-circle"></i> PAN Card, Cancelled Cheque, Bank
@@ -612,7 +661,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">PAN Card Copy <span
                                                         class="text-danger">*</span></label>
-                                                <input type="file" name="documents[pan_card]"
+                                                <input type="file" name="documents[pan_card]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'pan_card' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'pan_card_preview')"
                                                     data-required="true">
@@ -630,7 +679,7 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">GST Certificate</label>
-                                                <input type="file" name="documents[gst_certificate]"
+                                                <input type="file" name="documents[gst_certificate]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'gst_certificate' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'gst_certificate_preview')">
                                                 <div id="gst_certificate_preview" class="mt-2">
@@ -649,7 +698,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Cancelled Cheque / Bank Proof <span
                                                         class="text-danger">*</span></label>
-                                                <input type="file" name="documents[cancelled_cheque]"
+                                                <input type="file" name="documents[cancelled_cheque]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'cancelled_cheque' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'cancelled_cheque_preview')"
                                                     data-required="true">
@@ -669,7 +718,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Bank Statement <span
                                                         class="text-danger">*</span></label>
-                                                <input type="file" name="documents[bank_statement]"
+                                                <input type="file" name="documents[bank_statement]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'bank_statement' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'bank_statement_preview')"
                                                     data-required="true">
@@ -688,7 +737,7 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">Business Registration Certificate</label>
-                                                <input type="file" name="documents[business_registration]"
+                                                <input type="file" name="documents[business_registration]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'business_registration' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'business_registration_preview')">
                                                 <div id="business_registration_preview" class="mt-2">
@@ -706,7 +755,7 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">Business License</label>
-                                                <input type="file" name="documents[business_license]"
+                                                <input type="file" name="documents[business_license]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'business_license' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'business_license_preview')">
                                                 <div id="business_license_preview" class="mt-2">
@@ -725,7 +774,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Address Proof <span
                                                         class="text-danger">*</span></label>
-                                                <input type="file" name="documents[address_proof]"
+                                                <input type="file" name="documents[address_proof]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'address_proof' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'address_proof_preview')"
                                                     data-required="true">
@@ -744,7 +793,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Identity Proof <span
                                                         class="text-danger">*</span></label>
-                                                <input type="file" name="documents[identity_proof]"
+                                                <input type="file" name="documents[identity_proof]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'identity_proof' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'identity_proof_preview')"
                                                     data-required="true">
@@ -763,7 +812,7 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">Trade License</label>
-                                                <input type="file" name="documents[trade_license]"
+                                                <input type="file" name="documents[trade_license]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'trade_license' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'trade_license_preview')">
                                                 <div id="trade_license_preview" class="mt-2">
@@ -780,7 +829,7 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">Other Documents</label>
-                                                <input type="file" name="documents[other]"
+                                                <input type="file" name="documents[other]" @disabled($reviewDocuments->contains(fn($doc) => $doc->document_type === 'other' && $doc->verification_status === 'verified'))
                                                     class="form-control document-input" accept=".pdf,.jpg,.jpeg,.png"
                                                     onchange="previewDocument(this, 'other_preview')">
                                                 <div id="other_preview" class="mt-2"></div>
@@ -788,7 +837,7 @@
                                         </div>
                                     </div>
                                     <div class="alert alert-danger mt-2">
-                                        <i class="ti ti-alert-circle"></i> All documents must be clear and valid. Fake
+                                        <i class="ti ti-alert-circle"></i> Accepted documents are locked and cannot be replaced. All documents must be clear and valid. Fake
                                         documents will lead to rejection.
                                     </div>
                                 </div>
@@ -801,7 +850,7 @@
                                 </button>
                                 <div class="ms-auto">
                                     <button type="submit" class="btn btn-primary" id="submitBtn">
-                                        <i class="ti ti-save"></i> Save & Continue
+                                        <i class="ti ti-device-floppy"></i> Save & Continue
                                     </button>
                                 </div>
                             </div>
@@ -819,6 +868,11 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
 <script>
+    const countrySelect = document.getElementById('country_id');
+    if (countrySelect && typeof Choices !== 'undefined') {
+        const countryChoices = new Choices(countrySelect, {searchEnabled: true, shouldSort: true, allowHTML: false, itemSelectText: ''});
+        countrySelect.closest('.choices')?.classList.add('country-choices');
+    }
     // Initialize Choices.js for categories multi-select
     const categoriesSelect = document.getElementById('categories_select');
     if (categoriesSelect) {
@@ -852,7 +906,7 @@
 
             if (fileType === 'application/pdf') {
                 $('#' + previewId).html('<a href="' + URL.createObjectURL(file) +
-                    '" target="_blank" class="btn btn-sm btn-outline-danger"><i class="ti ti-file-pdf"></i> View PDF: ' +
+                    '" target="_blank" class="btn btn-sm btn-outline-danger"><i class="ti ti-file-type-pdf"></i> View PDF: ' +
                     '</a>');
                 $('#' + previewId + ' a').append(document.createTextNode(fileName));
             } else if (fileType.startsWith('image/')) {
@@ -869,6 +923,7 @@
 
     // Auto-generate slug from shop name
     $('#shop_name').on('keyup', function() {
+        if (@json($verifiedProfile)) return;
         let slug = $(this).val().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         $('#shop_slug').val(slug);
     });
@@ -912,9 +967,13 @@
         let tabs = ['personal', 'shop', 'tax', 'bank', 'documents'];
 
         function updateButtonText() {
+            if (@json($verifiedProfile)) {
+                $('#submitBtn').html(['tax','bank'].includes($('#currentTab').val()) ? '<i class="ti ti-device-floppy"></i> Submit Changes for Review' : '<i class="ti ti-device-floppy"></i> Save Changes');
+                return;
+            }
             $('#submitBtn').html($('#currentTab').val() === 'documents' ?
                 '<i class="ti ti-check"></i> Save & Submit for Approval' :
-                '<i class="ti ti-save"></i> Save & Continue');
+                '<i class="ti ti-device-floppy"></i> Save & Continue');
         }
         updateButtonText();
         $('#profileTabs button').on('shown.bs.tab', function() {
@@ -922,6 +981,10 @@
             $('#prevBtn').toggle(getCurrentTabIndex() > 0);
             updateButtonText();
         });
+        if (@json($verifiedProfile)) {
+            const requestedTab = new URLSearchParams(window.location.search).get('tab');
+            if (tabs.includes(requestedTab)) showTabByIndex(tabs.indexOf(requestedTab));
+        }
         $('.step-item').on('click', function() {
             showTabByIndex(tabs.indexOf($(this).data('tab')));
         });
@@ -958,7 +1021,7 @@
             let isValid = true;
             let firstInvalid = null;
 
-            $('#' + currentTabValue + ' [data-required="true"]').each(function() {
+            $('#' + currentTabValue + ' [data-required="true"]:enabled').each(function() {
                 let $field = $(this);
                 let fieldType = $field.attr('type');
                 let fieldValue = $field.val();
@@ -1068,7 +1131,11 @@
                                 showConfirmButton: false
                             })
                             .then(() => {
-                                if (response.is_complete && response.redirect_url) {
+                                if (response.reload) {
+                                    const url = new URL(window.location.href);
+                                    url.searchParams.set('tab', currentTabValue);
+                                    window.location.href = url.toString();
+                                } else if (response.is_complete && response.redirect_url) {
                                     window.location.href = response.redirect_url;
                                 } else if (response.next_tab) {
                                     let nextTabIndex = tabs.indexOf(response.next_tab);
@@ -1103,7 +1170,7 @@
                         Swal.fire({
                             icon: 'error',
                             title: 'Validation Error',
-                            text: 'Please check the form for errors',
+                            text: Object.values(errors || {}).flat().join(' ') || 'Please check the form for errors',
                             confirmButtonColor: '#d33'
                         });
                     } else {
@@ -1191,6 +1258,9 @@
         margin-top: 20px;
     }
 
+    .country-choices .choices__list--dropdown, .country-choices .choices__list[aria-expanded] { width: max(100%, 300px); max-width: min(420px, 85vw); }
+    .country-choices .choices__list--dropdown .choices__item, .country-choices .choices__list[aria-expanded] .choices__item { padding: 10px 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .country-choices .choices__list--single .choices__item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .choices {
         margin-bottom: 0;
     }

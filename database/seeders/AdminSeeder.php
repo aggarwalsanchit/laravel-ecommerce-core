@@ -10,6 +10,10 @@ class AdminSeeder extends Seeder
 {
     public function run()
     {
+        if (!app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Demo seeding is restricted to local/testing environments. Use individual production seeders.');
+        }
+
         // =============================================
         // CREATE ADMIN USERS WITH DIFFERENT ROLES
         // =============================================

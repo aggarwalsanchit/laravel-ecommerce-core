@@ -10,9 +10,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "dompdf/dompdf": "^3.1",
         "intervention/image": "^3.11",
         "laravel/framework": "^13.0",
         "laravel/tinker": "^3.0",
+        "razorpay/razorpay": "2.9.3",
         "spatie/laravel-permission": "^7.2"
     },
     "require-dev": {
@@ -25,7 +27,9 @@
     },
     "autoload": {
         "files": [
-            "app/Helpers/WebsiteHelper.php"
+            "app/Helpers/WebsiteHelper.php",
+            "app/Helpers/Helper.php",
+            "app/Helpers/ImageHelper.php"
         ],
         "psr-4": {
             "App\\": "app/",

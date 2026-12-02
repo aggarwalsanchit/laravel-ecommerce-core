@@ -24,6 +24,7 @@ class ImageCompressionService
     {
         $path = null;
         try {
+            $this->validateUpload($file, $folder);
             $image = $this->manager->read($file);
 
             // Get original size
@@ -35,18 +36,18 @@ class ImageCompressionService
             $dimensions = $this->calculateOptimalDimensions($originalWidth, $originalHeight, $maxWidth);
 
             // Resize if needed
-            if ($dimensions['width'] < $originalWidth) {
+            if ($dimensions['width'] < $originalWidth || $dimensions['height'] < $originalHeight) {
                 $image->resize($dimensions['width'], $dimensions['height']);
             }
 
             // Adjust quality based on file size
-            $optimalQuality = $this->calculateOptimalQuality($originalSize, $quality);
+            $optimalQuality = max(1, min(100, (int) $this->calculateOptimalQuality($originalSize, $quality)));
 
             // Encode with optimal quality
-            $encoded = $image->toJpeg($optimalQuality);
+            $encoded = $image->toWebp(min($optimalQuality, MediaSettings::values()['media_quality']));
 
             // Generate filename
-            $filename = time() . '_' . uniqid() . '.jpg';
+            $filename = bin2hex(random_bytes(20)) . '.webp';
             $path = $folder . '/' . $filename;
 
             // Store compressed image
@@ -78,11 +79,11 @@ class ImageCompressionService
                     report($cleanupError);
                 }
             }
-            \Log::error('Image compression failed: ' . $e->getMessage());
+            \Log::warning('Image compression failed', ['exception_type' => get_class($e)]);
 
             return [
                 'success' => false,
-                'error' => $e->getMessage()
+                'error' => 'Image could not be processed. Upload a valid JPEG, PNG or WebP image.'
             ];
         }
     }
@@ -92,18 +93,10 @@ class ImageCompressionService
      */
     protected function calculateOptimalDimensions($width, $height, $maxWidth)
     {
-        if ($width <= $maxWidth) {
-            return ['width' => $width, 'height' => $height];
-        }
-
-        $ratio = $width / $height;
-        $newWidth = $maxWidth;
-        $newHeight = $maxWidth / $ratio;
-
-        return [
-            'width' => round($newWidth),
-            'height' => round($newHeight)
-        ];
+        $limit = max(1, min(MediaSettings::values()['media_dimension'], (int) $maxWidth));
+        $scale = min(1, $limit / max($width, $height));
+        return ['width' => max(1, (int) round($width * $scale)),
+                'height' => max(1, (int) round($height * $scale))];
     }
 
     /**
@@ -145,22 +138,47 @@ class ImageCompressionService
      */
     public function createWebP($file, $folder = 'images', $quality = 80)
     {
+        $path = null;
         try {
+            $this->validateUpload($file, $folder);
             $image = $this->manager->read($file);
+            $dimensions = $this->calculateOptimalDimensions($image->width(), $image->height(), 1920);
+            $image->resize($dimensions['width'], $dimensions['height']);
 
-            $filename = time() . '_' . uniqid() . '.webp';
+            $filename = bin2hex(random_bytes(20)) . '.webp';
             $path = $folder . '/webp/' . $filename;
 
-            $encoded = $image->toWebp($quality);
-            Storage::disk('public')->put($path, $encoded);
+            $encoded = $image->toWebp(max(1, min(MediaSettings::values()['media_quality'], (int) $quality)));
+            if (!Storage::disk('public')->put($path, $encoded)) {
+                throw new \RuntimeException('Image storage write failed.');
+            }
 
             return [
                 'success' => true,
                 'path' => $path,
                 'filename' => $filename
             ];
-        } catch (\Exception $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            if ($path !== null) {
+                try { Storage::disk('public')->delete($path); } catch (\Throwable $ignored) {}
+            }
+            return ['success' => false, 'error' => 'Image could not be processed. Upload a valid JPEG, PNG or WebP image.'];
+        }
+    }
+
+    private function validateUpload($file, $folder): void
+    {
+        if (!$file instanceof UploadedFile || !$file->isValid() || $file->getSize() < 1 || $file->getSize() > MediaSettings::limit() * 1024) {
+            throw new \InvalidArgumentException('Invalid upload.');
+        }
+        if (!is_string($folder) || !preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D', $folder)) {
+            throw new \InvalidArgumentException('Invalid storage folder.');
+        }
+        $info = @getimagesize($file->getRealPath());
+        if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
+            || $info[0] < 1 || $info[1] < 1 || $info[0] > 10000 || $info[1] > 10000
+            || $info[0] * $info[1] > 16000000) {
+            throw new \InvalidArgumentException('Unsupported image or dimensions.');
         }
     }
 

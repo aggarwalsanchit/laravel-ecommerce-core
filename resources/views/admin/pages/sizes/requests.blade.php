@@ -42,7 +42,7 @@
                                     <h6 class="mb-0">Approved</h6>
                                     <h2 class="mb-0">{{ $statistics['total_approved'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-check-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                                     <h6 class="mb-0">Rejected</h6>
                                     <h2 class="mb-0">{{ $statistics['total_rejected'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-x-circle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
                             </div>
                         </div>
                     </div>
@@ -118,7 +118,7 @@
                                     <div class="d-flex gap-2 justify-content-end flex-wrap">
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                                                <i class="ti ti-gender"></i> Gender
+                                                <i class="ti ti-gender-male"></i> Gender
                                             </button>
                                             <ul class="dropdown-menu" id="genderFilter">
                                                 <li><a class="dropdown-item" href="#" data-gender="">All</a></li>
@@ -133,7 +133,7 @@
                             </div>
 
                             {{-- Bulk Actions for Requests --}}
-                            @can('approve_sizes')
+                            @can('edit_sizes')
                             <div class="row mb-3">
                                 <div class="col-12">
                                     <div class="btn-group flex-wrap gap-2">
@@ -143,9 +143,9 @@
                                         <button type="button" class="btn btn-outline-danger btn-sm" onclick="bulkRequestAction('reject')">
                                             <i class="ti ti-x"></i> Reject Selected
                                         </button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="bulkRequestAction('delete')">
+                                        @can('delete_sizes')<button type="button" class="btn btn-outline-secondary btn-sm" onclick="bulkRequestAction('delete')">
                                             <i class="ti ti-trash"></i> Delete Selected
-                                        </button>
+                                        </button>@endcan
                                     </div>
                                 </div>
                             </div>
@@ -153,7 +153,7 @@
 
                             {{-- Requests Table --}}
                             <div class="table-responsive">
-                                <table class="table table-hover">
+                                <table class="table table-hover text-nowrap mb-0">
                                     <thead class="bg-dark-subtle">
                                         <tr>
                                             <th style="width: 50px;"><input type="checkbox" class="form-check-input" id="selectAll"></th>
@@ -219,11 +219,11 @@
                                                             <i class="ti ti-eye"></i>
                                                         </a>
                                                         @if($request->status === 'pending')
-                                                            @can('approve_sizes')
+                                                            @can('edit_sizes')
                                                                 <button type="button" class="btn btn-success" onclick="approveRequest({{ $request->id }})" title="Approve">
                                                                     <i class="ti ti-check"></i>
                                                                 </button>
-                                                                <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $request->id }}, '{{ $request->requested_name }}')" title="Reject">
+                                                                <button type="button" class="btn btn-warning" onclick="showRejectModal({{ $request->id }})" title="Reject">
                                                                     <i class="ti ti-x"></i>
                                                                 </button>
                                                             @endcan
@@ -240,7 +240,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="9" class="text-center py-5">
+                                                <td colspan="9" class="text-center py-5 table-empty">
                                                     <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
                                                     <h5 class="mt-3">No Size Requests Found</h5>
                                                     <p class="text-muted">When vendors request new sizes, they will appear here.</p>
@@ -329,97 +329,9 @@
             });
         });
 
-        function approveRequest(requestId) {
-            Swal.fire({
-                title: 'Approve Size Request?',
-                text: 'This will create a new size and make it available to all vendors.',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url("admin/sizes/requests") }}/' + requestId + '/approve',
-                        type: 'POST',
-                        data: { _token: '{{ csrf_token() }}' },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Approved!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => location.reload());
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to approve request.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
 
-        function showRejectModal(requestId, requestName) {
-            Swal.fire({
-                title: 'Reject Size Request',
-                html: `
-                    <p>Are you sure you want to reject <strong>"${requestName}"</strong>?</p>
-                    <textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>
-                `,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, reject it!',
-                preConfirm: () => {
-                    const reason = document.getElementById('rejectionReason').value;
-                    if (!reason) {
-                        Swal.showValidationMessage('Please provide a rejection reason');
-                        return false;
-                    }
-                    return { reason: reason };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url("admin/sizes/requests") }}/' + requestId + '/reject',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            rejection_reason: result.value.reason
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Rejected!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => location.reload());
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to reject request.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
+
+
 
         function deleteRequest(requestId, requestName) {
             Swal.fire({
@@ -460,80 +372,9 @@
             });
         }
 
-        function bulkRequestAction(action) {
-            let selectedRequests = [];
-            $('.request-checkbox:checked').each(function() {
-                selectedRequests.push($(this).val());
-            });
 
-            if (selectedRequests.length === 0) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'No Selection',
-                    text: 'Please select at least one request.',
-                    confirmButtonColor: '#6c757d'
-                });
-                return;
-            }
-
-            let actionText = '';
-            let confirmColor = '#28a745';
-
-            switch (action) {
-                case 'approve':
-                    actionText = 'approve';
-                    break;
-                case 'reject':
-                    actionText = 'reject';
-                    confirmColor = '#dc3545';
-                    break;
-                case 'delete':
-                    actionText = 'delete';
-                    confirmColor = '#d33';
-                    break;
-            }
-
-            Swal.fire({
-                title: `${actionText.toUpperCase()} Requests?`,
-                text: `Are you sure you want to ${actionText} ${selectedRequests.length} selected request(s)?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: confirmColor,
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: `Yes, ${actionText} them!`
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $('#bulkAction').val(action);
-                    $('#bulkRequestIds').val(JSON.stringify(selectedRequests));
-                    
-                    $.ajax({
-                        url: $('#bulkRequestForm').attr('action'),
-                        type: 'POST',
-                        data: $('#bulkRequestForm').serialize(),
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Success!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => location.reload());
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to process bulk action.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
     </script>
+@include('admin.pages.catalog-review-script', ['catalogReviewKind' => 'sizes'])
 @endpush
 
 @push('styles')
