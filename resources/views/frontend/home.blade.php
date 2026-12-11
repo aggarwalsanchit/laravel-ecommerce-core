@@ -2,8 +2,8 @@
 @section('title','Shop')
 @section('content')
 @foreach($sections as $section)
-@php($key=$section->section_key)
-@php($items=$data[$key])
+@php $key=$section->section_key; @endphp
+@php $items=$data[$key]; @endphp
 @if($key==='banners')
     @forelse($items as $banner)
     <section class="rounded-lg overflow-hidden mb-6 bg-gray-100"><picture>@if($banner->mobile_image)<source media="(max-width: 767px)" srcset="{{ asset('storage/'.$banner->mobile_image) }}">@endif<img loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" class="w-full h-auto" src="{{ asset('storage/'.$banner->desktop_image) }}" alt="{{ $banner->alt_text }}"></picture><div class="p-4"><h2 class="text-2xl font-bold">{{ $banner->title }}</h2><p>{{ $banner->subtitle }}</p>@if($banner->destination && $banner->button_text)<a class="underline" href="{{ $banner->destination }}">{{ $banner->button_text }}</a>@endif</div></section>

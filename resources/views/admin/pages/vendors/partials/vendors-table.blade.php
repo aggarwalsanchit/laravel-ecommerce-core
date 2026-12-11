@@ -1,7 +1,7 @@
 {{-- resources/views/admin/pages/vendors/partials/vendors-table.blade.php --}}
 
-<div class="table-responsive">
-    <table class="table table-hover text-nowrap mb-0">
+<div class="table-responsive panel-directory-scroll" tabindex="0" role="region" aria-label="Vendors table">
+    <table class="table table-hover text-nowrap mb-0 panel-directory-table panel-vendors-table">
         <thead class="bg-dark-subtle">
             <tr>
                 <th class="ps-3" style="width: 50px;">
@@ -154,7 +154,7 @@
             <tr>
                 <td colspan="10" class="text-center py-5 table-empty">
                     <div class="empty-state">
-                        <i class="ti ti-building-store" style="font-size: 48px; opacity: 0.5;"></i>
+                        <i class="ti ti-building-store panel-u4-icon-48"></i>
                         <h5 class="mt-3">No Shops Found</h5>
                         <p class="text-muted">No shops have registered yet.</p>
                     </div>

@@ -2,7 +2,7 @@
 @section('title','Seller Finance')
 @section('content')
 <div class="page-content"><div class="page-container">
-@php($money = fn($paise) => '₹'.number_format($paise / 100, 2))
+@php $money = fn($paise) => '₹'.number_format($paise / 100, 2); @endphp
 <div class="page-title-head d-flex align-items-center mb-3"><div><h4 class="fs-18 text-uppercase fw-bold mb-0">{{ $panel === 'admin' ? 'Seller Settlements' : 'Earnings & Settlements' }}</h4><p class="text-muted mb-0">Centralized customer payments and order-wise seller earnings.</p></div></div>
 @if($panel==='admin')<div class="mb-3"><a class="btn btn-outline-primary" href="{{ route('admin.finance.tax-readiness') }}">GST readiness</a></div>@endif
 <div class="mb-3"><a class="btn btn-primary" href="{{ route($panel.'.finance.statement') }}"><i class="ti ti-download me-1"></i> Download earnings statement (CSV)</a></div>
@@ -16,7 +16,7 @@
 <div class="card"><div class="card-header"><h5 class="card-title mb-0">Order-wise earnings</h5></div><div class="card-body"><form method="GET" class="row g-2"><div class="col-md-6"><input class="form-control" name="q" maxlength="100" value="{{ request('q') }}" placeholder="Search order or shop" aria-label="Search orders"></div><div class="col-auto"><button class="btn btn-primary">Search</button> <a class="btn btn-light" href="{{ route($panel.'.finance.index') }}">Reset</a></div></form></div>
 <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="bg-dark-subtle"><tr><th>Sr.</th><th>Order / shop</th><th>Billing</th><th>Gross / paid / refunded</th><th>Commission</th><th>Seller allocation</th><th>Eligibility</th><th>Settlement test</th></tr></thead><tbody>
 @forelse($rows as $row)
-@php($state = $ledger->state($row))
+@php $state = $ledger->state($row); @endphp
 <tr><td>{{ $rows->firstItem()+$loop->index }}</td><td><div class="fw-semibold text-break">@if(auth($panel)->user()->can($panel==='admin'?'view_all_orders':'view_orders'))<a href="{{ route($panel.'.orders.show',$row->order_number) }}">{{ $row->order_number }}</a>@else{{ $row->order_number }}@endif</div><small class="text-muted">{{ $row->shop_name }}</small></td><td>{{ ucfirst($row->billing_model) }}</td><td><div>{{ $row->currency }} {{ number_format((float)$row->grand_total,2) }}</div><small class="text-success">Paid {{ number_format((float)$row->paid_amount,2) }}</small><br><small class="text-danger">Refund {{ number_format((float)$row->refunded_amount,2) }}</small></td><td>{{ $money($row->commission_paise) }}</td><td>{{ $money($row->seller_paise) }}</td><td><span class="badge {{ $state==='Eligible for review'?'bg-success-subtle text-success':'bg-warning-subtle text-warning' }}">{{ $state }}</span><br><small>{{ $ledger->eligibleAt($row)?->format('d M Y H:i') ?? 'Not delivered' }}</small></td><td>
 @if($row->route_reference)
 <span class="badge bg-info-subtle text-info">Route TEST: {{ $row->route_status }}</span><div class="small text-break">{{ $row->route_transfer_id ?: $row->route_reference }}</div><small>Settlement: {{ $row->route_settlement_status ?: 'Unknown' }}</small><div class="small">{{ $row->route_settlement_id }}</div>

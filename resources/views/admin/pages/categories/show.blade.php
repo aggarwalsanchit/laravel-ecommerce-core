@@ -48,7 +48,7 @@
                             @else
                                 <div class="text-center mb-4">
                                     <div class="bg-light rounded p-4">
-                                        <i class="ti ti-photo-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                        <i class="ti ti-photo-off panel-u4-icon-48"></i>
                                         <p class="text-muted mt-2 mb-0">No main image uploaded</p>
                                     </div>
                                 </div>
@@ -641,7 +641,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-folder-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-folder-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No subcategories found.</p>
                                     @can('create categories')
                                         <a href="{{ route('admin.categories.create') }}?parent={{ $category->id }}"
@@ -706,244 +706,15 @@
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        @if ($category->analytics && $category->analytics->count() > 0)
-            // Analytics Chart
-            const analyticsData = @json($category->analytics->sortBy('date')->values());
-            const ctx = document.getElementById('analyticsChart').getContext('2d');
-
-            new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: analyticsData.map(item => {
-                        const date = new Date(item.date);
-                        return date.toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric'
-                        });
-                    }),
-                    datasets: [{
-                        label: 'Views',
-                        data: analyticsData.map(item => item.view_count),
-                        borderColor: 'rgb(59, 130, 246)',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y'
-                    }, {
-                        label: 'Orders',
-                        data: analyticsData.map(item => item.order_count),
-                        borderColor: 'rgb(34, 197, 94)',
-                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y'
-                    }, {
-                        label: 'Revenue ($)',
-                        data: analyticsData.map(item => item.total_revenue),
-                        borderColor: 'rgb(234, 179, 8)',
-                        backgroundColor: 'rgba(234, 179, 8, 0.1)',
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y1'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    interaction: {
-                        mode: 'index',
-                        intersect: false,
-                    },
-                    plugins: {
-                        legend: {
-                            position: 'top',
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    let label = context.dataset.label || '';
-                                    let value = context.raw;
-                                    if (context.dataset.label === 'Revenue ($)') {
-                                        return label + ': $' + value.toLocaleString();
-                                    }
-                                    return label + ': ' + value.toLocaleString();
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            title: {
-                                display: true,
-                                text: 'Views & Orders',
-                                color: '#6c757d'
-                            },
-                            ticks: {
-                                callback: function(value) {
-                                    return value.toLocaleString();
-                                }
-                            }
-                        },
-                        y1: {
-                            beginAtZero: true,
-                            position: 'right',
-                            title: {
-                                display: true,
-                                text: 'Revenue ($)',
-                                color: '#6c757d'
-                            },
-                            ticks: {
-                                callback: function(value) {
-                                    return '$' + value.toLocaleString();
-                                }
-                            },
-                            grid: {
-                                drawOnChartArea: false,
-                            }
-                        }
-                    }
-                }
-            });
-        @endif
-
-        // Approve Category
-        function approveCategory(categoryId) {
-            Swal.fire({
-                title: 'Approve Category?',
-                text: 'Are you sure you want to approve this category?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/categories') }}/' + categoryId + '/approve',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}'
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Approved!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message ||
-                                    'Failed to approve category.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        // Show Reject Modal
-        function showRejectModal(categoryId) {
-            Swal.fire({
-                title: 'Reject Category',
-                html: `
-                    <p>Please provide a reason for rejection:</p>
-                    <textarea id="rejectionReason" class="swal2-textarea" placeholder="Enter rejection reason..." rows="3"></textarea>
-                `,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, reject it!',
-                preConfirm: () => {
-                    const reason = document.getElementById('rejectionReason').value;
-                    if (!reason) {
-                        Swal.showValidationMessage('Please provide a rejection reason');
-                        return false;
-                    }
-                    return {
-                        reason: reason
-                    };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/categories') }}/' + categoryId + '/reject',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            rejection_reason: result.value.reason
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Rejected!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to reject category.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-categories-show-3.js') }}?v=d1013428f6"
+        data-u4-0="{{ json_encode(($category->analytics && $category->analytics->count() > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode((($category->analytics && $category->analytics->count() > 0) ? ($category->analytics->sortBy('date')->values()) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode((url('admin/categories')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode((url('admin/categories')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-5="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .bg-primary-subtle {
-            background-color: rgba(59, 130, 246, 0.1);
-        }
-
-        .bg-success-subtle {
-            background-color: rgba(34, 197, 94, 0.1);
-        }
-
-        .bg-warning-subtle {
-            background-color: rgba(234, 179, 8, 0.1);
-        }
-
-        .bg-info-subtle {
-            background-color: rgba(14, 165, 233, 0.1);
-        }
-
-        .bg-danger-subtle {
-            background-color: rgba(220, 53, 69, 0.1);
-        }
-
-        .table-borderless td,
-        .table-borderless th {
-            padding: 0.5rem 0;
-        }
-
-        .display-4 {
-            font-size: 2.5rem;
-            font-weight: 300;
-            line-height: 1.2;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-categories-show-89ca2440f5.css') }}?v=89ca2440f5">
 @endpush

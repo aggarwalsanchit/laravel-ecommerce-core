@@ -1,0 +1,1 @@
+Extract into Laravel root after blade-syntax-repair.zip. Run php artisan view:clear and php artisan view:cache. Refresh browser. Tables keep all columns and scroll horizontally on smaller screens. No database changes. Browser testing required.

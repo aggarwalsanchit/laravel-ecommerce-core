@@ -18,6 +18,7 @@ class Product extends Model
     protected $table = 'products';
 
     protected $fillable = [
+        'show_size_guide','size_guide_text','preparation_days',
         'name',
         'slug',
         'short_description',
@@ -69,6 +70,7 @@ class Product extends Model
     ];
 
     protected $casts = [
+        'show_size_guide'=>'boolean','preparation_days'=>'integer',
         'highlights' => 'array',
         'is_wholesale' => 'boolean',
         'is_range' => 'boolean',
@@ -232,6 +234,9 @@ class Product extends Model
     protected static function boot()
     {
         parent::boot();
+        static::updating(function ($product) {
+            if ($product->isDirty('slug')) \App\Services\ProductSeoSlug::remember($product);
+        });
         static::creating(function ($product) {
             if (empty($product->slug)) {
                 $product->slug = Str::slug($product->name);

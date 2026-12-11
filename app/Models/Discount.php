@@ -94,6 +94,9 @@ class Discount extends Model
             case 'products':
                 return in_array($product->id, $this->target_ids);
 
+            case 'brands':
+                return in_array((int)$product->brand_id, array_map('intval',$this->target_ids), true);
+
             case 'categories':
                 return in_array($product->primary_category_id, $this->target_ids) || $product->categories()->whereIn('categories.id', $this->target_ids)->exists();
 

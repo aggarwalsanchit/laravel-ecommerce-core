@@ -147,7 +147,8 @@
                                         <option value="subcategories"
                                             {{ $discount->target_type == 'subcategories' ? 'selected' : '' }}>Subcategories
                                         </option>
-                                        <option value="colors" {{ $discount->target_type == 'colors' ? 'selected' : '' }}>
+                                        <option value="brands" @selected($discount->target_type==='brands')>Brands</option>
+<option value="colors" {{ $discount->target_type == 'colors' ? 'selected' : '' }}>
                                             Colors</option>
                                         <option value="sizes" {{ $discount->target_type == 'sizes' ? 'selected' : '' }}>
                                             Sizes</option>
@@ -189,7 +190,8 @@
                                 </div>
 
                                 <!-- Categories Target -->
-                                <div id="categoriesTarget"
+                                <div id="brandsTarget" style="display:none"><label class="form-label">Select Brands</label><select class="form-control" name="target_ids[]" multiple id="brandsSelect">@foreach(\App\Models\Brand::where('status',true)->orderBy('name')->get() as $brand)<option value="{{ $brand->id }}" @selected($discount->target_type==='brands' && in_array($brand->id,$discount->target_ids??[]))>{{ $brand->name }}</option>@endforeach</select></div>
+<div id="categoriesTarget"
                                     style="{{ $discount->target_type == 'categories' ? '' : 'display: none;' }}">
                                     <div class="mb-3">
                                         <label class="form-label">Select Categories</label>
@@ -463,173 +465,9 @@
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" rel="stylesheet">
 
-    <script>
-        $(document).ready(function() {
-            // Initialize Choices for multiselects
-            if (typeof Choices !== 'undefined') {
-                new Choices('#productsSelect', {
-                    removeItemButton: true,
-                    searchEnabled: true
-                });
-                new Choices('#categoriesSelect', {
-                    removeItemButton: true,
-                    searchEnabled: true
-                });
-                new Choices('#subcategoriesSelect', {
-                    removeItemButton: true,
-                    searchEnabled: true
-                });
-                new Choices('#colorsSelect', {
-                    removeItemButton: true,
-                    searchEnabled: true
-                });
-                new Choices('#sizesSelect', {
-                    removeItemButton: true,
-                    searchEnabled: true
-                });
-                new Choices('#userGroupsSelect', {
-                    removeItemButton: true,
-                    searchEnabled: true
-                });
-            }
-
-            let attributeValuesChoices = null;
-
-            // Show/hide discount type fields
-            $('#discountType').on('change', function() {
-                let type = $(this).val();
-                $('#discountValueDiv, #buyXGetYDiv, #freeShippingDiv').hide();
-
-                if (type === 'percentage' || type === 'fixed_amount') {
-                    $('#discountValueDiv').show();
-                    $('#discountValueLabel').text(type === 'percentage' ? 'Percentage (%)' :
-                        'Fixed Amount ($)');
-                } else if (type === 'buy_x_get_y') {
-                    $('#buyXGetYDiv').show();
-                } else if (type === 'free_shipping') {
-                    $('#freeShippingDiv').show();
-                }
-            });
-
-            // Show/hide target sections
-            $('#targetType').on('change', function() {
-                let target = $(this).val();
-                $('[id$="Target"]').hide();
-
-                if (target === 'products') $('#productsTarget').show();
-                else if (target === 'categories') $('#categoriesTarget').show();
-                else if (target === 'subcategories') $('#subcategoriesTarget').show();
-                else if (target === 'colors') $('#colorsTarget').show();
-                else if (target === 'sizes') $('#sizesTarget').show();
-                else if (target === 'custom_attributes') $('#customAttributesTarget').show();
-                else if (target === 'user_groups') $('#userGroupsTarget').show();
-                else if (target === 'holiday_special') $('#holidaySpecialTarget').show();
-                else if (target === 'clearance') $('#clearanceTarget').show();
-            });
-
-            // Load attribute values dynamically when attribute is selected
-            $('#attributeSelect').on('change', function() {
-                let attributeId = $(this).val();
-                let $valuesSelect = $('#attributeValuesSelect');
-
-                if (!attributeId) {
-                    $valuesSelect.prop('disabled', true).html('<option>First select an attribute</option>');
-                    if (attributeValuesChoices) attributeValuesChoices.destroy();
-                    return;
-                }
-
-                // Fixed URL - using the correct route with parameter
-                $.ajax({
-                    url: '{{ route('admin.discounts.attribute-values', ':attributeId') }}'.replace(
-                        ':attributeId', attributeId),
-                    type: 'GET',
-                    success: function(values) {
-                        $valuesSelect.prop('disabled', false).empty();
-
-                        if (values.length === 0) {
-                            $valuesSelect.html(
-                                '<option>No values found for this attribute</option>');
-                        } else {
-                            $.each(values, function(index, value) {
-                                $valuesSelect.append('<option value="' + value.id +
-                                    '">' + value.value + '</option>');
-                            });
-                        }
-
-                        // Reinitialize Choices
-                        if (attributeValuesChoices) attributeValuesChoices.destroy();
-                        attributeValuesChoices = new Choices($valuesSelect[0], {
-                            removeItemButton: true,
-                            searchEnabled: true
-                        });
-
-                        // Set selected values for edit
-                        let selectedValues = @json($selectedAttributeValueIds ?? []);
-                        if (selectedValues && selectedValues.length > 0) {
-                            attributeValuesChoices.setValue(selectedValues);
-                        }
-                    },
-                    error: function(xhr) {
-                        console.error('Error loading attribute values:', xhr);
-                        $valuesSelect.prop('disabled', false).html(
-                            '<option>Error loading values</option>');
-                    }
-                });
-            });
-
-            // Form submission
-            $('#discountForm').on('submit', function(e) {
-                e.preventDefault();
-                let btn = $('#submitBtn');
-                btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Updating...').prop(
-                    'disabled', true);
-
-                let formData = new FormData(this);
-                formData.append('_method', 'PUT');
-
-                $.ajax({
-                    url: '{{ route('admin.discounts.update', $discount->id) }}',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    success: function(response) {
-                        if (response.success) {
-                            Swal.fire({
-                                    icon: 'success',
-                                    title: 'Success!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                })
-                                .then(() => window.location.href =
-                                    '{{ route('admin.discounts.index') }}');
-                        }
-                    },
-                    error: function(xhr) {
-                        if (xhr.status === 422) {
-                            let errors = xhr.responseJSON.errors;
-                            let errorMsg = '';
-                            $.each(errors, function(field, messages) {
-                                errorMsg += messages[0] + '\n';
-                            });
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Validation Error!',
-                                text: errorMsg
-                            });
-                        } else {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message ||
-                                    'Something went wrong.'
-                            });
-                        }
-                        btn.html('Update Discount').prop('disabled', false);
-                    }
-                });
-            });
-        });
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-discounts-edit-2.js') }}?v=a83fbaaec6"
+        data-u4-0="{{ json_encode((route('admin.discounts.attribute-values', ':attributeId')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(($selectedAttributeValueIds ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode((route('admin.discounts.update', $discount->id)), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode((route('admin.discounts.index')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush

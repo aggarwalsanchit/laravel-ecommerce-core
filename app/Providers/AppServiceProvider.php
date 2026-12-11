@@ -39,6 +39,24 @@ class AppServiceProvider extends ServiceProvider
             $view->with('websiteSettings', $settings);
         });
 
+        // Shared header/footer for private storefront pages; homepage and product controllers already supply their own data.
+        View::composer('storefront.layouts.app', function ($view) {
+            if (isset($view->getData()['configuration'])) return;
+            $layouts=app(\App\Services\StorefrontLayouts::class);
+            $catalog=$layouts->catalog();
+            $view->with([
+                'configuration'=>$layouts->current($catalog,app(\App\Services\HomepageSections::class)),
+                'sections'=>collect(), 'data'=>[], 'draftPreview'=>false,
+                'navigationCategories'=>\App\Models\Category::active()->whereNull('parent_id')->orderBy('name')->limit(20)->get(['id','name']),
+            ]);
+        });
+        // Inject context on the footer view itself, even when an alias or preview includes it.
+        View::composer('storefront.footers.*', function ($view) {
+            $data = $view->getData();
+            if (isset($data['sfFooterSocial'], $data['sfFooterLinks'], $data['sfFooterOnline'], $data['siteName'])) return;
+            $settings = $data['websiteSettings'] ?? null;
+            $view->with(app(\App\Services\StorefrontFooter::class)->data($settings));
+        });
         // SweetAlert directive
         Blade::directive('sweetalert', function () {
             return <<<'blade'

@@ -111,7 +111,7 @@
                                 @endforeach
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-key-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-key-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No permissions assigned to this role.</p>
                                     @can('assign permissions')
                                         <a href="{{ route('admin.roles.assign-permissions', $role->id) }}"
@@ -191,7 +191,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-user-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-user-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No users have this role assigned.</p>
                                 </div>
                             @endif

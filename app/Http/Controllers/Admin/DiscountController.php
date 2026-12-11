@@ -70,10 +70,36 @@ class DiscountController extends Controller implements HasMiddleware
         return response()->json(['success' => true, 'message' => 'Bulk action completed.']);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $discounts = Discount::orderBy('created_at', 'desc')->paginate(15);
-        return view('admin.pages.discounts.index', compact('discounts'));
+        $types = ['percentage' => 'Percentage', 'fixed_amount' => 'Fixed amount', 'buy_x_get_y' => 'Buy X Get Y', 'free_shipping' => 'Free shipping'];
+        $targets = ['all_products' => 'All products', 'products' => 'Products', 'categories' => 'Categories', 'subcategories' => 'Subcategories', 'brands' => 'Brands', 'colors' => 'Colors', 'sizes' => 'Sizes', 'custom_attributes' => 'Custom attributes', 'user_groups' => 'User groups', 'min_purchase' => 'Minimum purchase', 'first_purchase' => 'First purchase', 'holiday_special' => 'Holiday special', 'clearance' => 'Clearance'];
+        $statuses = ['active' => 'Active', 'inactive' => 'Inactive', 'scheduled' => 'Scheduled', 'expired' => 'Expired'];
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:255',
+            'type' => ['nullable', Rule::in(array_keys($types))],
+            'target' => ['nullable', Rule::in(array_keys($targets))],
+            'status' => ['nullable', Rule::in(array_keys($statuses))],
+        ]);
+        $query = Discount::query();
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%'.$search.'%')->orWhere('code', 'like', '%'.$search.'%');
+                if (ctype_digit($search)) $q->orWhere('id', $search);
+            });
+        }
+        if (!empty($filters['type'])) $query->where('discount_type', $filters['type']);
+        if (!empty($filters['target'])) $query->where('target_type', $filters['target']);
+        $statusAt = now();
+        switch ($filters['status'] ?? '') {
+            case 'inactive': $query->where('status', false); break;
+            case 'expired': $query->where('status', true)->where('end_date', '<', $statusAt); break;
+            case 'scheduled': $query->where('status', true)->where('start_date', '>', $statusAt)->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $statusAt)); break;
+            case 'active': $query->where('status', true)->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', $statusAt))->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $statusAt)); break;
+        }
+        $discounts = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(15)->appends($filters);
+        return view('admin.pages.discounts.index', compact('discounts', 'types', 'targets', 'statuses', 'filters', 'statusAt'));
     }
 
     public function create()
@@ -102,7 +128,7 @@ class DiscountController extends Controller implements HasMiddleware
             'buy_quantity' => 'required_if:discount_type,buy_x_get_y|nullable|integer|min:1',
             'get_quantity' => 'required_if:discount_type,buy_x_get_y|nullable|integer|min:1',
             'free_shipping_only' => 'boolean',
-            'target_type' => 'required|in:all_products,products,categories,subcategories,colors,sizes,custom_attributes,user_groups,min_purchase,first_purchase,holiday_special,clearance',
+            'target_type' => 'required|in:all_products,products,categories,subcategories,brands,colors,sizes,custom_attributes,user_groups,min_purchase,first_purchase,holiday_special,clearance',
             'target_ids' => 'nullable|array',
             'target_ids.*' => 'integer|distinct',
             'attribute_id' => 'required_if:target_type,custom_attributes|nullable|exists:attributes,id',
@@ -209,7 +235,7 @@ class DiscountController extends Controller implements HasMiddleware
             'buy_quantity' => 'required_if:discount_type,buy_x_get_y|nullable|integer|min:1',
             'get_quantity' => 'required_if:discount_type,buy_x_get_y|nullable|integer|min:1',
             'free_shipping_only' => 'boolean',
-            'target_type' => 'required|in:all_products,products,categories,subcategories,colors,sizes,custom_attributes,user_groups,min_purchase,first_purchase,holiday_special,clearance',
+            'target_type' => 'required|in:all_products,products,categories,subcategories,brands,colors,sizes,custom_attributes,user_groups,min_purchase,first_purchase,holiday_special,clearance',
             'target_ids' => 'nullable|array',
             'target_ids.*' => 'integer|distinct',
             'attribute_id' => 'required_if:target_type,custom_attributes|nullable|exists:attributes,id',
@@ -309,6 +335,7 @@ class DiscountController extends Controller implements HasMiddleware
     private function validateTargets(array $data): void
     {
         $fail = fn($field, $message) => throw ValidationException::withMessages([$field => $message]);
+        if ($data['discount_type'] === 'buy_x_get_y' && (!in_array($data['target_type'], ['products','categories','subcategories','brands','colors','sizes','custom_attributes'], true) || ($data['buy_quantity'] ?? 0) + ($data['get_quantity'] ?? 0) > 1000 || !empty($data['free_shipping_only']))) $fail('target_type', 'Buy X Get Y requires a supported catalog target and a combined quantity of at most 1000.');
         if ($data['discount_type'] === 'percentage' && $data['discount_value'] > 100) $fail('discount_value', 'Percentage cannot exceed 100.');
         if (!empty($data['stackable'])) $fail('stackable', 'Stacking is not supported yet.');
         if (!empty($data['max_usage_per_user'])) $fail('max_usage_per_user', 'Per-user redemption tracking is not implemented yet.');
@@ -320,7 +347,7 @@ class DiscountController extends Controller implements HasMiddleware
             $attribute = Attribute::where('status', true)->find($data['attribute_id']);
             if (!$attribute || !$ids || $attribute->values()->where('status', true)->whereIn('id', $ids)->count() !== count(array_unique($ids))) $fail('attribute_value_ids', 'Select active values belonging to the selected attribute.');
         }
-        $models = ['products' => Product::class, 'categories' => Category::class, 'subcategories' => Category::class, 'colors' => Color::class, 'sizes' => Size::class];
+        $models = ['products' => Product::class, 'categories' => Category::class, 'subcategories' => Category::class, 'brands' => \App\Models\Brand::class, 'colors' => Color::class, 'sizes' => Size::class];
         if (isset($models[$data['target_type']])) {
             $ids = $data['target_ids'] ?? [];
             $query = $models[$data['target_type']]::query()->where('status', true);

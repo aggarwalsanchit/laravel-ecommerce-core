@@ -10,8 +10,13 @@ class WebsiteSetting extends Model
     protected $table = 'website_settings';
 
     protected $fillable = [
+        'show_detail_delivery','show_detail_return','show_delivery_pin','show_detail_payment_methods',
+        'show_detail_description', 'show_detail_viewers', 'detail_viewer_mode', 'detail_delivery_text', 'detail_return_text', 'detail_payment_icons',
+        'show_product_ratings',
+        'show_detail_ratings', 'show_detail_cart_activity', 'detail_cart_activity_mode',
         'media_upload_mb', 'media_quality', 'media_dimension', 'guest_checkout_enabled', 'receipt_brand_name', 'receipt_footer_text',
         // Basic Information
+        'frontend_display_mode', 'map_provider', 'map_daily_limit',
         'website_name',
         'website_tagline',
         'website_description',
@@ -90,6 +95,11 @@ class WebsiteSetting extends Model
     ];
 
     protected $casts = [
+        'show_detail_delivery'=>'boolean','show_detail_return'=>'boolean','show_delivery_pin'=>'boolean','show_detail_payment_methods'=>'boolean',
+        'show_detail_description'=>'boolean', 'show_detail_viewers'=>'boolean',
+        'show_product_ratings' => 'boolean',
+        'show_detail_ratings' => 'boolean',
+        'show_detail_cart_activity' => 'boolean',
         'guest_checkout_enabled' => 'boolean',
         'payment_methods' => 'array',
         'business_hours' => 'array',
@@ -150,6 +160,16 @@ class WebsiteSetting extends Model
             $request->attributes->set('_website_settings_loaded', true);
         }
         return $request->attributes->get('_website_settings_value');
+    }
+
+    public static function showProductRatings(): bool
+    {
+        return (bool) (self::current()?->show_product_ratings ?? false);
+    }
+
+    public static function showDetailRatings(): bool
+    {
+        return (bool) (self::current()?->show_detail_ratings ?? false);
     }
 
     public static function clearCache()

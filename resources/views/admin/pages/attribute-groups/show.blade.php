@@ -238,7 +238,7 @@
                             </div>
                         @else
                             <div class="text-center py-4">
-                                <i class="ti ti-list-details" style="font-size: 48px; opacity: 0.5;"></i>
+                                <i class="ti ti-list-details panel-u4-icon-48"></i>
                                 <p class="text-muted mt-2">No attributes in this group yet.</p>
                                 <a href="{{ route('admin.attributes.create') }}?group_id={{ $attribute_group->id }}" class="btn btn-sm btn-primary">
                                     <i class="ti ti-plus"></i> Add Attribute to this Group
@@ -275,7 +275,7 @@
                             </div>
                         @else
                             <div class="text-center py-4">
-                                <i class="ti ti-folder-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                <i class="ti ti-folder-off panel-u4-icon-48"></i>
                                 <p class="text-muted mt-2">No categories associated with this group.</p>
                             </div>
                         @endif
@@ -311,107 +311,10 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-function approveGroup(groupId) {
-    Swal.fire({
-        title: 'Approve Group?',
-        text: 'Are you sure you want to approve this attribute group?',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, approve it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/attribute-groups/requests") }}/' + groupId + '/approve',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}' },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Approved!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to approve group.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-
-function showRejectModal(groupId) {
-    Swal.fire({
-        title: 'Reject Group',
-        html: '<textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, reject it!',
-        preConfirm: () => {
-            const reason = document.getElementById('rejectionReason').value;
-            if (!reason) {
-                Swal.showValidationMessage('Please provide a rejection reason');
-                return false;
-            }
-            return { reason: reason };
-        }
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/attribute-groups/requests") }}/' + groupId + '/reject',
-                type: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    rejection_reason: result.value.reason
-                },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Rejected!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to reject group.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-</script>
+<span hidden id="phase1-4df2f2bc7479" data-v0="{{ url("admin/attribute-groups/requests") }}" data-v1="{{ csrf_token() }}" data-v2="{{ url("admin/attribute-groups/requests") }}" data-v3="{{ csrf_token() }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/admin-pages-attribute-groups-show-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .btn-group-sm .btn {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-attribute-groups-show-56c2a880be.css') }}?v=56c2a880be">
 @endpush

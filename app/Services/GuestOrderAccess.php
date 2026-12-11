@@ -8,7 +8,7 @@ class GuestOrderAccess {
  }
  public static function link(Order $order):?string {
   $batch=self::batch($order); if(!$batch || $order->user_id!==null)return null;
-  return URL::temporarySignedRoute('frontend.guest.track',now()->addHours(24),['order'=>$order->getRouteKey(),'proof'=>hash('sha256',$batch->secret_hash.'|'.$batch->verified_email)]);
+  return URL::temporarySignedRoute(StorefrontPages::active()?'frontend.storefront.guest.track':'frontend.guest.track',now()->addHours(24),['order'=>$order->getRouteKey(),'proof'=>hash('sha256',$batch->secret_hash.'|'.$batch->verified_email)]);
  }
  public static function claim(User $user):int {
   if(!$user->is_active || !$user->email_verified_at)return 0;

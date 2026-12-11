@@ -202,39 +202,6 @@
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        function cancelRequest(requestId, requestName) {
-            Swal.fire({
-                title: 'Cancel Request?',
-                text: `Are you sure you want to cancel the request for "${requestName}"?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, cancel it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let form = $('#cancelForm');
-                    form.attr('action', '{{ url('vendor/brands/requests') }}/' + requestId);
-                    $.ajax({
-                        url: form.attr('action'),
-                        type: 'POST',
-                        data: form.serialize(),
-                        success: function(response) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Cancelled!',
-                                text: 'Request cancelled successfully.',
-                                timer: 1500,
-                                showConfirmButton: false
-                            }).then(() => {
-                                window.location.href =
-                                    '{{ route('vendor.brands.requests.index') }}';
-                            });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <span hidden id="phase1-ee34fd647d66" data-v0="{{ url('vendor/brands/requests') }}" data-v1="{{ route('vendor.brands.requests.index') }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-brands-request-details-phase1-1.js') }}?v=phase1-1"></script>
 @endpush

@@ -4,7 +4,7 @@
 @section('title', 'Product Details - ' . ($product->name ?? 'Not Found'))
 
 @section('content')
-    <div class="page-content">
+    <div class="page-content" data-panel-ajax-region="product-review">
         <div class="page-container">
             <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
                 <div class="flex-grow-1">
@@ -22,9 +22,9 @@
             @if($product->approval_status === 'pending' && auth('admin')->user()->can('edit_all_products') && auth('admin')->user()->can('view_all_products'))
             <div class="card mb-3"><div class="card-header"><h5 class="card-title mb-0">Product Review</h5></div><div class="card-body">
                 @if($errors->any()) <div class="alert alert-danger">{{ $errors->first() }}</div> @endif
-                <div class="row g-3"><div class="col-md-6"><form method="POST" action="{{ route('admin.products.approve', $product->id) }}">@csrf
+                <div class="row g-3"><div class="col-md-6"><form data-panel-ajax-mutation method="POST" action="{{ route('admin.products.approve', $product->id) }}">@csrf
                 <label class="form-label">Acceptance note</label><textarea class="form-control mb-2" name="approval_note" required maxlength="500" rows="2"></textarea><button type="submit" class="btn btn-success">Accept Product</button></form></div>
-                <div class="col-md-6"><form method="POST" action="{{ route('admin.products.reject', $product->id) }}">@csrf
+                <div class="col-md-6"><form data-panel-ajax-mutation method="POST" action="{{ route('admin.products.reject', $product->id) }}">@csrf
                 <label class="form-label">Rejection note</label><textarea class="form-control mb-2" name="rejection_reason" required maxlength="500" rows="2"></textarea><button type="submit" class="btn btn-danger">Reject Product</button></form></div></div>
             </div></div>@endif
             @if($product->approval_note)<div class="alert alert-success">Admin review note: {{ $product->approval_note }}</div>@endif
@@ -63,7 +63,7 @@
                             @else
                                 <div class="text-center py-4">
                                     <div class="bg-light rounded p-4">
-                                        <i class="ti ti-photo-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                        <i class="ti ti-photo-off panel-u4-icon-48"></i>
                                         <p class="text-muted mt-2 mb-0">No images uploaded</p>
                                     </div>
                                 </div>
@@ -586,26 +586,5 @@
 @endsection
 
 @push('styles')
-    <style>
-        .bg-primary-subtle {
-            background-color: rgba(59, 130, 246, 0.1);
-        }
-
-        .bg-success-subtle {
-            background-color: rgba(34, 197, 94, 0.1);
-        }
-
-        .bg-warning-subtle {
-            background-color: rgba(234, 179, 8, 0.1);
-        }
-
-        .bg-info-subtle {
-            background-color: rgba(14, 165, 233, 0.1);
-        }
-
-        .table-borderless td,
-        .table-borderless th {
-            padding: 0.5rem 0;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-products-show-5237777702.css') }}?v=5237777702">
 @endpush

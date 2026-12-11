@@ -116,6 +116,36 @@ class VendorApprovedController extends Controller implements HasMiddleware
         return view('marketplace.pages.profile.complete', compact('verifiedProfile', 'profileReviews', 'shop', 'vendor', 'completionPercentage', 'countries', 'states', 'businessTypes', 'mainCategories', 'selectedCategories', 'reviewDocuments'));
     }
 
+    public function checkTaxIdentifiers(Request $request)
+    {
+        $actor = Auth::guard('vendor')->user();
+        $vendor = $actor?->shop?->isVerified() ? $this->verifiedOwner() : $this->onboardingOwner();
+        $data = $request->validate(['pan_number'=>'required|string|max:10','gst_number'=>'nullable|string|max:15','gst_type'=>'nullable|in:regular,composition,casual,unregistered','gst_registration_date'=>'nullable|date_format:Y-m-d|before_or_equal:today']);
+        return response()->json(\App\Services\IndianTaxChecks::inspect($data, (int)$vendor->shop_id))->header('Cache-Control', 'no-store');
+    }
+
+    public function checkIfsc(Request $request)
+    {
+        $actor = Auth::guard('vendor')->user();
+        $actor?->shop?->isVerified() ? $this->verifiedOwner() : $this->onboardingOwner();
+        $data = $request->validate(['ifsc_code'=>'required|string|size:11']);
+        return response()->json(\App\Services\VendorRegistrationChecks::ifsc(strtoupper(trim($data['ifsc_code']))))->header('Cache-Control','no-store');
+    }
+
+    private function normalizeBank(Request $request): void
+    {
+        foreach (['ifsc_code','swift_code'] as $field) {
+            if ($request->has($field)) $request->merge([$field => \App\Services\IndianTaxChecks::normalize($request->input($field))]);
+        }
+    }
+
+    private function normalizeTax(Request $request): void
+    {
+        foreach (['pan_number','gst_number'] as $field) {
+            if ($request->has($field)) $request->merge([$field => \App\Services\IndianTaxChecks::normalize($request->input($field))]);
+        }
+    }
+
     public function saveTab(Request $request)
     {
         $vendor = $this->onboardingOwner();
@@ -137,8 +167,12 @@ class VendorApprovedController extends Controller implements HasMiddleware
             ]);
         }
 
+        if ($tab === 'tax') $this->normalizeTax($request);
+        if ($tab === 'bank') $this->normalizeBank($request);
         $rules = $this->getValidationRules($tab);
         $validated = $request->validate($rules);
+        if ($tab === 'tax') \App\Services\IndianTaxChecks::enforce($validated, (int)$vendor->shop_id);
+        if ($tab === 'bank' && Country::find($vendor->shop->shop_country)?->iso2 === 'IN') \App\Services\VendorRegistrationChecks::enforceBank($validated);
 
         try {
 
@@ -165,6 +199,13 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 );
 
                 $wasComplete = self::calculateCompletion($shop)['is_ready'];
+                $previous = match ($tab) {
+                    'tax' => $shop->taxInfo?->only(['pan_number','pan_holder_name','gst_number','gst_type']),
+                    'bank' => $shop->bankInfo?->only(['account_number','account_holder_name','ifsc_code']),
+                    'shop' => $shop->only(['shop_address','shop_city','shop_state','shop_country','shop_postal_code']),
+                    'personal' => ['name'=>$vendor->name],
+                    default => null,
+                };
                 switch ($tab) {
 
                     case 'personal':
@@ -187,6 +228,26 @@ class VendorApprovedController extends Controller implements HasMiddleware
                     case 'documents':
                         $this->saveDocumentsTab($shop, $request);
                         break;
+                }
+
+                if ($previous !== null) {
+                    $current = match ($tab) {
+                        'tax' => $shop->taxInfo()->first()?->only(array_keys($previous)),
+                        'bank' => $shop->bankInfo()->first()?->only(array_keys($previous)),
+                        'shop' => $shop->only(array_keys($previous)),
+                        'personal' => ['name'=>$vendor->fresh()->name],
+                        default => $previous,
+                    };
+                    if ($previous != $current) {
+                        $types = match ($tab) {
+                            'tax' => ['pan_card','gst_certificate'],
+                            'bank' => ['cancelled_cheque','bank_statement'],
+                            'shop' => ['address_proof'],
+                            'personal' => ['identity_proof'],
+                            default => [],
+                        };
+                        ShopDocument::where('shop_id',$shop->id)->whereIn('document_type',$types)->where('verification_status','verified')->update(['verification_status'=>'pending','reviewed_at'=>null,'reviewed_by'=>null,'review_notes'=>null]);
+                    }
                 }
 
                 // Recalculate mandatory profile completion
@@ -272,16 +333,20 @@ class VendorApprovedController extends Controller implements HasMiddleware
         $tab = $request->validate(['tab' => 'required|in:personal,shop,tax,bank,documents'])['tab'];
         // Keep established storefront URLs stable when editing shop name.
         if ($tab === 'shop') $request->merge(['shop_slug' => $vendor->shop->shop_slug]);
+        if ($tab === 'tax') $this->normalizeTax($request);
+        if ($tab === 'bank') $this->normalizeBank($request);
         $rules = $this->getValidationRules($tab);
         if ($tab === 'tax') {
             $rules['gst_type'] = 'nullable|in:regular,composition,casual,unregistered';
-            $rules['gst_registration_date'] = 'nullable|date_format:Y-m-d';
-            $rules['business_registration_date'] = 'required|date_format:Y-m-d';
+            $rules['gst_registration_date'] = 'nullable|date_format:Y-m-d|before_or_equal:today';
+            $rules['business_registration_date'] = 'required|date_format:Y-m-d|before_or_equal:today';
         }
         if (in_array($tab, ['tax', 'bank'], true)) {
             foreach ($rules as $key => $rule) $rules[$key] = 'present|' . $rule . (str_contains($rule, 'string') || str_contains($rule, 'email') ? '|max:255' : '');
         }
         $data = $request->validate($rules);
+        if ($tab === 'tax') \App\Services\IndianTaxChecks::enforce($data, (int)$vendor->shop_id);
+        if ($tab === 'bank' && Country::find($vendor->shop->shop_country)?->iso2 === 'IN') \App\Services\VendorRegistrationChecks::enforceBank($data);
         $result = DB::transaction(function () use ($vendor, $request, $tab, $data) {
             $shop = Shop::lockForUpdate()->findOrFail($vendor->shop_id);
             $currentVendor = $vendor->fresh();
@@ -370,19 +435,21 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 'shop_description' => 'nullable|string',
                 'shop_logo' => [Rule::requiredIf(fn() => !auth('vendor')->user()->shop->shop_logo || !Storage::disk('public')->exists(auth('vendor')->user()->shop->shop_logo)), 'nullable', 'image', 'mimes:jpeg,png,jpg', 'max:'.\App\Services\MediaSettings::limit(2048).''],
                 'shop_banner' => 'nullable|image|mimes:jpeg,png,jpg|max:'.\App\Services\MediaSettings::limit(2048).'',
-                'shop_email' => 'required|email',
+                'shop_email' => 'required|email|max:255',
                 'country_id' => 'required|exists:countries,id',
-                'shop_phone_code' => 'required|string|max:20',
-                'shop_phone' => 'required|string|max:20',
+                'shop_phone_code' => ['required','string','max:20',function($attribute,$value,$fail) { if (Country::find(request('country_id'))?->iso2 === 'IN' && !in_array($value,['91','+91'],true)) $fail('India phone code must be +91.'); }],
+                'shop_phone' => ['required','string','max:20',function($attribute,$value,$fail) { if (Country::find(request('country_id'))?->iso2 === 'IN' && !preg_match('/^[0-9]{10}$/D', $value)) $fail('Enter a 10-digit Indian phone number without country code.'); }],
                 'shop_whatsapp' => 'nullable|string|max:20',
-                'shop_website' => 'nullable|url',
+                'shop_website' => 'nullable|url:http,https|max:255',
                 'business_type' => [
                     'required',
                     Rule::exists('business_types', 'slug')
                         ->where('is_active', true),
                 ],
                 'shop_address' => 'required|string',
-                'shop_city' => 'required|string',
+                'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+                'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
+                'shop_city' => 'required|string|max:255',
 
                 'state_id' => [
                     'required',
@@ -390,7 +457,17 @@ class VendorApprovedController extends Controller implements HasMiddleware
                     Rule::exists('states', 'id')
                         ->where('country_id', request('country_id')),
                 ],
-                'shop_postal_code' => 'required|string',
+                'shop_postal_code' => ['required','string','max:20', function ($attribute, $value, $fail) {
+                    if (Country::find(request('country_id'))?->iso2 !== 'IN') return;
+                    $pin = trim($value);
+                    if (!preg_match('/^[1-9][0-9]{5}$/D', $pin)) { $fail('Enter a valid six-digit Indian PIN code.'); return; }
+                    $result = app(\App\Services\IndianPostalLookup::class)->lookup($pin);
+                    if ($result['status'] === 'invalid') $fail('No postal records found for this PIN code.');
+                    if ($result['status'] === 'valid') {
+                        $state = State::find(request('state_id'))?->name;
+                        if ($state && !in_array(\App\Services\IndianPostalLookup::normalize($state), array_map([\App\Services\IndianPostalLookup::class,'normalize'], $result['states']), true)) $fail('The PIN code does not match the selected state.');
+                    }
+                }],
                 'accepts_cod' => 'nullable|boolean',
                 'categories' => 'required|array|min:1|max:100',
 
@@ -404,32 +481,32 @@ class VendorApprovedController extends Controller implements HasMiddleware
                 ],
             ],
             'tax' => [
-                'gst_number' => 'nullable|string',
-                'gst_type' => 'nullable|string',
-                'gst_registration_date' => 'nullable|date',
-                'pan_number' => 'required|string',
-                'pan_holder_name' => 'required|string',
-                'vat_number' => 'nullable|string',
-                'ein_number' => 'nullable|string',
-                'tax_id' => 'nullable|string',
-                'business_registration_number' => 'nullable|string',
-                'business_license_number' => 'nullable|string',
-                'business_registration_date' => 'required|date',
+                'gst_number' => 'nullable|string|size:15',
+                'gst_type' => 'nullable|in:regular,composition,casual,unregistered',
+                'gst_registration_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
+                'pan_number' => 'required|string|size:10',
+                'pan_holder_name' => 'required|string|max:255',
+                'vat_number' => 'nullable|string|max:255',
+                'ein_number' => 'nullable|string|max:255',
+                'tax_id' => 'nullable|string|max:255',
+                'business_registration_number' => 'nullable|string|max:255',
+                'business_license_number' => 'nullable|string|max:255',
+                'business_registration_date' => 'required|date_format:Y-m-d|before_or_equal:today',
             ],
             'bank' => [
-                'account_holder_name' => 'required|string',
-                'account_number' => 'required|string',
-                'bank_name' => 'required|string',
-                'bank_branch' => 'required|string',
-                'ifsc_code' => 'required|string',
-                'swift_code' => 'nullable|string',
-                'routing_number' => 'nullable|string',
-                'iban_number' => 'nullable|string',
+                'account_holder_name' => 'required|string|max:255',
+                'account_number' => 'required|string|max:255',
+                'bank_name' => 'required|string|max:255',
+                'bank_branch' => 'required|string|max:255',
+                'ifsc_code' => 'required|string|max:255',
+                'swift_code' => 'nullable|string|max:255',
+                'routing_number' => 'nullable|string|max:255',
+                'iban_number' => 'nullable|string|max:255',
                 'bank_address' => 'required|string',
-                'upi_id' => 'nullable|string',
+                'upi_id' => 'nullable|string|max:255',
                 'paypal_email' => 'nullable|email',
-                'stripe_account_id' => 'nullable|string',
-                'razorpay_account_id' => 'nullable|string',
+                'stripe_account_id' => 'nullable|string|max:255',
+                'razorpay_account_id' => 'nullable|string|max:255',
             ],
             'documents' => [
                 'documents' => [
@@ -515,7 +592,24 @@ class VendorApprovedController extends Controller implements HasMiddleware
 
     protected function saveShopTab($shop, $request)
     {
-        $shop->update([
+        $newPhone = \App\Services\VendorPhoneVerification::number($request->shop_phone_code, $request->shop_phone);
+        $oldPhone = \App\Services\VendorPhoneVerification::number($shop->shop_phone_code, $shop->shop_phone);
+        if (config('vendor_phone.enabled') && config('vendor_phone.required') && $shop->isVerified() && $newPhone !== $oldPhone && !\App\Services\VendorPhoneVerification::verified((int)$shop->id,$newPhone)) {
+            throw ValidationException::withMessages(['shop_phone'=>'Verify the new shop mobile number before saving.']);
+        }
+        if ($newPhone !== $oldPhone && \Illuminate\Support\Facades\Schema::hasTable('vendor_phone_verifications')) {
+            DB::table('vendor_phone_verifications')->where('shop_id',$shop->id)->where('phone_digest','!=',\App\Services\VendorPhoneVerification::digest($newPhone))->delete();
+        }
+        // Clear stale coordinates if the address changes without a new marker.
+        $addressChanged = (string) $shop->shop_address !== (string) $request->shop_address
+            || (string) $shop->shop_city !== (string) $request->shop_city
+            || (string) $shop->shop_state !== (string) $request->state_id
+            || (string) $shop->shop_country !== (string) $request->country_id
+            || (string) $shop->shop_postal_code !== (string) $request->shop_postal_code;
+        $coordinates = $request->hasAny(['latitude', 'longitude'])
+            ? ['latitude' => $request->input('latitude'), 'longitude' => $request->input('longitude')]
+            : ($addressChanged ? ['latitude' => null, 'longitude' => null] : []);
+        $shop->update($coordinates + [
             'shop_name' => $request->shop_name,
             'shop_slug' => $request->shop_slug,
             'shop_description' => $request->shop_description,
@@ -912,6 +1006,7 @@ class VendorApprovedController extends Controller implements HasMiddleware
             in_array('other', $documentTypes, true),
         ];
 
+        if (filled($tax?->gst_number)) $mandatory['gst_certificate'] = in_array('gst_certificate', $documentTypes, true);
         $mandatoryCompleted = count(array_filter($mandatory));
         $optionalCompleted = count(array_filter($optional));
 

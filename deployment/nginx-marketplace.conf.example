@@ -1,0 +1,28 @@
+# Example TLS virtual host. Replace hostname, certificates, PHP socket and path.
+server {
+    listen 80;
+    server_name marketplace.example.com;
+    return 301 https://marketplace.example.com$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name marketplace.example.com;
+    ssl_certificate /absolute/path/fullchain.pem;
+    ssl_certificate_key /absolute/path/privkey.pem;
+    root /var/www/marketplace/public;
+    index index.php;
+    client_max_body_size 64m;
+    add_header X-Content-Type-Options nosniff always;
+    location ~ /\. { deny all; }
+    # Never execute PHP or similar scripts in public uploads.
+    location ~* ^/storage/.*\.(php[0-9]*|phtml|phar)(/|$) { return 404; }
+    location /storage/ { try_files $uri =404; }
+    location = /robots.txt { try_files /nonexistent-file /index.php?$query_string; }
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+    }
+    location ~* \.(php[0-9]*|phtml|phar)(/|$) { return 404; }
+}

@@ -29,7 +29,7 @@
                                 <h6 class="mb-0">Total Groups</h6>
                                 <h2 class="mb-0">{{ $totalGroups ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-layout-sidebar" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-layout-sidebar panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -42,7 +42,7 @@
                                 <h6 class="mb-0">Active Groups</h6>
                                 <h2 class="mb-0">{{ $activeGroups ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -55,7 +55,7 @@
                                 <h6 class="mb-0">Groups with Attributes</h6>
                                 <h2 class="mb-0">{{ $groupsWithAttributes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-list" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-list panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -68,7 +68,7 @@
                                 <h6 class="mb-0">Avg Attributes/Group</h6>
                                 <h2 class="mb-0">{{ number_format($avgAttributesPerGroup ?? 0, 1) }}</h2>
                             </div>
-                            <i class="ti ti-chart-bar" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-chart-bar panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -181,7 +181,7 @@
                                     @empty
                                         <tr>
                                             <td colspan="4" class="text-center py-4 table-empty">
-                                                <i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i>
+                                                <i class="ti ti-chart-bar panel-u4-icon-48"></i>
                                                 <p class="mt-2">No data available</p>
                                             </td>
                                         </tr>
@@ -261,122 +261,16 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-// Groups by Position Chart
-@if(isset($groupsByPosition) && $groupsByPosition->count() > 0)
-const positionCtx = document.getElementById('positionChart').getContext('2d');
-const positionData = @json($groupsByPosition);
-new Chart(positionCtx, {
-    type: 'doughnut',
-    data: {
-        labels: positionData.map(item => item.position.charAt(0).toUpperCase() + item.position.slice(1)),
-        datasets: [{
-            data: positionData.map(item => item.count),
-            backgroundColor: ['#0d6efd', '#20c997', '#6c757d'],
-            borderWidth: 0
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: {
-            legend: { position: 'bottom' },
-            tooltip: { callbacks: { label: function(context) { return `${context.label}: ${context.raw} groups`; } } }
-        }
-    }
-});
-@endif
-
-// Groups by Status Chart
-@if(isset($groupsByStatus) && count($groupsByStatus) > 0)
-const statusCtx = document.getElementById('statusChart').getContext('2d');
-const statusData = @json($groupsByStatus);
-new Chart(statusCtx, {
-    type: 'pie',
-    data: {
-        labels: statusData.map(item => item.status === 'active' ? 'Active' : 'Inactive'),
-        datasets: [{
-            data: statusData.map(item => item.count),
-            backgroundColor: ['#198754', '#dc3545'],
-            borderWidth: 0
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: {
-            legend: { position: 'bottom' },
-            tooltip: { callbacks: { label: function(context) { return `${context.label}: ${context.raw} groups`; } } }
-        }
-    }
-});
-@endif
-
-function approveAllPending() {
-    let pendingIds = @json($pendingIds ?? []);
-    if (pendingIds.length === 0) {
-        Swal.fire({
-            icon: 'info',
-            title: 'No Pending Groups',
-            text: 'There are no pending attribute groups to approve.',
-            confirmButtonColor: '#6c757d'
-        });
-        return;
-    }
-    
-    Swal.fire({
-        title: 'Approve All Pending?',
-        text: `Are you sure you want to approve ${pendingIds.length} pending group(s)?`,
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, approve all!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ route("admin.attribute-groups.bulk-action") }}',
-                type: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    action: 'approve',
-                    group_ids: JSON.stringify(pendingIds)
-                },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Success!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to approve groups.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-attribute-groups-analytics-3.js') }}?v=ed6fe315f4"
+        data-u4-0="{{ json_encode((isset($groupsByPosition) && $groupsByPosition->count() > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(((isset($groupsByPosition) && $groupsByPosition->count() > 0) ? ($groupsByPosition) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode((isset($groupsByStatus) && count($groupsByStatus) > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode(((isset($groupsByStatus) && count($groupsByStatus) > 0) ? ($groupsByStatus) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode(($pendingIds ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-5="{{ json_encode((route("admin.attribute-groups.bulk-action")), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-6="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-<style>
-    .bg-purple { background-color: #6f42c1 !important; }
-    .bg-pink { background-color: #d63384 !important; }
-    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
-    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
-    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1); }
-    .bg-secondary-subtle { background-color: rgba(108, 117, 125, 0.1); }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-attribute-groups-analytics-6274288435.css') }}?v=6274288435">
 @endpush

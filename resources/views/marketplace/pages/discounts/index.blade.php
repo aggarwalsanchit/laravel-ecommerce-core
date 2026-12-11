@@ -109,40 +109,6 @@
 @endsection
 
 @push('scripts')
-    <script>
-        $(document).ready(function() {
-            $('.delete-discount').on('click', function() {
-                let id = $(this).data('id');
-
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: "You won't be able to revert this!",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        $.ajax({
-                            url: '/admin/discounts/' + id,
-                            type: 'DELETE',
-                            data: {
-                                _token: '{{ csrf_token() }}'
-                            },
-                            success: function(response) {
-                                if (response.success) {
-                                    Swal.fire('Deleted!', response.message, 'success');
-                                    location.reload();
-                                }
-                            },
-                            error: function(xhr) {
-                                Swal.fire('Error!', xhr.responseJSON?.message ||
-                                    'Something went wrong!', 'error');
-                            }
-                        });
-                    }
-                });
-            });
-        });
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-pages-discounts-index-1.js') }}?v=45fc465d98"
+        data-u4-0="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush

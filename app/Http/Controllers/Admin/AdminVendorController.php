@@ -302,12 +302,14 @@ class AdminVendorController extends Controller
                 }
                 $values = array_intersect_key($item->proposed_values, array_flip(\App\Models\Vendor\ShopProfileChange::fields($item->section)));
                 if ($item->section === 'tax') {
+                    \App\Services\IndianTaxChecks::enforce($values, (int)$shop->id);
                     foreach (['gst_number','pan_number','vat_number','ein_number','tax_id'] as $field) {
                         if (filled($values[$field] ?? null) && \App\Models\Vendor\ShopTaxInfo::where('shop_id','!=',$shop->id)->where($field,$values[$field])->exists()) {
                             throw ValidationException::withMessages(['review_notes'=>'A requested tax identifier is already assigned to another shop. Reject the request and ask for corrections.']);
                         }
                     }
                 }
+                if ($item->section === 'bank' && \App\Models\Country::find($shop->shop_country)?->iso2 === 'IN') \App\Services\VendorRegistrationChecks::enforceBank($values);
                 $model = $item->section === 'tax' ? \App\Models\Vendor\ShopTaxInfo::class : \App\Models\Vendor\ShopBankInfo::class;
                 $model::updateOrCreate(['shop_id'=>$shop->id], $values);
                 $completion = \App\Http\Controllers\Vendor\VendorApprovedController::calculateCompletion($shop);
@@ -316,6 +318,7 @@ class AdminVendorController extends Controller
             $item->update(['status'=>$data['decision'],'review_notes'=>$data['review_notes'],'reviewed_by'=>$admin->id,'reviewed_at'=>now()]);
             app(\App\Services\BusinessAlerts::class)->owner($id,($data['decision']==='accepted'?'Shop profile change accepted':'Shop profile change rejected'),'Your '.$item->section.' change request was '.$data['decision'].'. Sign in to read the review note.');
         });
+        if ($request->expectsJson()) return response()->json(['success' => true, 'message' => 'Profile change reviewed.']);
         return redirect()->route('admin.vendors.show',$id)->with('success','Profile change reviewed.');
     }
 
@@ -347,6 +350,7 @@ class AdminVendorController extends Controller
             app(\App\Services\BusinessAlerts::class)->owner($id,($data['verification_status']==='verified'?'Shop document accepted':'Shop document rejected'),'A document was '.$data['verification_status'].'. Sign in to read the review note.');
             $this->refreshDocumentReadiness($shop);
         });
+        if ($request->expectsJson()) return response()->json(['success' => true, 'message' => 'Document review saved.']);
         return redirect()->route('admin.vendors.show', $id)->with('success', 'Document review saved.');
     }
 
@@ -373,6 +377,7 @@ class AdminVendorController extends Controller
             $this->refreshDocumentReadiness($shop);
         });
         app(\App\Services\BusinessAlerts::class)->owner($id,'Shop documents accepted','Your uploaded documents have been accepted.');
+        if ($request->expectsJson()) return response()->json(['success' => true, 'message' => 'All uploaded documents accepted.']);
         return redirect()->route('admin.vendors.show', $id)->with('success', 'All uploaded documents accepted.');
     }
 
@@ -392,6 +397,7 @@ class AdminVendorController extends Controller
             $shop = Shop::whereKey($id)->lockForUpdate()->firstOrFail();
             $shop->update($data);
         });
+        if ($request->expectsJson()) return response()->json(['success' => true, 'message' => 'Product approval policy updated. Existing product decisions are unchanged.']);
         return back()->with('success', 'Product approval policy updated. Existing product decisions are unchanged.');
     }
 
@@ -422,12 +428,20 @@ class AdminVendorController extends Controller
                 ]);
             }
 
+            \App\Services\VendorPhoneVerification::enforce($shop);
+
             $completion = \App\Http\Controllers\Vendor\VendorApprovedController::calculateCompletion($shop);
 
             if (!$completion['is_ready']) {
                 throw ValidationException::withMessages([
                     'shop' => 'Complete all mandatory business profile fields before approval.',
                 ]);
+            }
+
+            \App\Services\IndianTaxChecks::enforce($shop->taxInfo->toArray(), (int)$shop->id);
+            if (\App\Models\Country::find($shop->shop_country)?->iso2 === 'IN') {
+                $errors = \App\Services\VendorRegistrationChecks::bankErrors($shop->bankInfo->toArray());
+                if ($errors) throw ValidationException::withMessages($errors);
             }
 
             if (!$completion['documents_verified']) {
@@ -443,6 +457,10 @@ class AdminVendorController extends Controller
                 throw ValidationException::withMessages([
                     'owner' => 'An active shop owner is required.',
                 ]);
+            }
+
+            if (!$owner->email_verified_at) {
+                throw ValidationException::withMessages(['owner' => 'The shop owner must verify their email address before approval.']);
             }
 
             $owner->update([

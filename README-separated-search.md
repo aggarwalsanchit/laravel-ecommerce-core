@@ -1,0 +1,1 @@
+Apply after the unified management button patch. Extract into project root. Run php artisan optimize:clear and php artisan view:cache, then Ctrl+F5. Search-specific input groups have 12px gaps and independent rounded corners. Existing handlers and non-search input groups are unchanged. Browser testing required.

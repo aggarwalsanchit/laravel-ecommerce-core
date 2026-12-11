@@ -416,10 +416,15 @@
                         <div class="dropdown-divider"></div>
 
                         <!-- item-->
-                        <a href="javascript:void(0);" class="dropdown-item">
-                            <i class="ti ti-lock-square-rounded me-1 fs-17 align-middle"></i>
-                            <span class="align-middle">Lock Screen</span>
-                        </a>
+                        @if ($panelGuard === 'admin' && Auth::guard('admin')->check())
+                            <form method="POST" action="{{ route('admin.lock-screen.lock') }}">
+                                @csrf
+                                <button type="submit" class="dropdown-item">
+                                    <i class="ti ti-lock-square-rounded me-1 fs-17 align-middle"></i>
+                                    <span class="align-middle">Lock Screen</span>
+                                </button>
+                            </form>
+                        @endif
 
                         <!-- item-->
                         @if ($panelGuard === 'admin' && Auth::guard('admin')->check())

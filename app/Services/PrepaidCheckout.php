@@ -9,16 +9,17 @@ class PrepaidCheckout {
  public function start(?User $user,int|array $address,array $cart,string $token,?string $coupon,?string $secret):object {
   $s=app(CheckoutService::class);abort_unless(app(PaymentPreferences::class)->allows('razorpay'),422);
   abort_unless(str_starts_with((string)config('razorpay.key'),'rzp_test_'),503,'New prepaid checkout is test-only until live settlement and refund release checks pass.');
-  ksort($cart);$old=DB::table('checkout_payment_attempts')->where('id',$token)->first();if($old){abort_unless((int)$old->user_id===(int)$user?->id && $old->gateway_order_id && !$old->expired_at,409,'Existing payment needs review.');$previous=$this->payload($old);abort_unless($previous['cart']===$cart,409);if(!$user)abort_unless(hash_equals((string)$previous['secret'],(string)$secret),403);return $old;}
+  $old=DB::table('checkout_payment_attempts')->where('id',$token)->first();if($old){abort_unless((int)$old->user_id===(int)$user?->id && $old->gateway_order_id && !$old->expired_at,409,'Existing payment needs review.');$previous=$this->payload($old);abort_unless($this->sameCart($previous['cart'],$cart),409);if(!$user)abort_unless(hash_equals((string)$previous['secret'],(string)$secret),403);return $old;}
   if(!$cart || count($cart)>100)$s->fail('Cart is empty or too large.');
   $amount=DB::transaction(function()use($s,$user,$address,$cart,$token,$coupon,$secret){
    if($user){$user=User::lockForUpdate()->findOrFail($user->id);abort_unless($user->is_active,403);$address=CheckoutAddresses::selection($user,$address);}
    // Each stock row stays locked until its hold and the attempt are committed.
-   $groups=[];foreach($cart as $item){$line=$s->line($item,true);app(CheckoutReservations::class)->hold($token,$line);$groups[$line['product']->shop_id][]=$line;}
+   $groups=[];$orderedCart=$cart;ksort($orderedCart);foreach($orderedCart as $item){$line=$s->line($item,true);app(CheckoutReservations::class)->hold($token,$line);$groups[$line['product']->shop_id][]=$line;}
    ksort($groups);if(count($groups)>1 && !PaymentPreferences::multiShopTestEnabled())$s->fail('Combined online payments are available only in test mode.');
    if($coupon && count($groups)>1)$s->fail('Coupons currently require a single-shop cart.');
    $allocations=[];$amount=0;
    foreach($groups as $id=>$lines){$shop=Shop::lockForUpdate()->findOrFail($id);if(!$shop->accepts_razorpay||$shop->account_status!=='verified'||!$shop->owner()->where('is_active',true)->exists())$s->fail('Shop unavailable or does not accept online payment.');
+    app(CheckoutDeliveryPolicy::class)->assertAllowed(CheckoutAddresses::hydrate($address),$shop);
     $total=array_sum(array_map(fn($l)=>$l['paise']*$l['qty'],$lines));
     $quote=$user?($coupon?app(CheckoutCouponService::class)->quote($coupon,$user->id,$lines,true):app(CheckoutCouponService::class)->bestAutomatic($user->id,$lines,true)):null;
     $shipping=BasicShipping::fee($shop,$total);$payable=$total-($quote['amount']??0)+$shipping;
@@ -35,6 +36,7 @@ class PrepaidCheckout {
   DB::table('checkout_payment_attempts')->where('id',$token)->where('status','initializing')->update(['gateway_order_id'=>$remote['id'],'status'=>'pending','updated_at'=>now()]);
   return DB::table('checkout_payment_attempts')->where('id',$token)->first();
  }
+ private function sameCart(array $a,array $b):bool {ksort($a);ksort($b);return $a===$b;}
  public function payload(object $a):array {return json_decode(Crypt::decryptString($a->payload),true,512,JSON_THROW_ON_ERROR);}
  public function recheck(object $a):void {
   if($a->status==='completed'){

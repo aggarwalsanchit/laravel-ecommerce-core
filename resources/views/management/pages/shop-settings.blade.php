@@ -1,7 +1,7 @@
 @extends('management.layouts.app')
 @section('title','Shop Settings')
 @section('content')
-<div class="page-content"><div class="page-container">
+<div class="page-content"><div class="page-container" data-panel-ajax-region="update3-shop-settings">
 <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
 <div class="flex-grow-1"><h4 class="fs-18 text-uppercase fw-bold mb-0">Shop Settings</h4></div>
 <ol class="breadcrumb m-0 py-0"><li class="breadcrumb-item"><a href="{{ route('vendor.dashboard') }}">Dashboard</a></li><li class="breadcrumb-item active">Shop Settings</li></ol></div>
@@ -18,7 +18,7 @@ $icons = ['info-circle','photo','phone','share','search'];
 $active = 'General';
 foreach($groups as $group=>$fields) { if($errors->hasAny(array_keys($fields))) { $active=$group; break; } }
 @endphp
-<form method="POST" enctype="multipart/form-data" action="{{ route('vendor.settings.update') }}" novalidate>@csrf @method('PUT')
+<form data-panel-ajax-mutation method="POST" enctype="multipart/form-data" action="{{ route('vendor.settings.update') }}" novalidate>@csrf @method('PUT')
 <ul class="nav nav-tabs" role="tablist">@foreach($groups as $group=>$fields)<li class="nav-item" role="presentation"><button type="button" class="nav-link {{ $active === $group ? 'active' : '' }}" id="shop-tab-{{ $loop->index }}" data-bs-toggle="tab" data-bs-target="#shop-pane-{{ $loop->index }}" role="tab" aria-controls="shop-pane-{{ $loop->index }}" aria-selected="{{ $active === $group ? 'true' : 'false' }}"><i class="ti ti-{{ $icons[$loop->index] }}"></i> {{ $group }}</button></li>@endforeach</ul>
 <div class="tab-content mt-3">@foreach($groups as $group=>$fields)<div class="tab-pane fade {{ $active === $group ? 'show active' : '' }}" id="shop-pane-{{ $loop->index }}" role="tabpanel" aria-labelledby="shop-tab-{{ $loop->index }}"><div class="row">
 @foreach($fields as $field=>$label)<div class="{{ in_array($field,['shop_description','seo_description','shop_banner']) ? 'col-12' : 'col-md-6' }} mb-3">
@@ -32,5 +32,7 @@ foreach($groups as $group=>$fields) { if($errors->hasAny(array_keys($fields))) {
 @endif @endif
 @error($field)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>@endforeach
 @if($group === 'Contact')<div class="col-12"><small class="text-muted">Contact details entered here are visible on your public shop page. Verified business address and identity records remain managed separately.</small></div>@endif
-</div></div>@endforeach</div><hr><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy me-1"></i> Save Shop Settings</button></form></div></div><div class="card"><div class="card-body"><h5>Shipping settings</h5><form method="POST" action="{{ route('vendor.shipping.save') }}">@include('management.partials.basic-shipping-fields')</form></div></div></div></div>
+</div></div>@endforeach</div><hr><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy me-1"></i> Save Shop Settings</button></form></div></div><div class="card"><div class="card-body"><h5>Shipping settings</h5><form data-panel-ajax-mutation method="POST" action="{{ route('vendor.shipping.save') }}">@include('management.partials.basic-shipping-fields')</form></div></div>
+@include('management.partials.vendor-delivery-settings')
+</div></div>
 @endsection

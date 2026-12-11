@@ -35,6 +35,8 @@ class Shop extends Model
         'seo_title',
         'seo_description',
         'shop_address',
+        'latitude',
+        'longitude',
         'shop_city',
         'shop_state',
         'shop_country',
@@ -66,6 +68,8 @@ class Shop extends Model
     ];
 
     protected $casts = [
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
         'verified_at' => 'datetime',
         'suspended_at' => 'datetime',
         'accepts_cod' => 'boolean',

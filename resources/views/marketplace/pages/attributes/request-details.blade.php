@@ -225,57 +225,10 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-function cancelRequest(requestId, requestName) {
-    Swal.fire({
-        title: 'Cancel Request?',
-        text: `Are you sure you want to cancel the request for "${requestName}"?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, cancel it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            let form = $('#cancelForm');
-            form.attr('action', '{{ url("vendor/attributes/requests") }}/' + requestId);
-            $.ajax({
-                url: form.attr('action'),
-                type: 'POST',
-                data: form.serialize(),
-                success: function(response) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Cancelled!',
-                        text: 'Request cancelled successfully.',
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => {
-                        window.location.href = '{{ route("vendor.attributes.requests.index") }}';
-                    });
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to cancel request.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-</script>
+<span hidden id="phase1-5b00326ce144" data-v0="{{ url("vendor/attributes/requests") }}" data-v1="{{ route("vendor.attributes.requests.index") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-attributes-request-details-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .table-borderless td, .table-borderless th {
-        padding: 0.5rem 0;
-    }
-    .bg-success-subtle {
-        background-color: rgba(25, 135, 84, 0.1);
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-attributes-request-details-077a75f0f7.css') }}?v=077a75f0f7">
 @endpush

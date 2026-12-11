@@ -40,6 +40,7 @@ class InventoryController extends Controller {
    $stock->update(['stock_quantity'=>$after,'stock_status'=>$after?'instock':'outofstock']);
    DB::table('checkout_inventory_movements')->insert(['shop_id'=>$p->shop_id,'product_id'=>$p->id,'variant_id'=>$v?->id,'order_id'=>null,'quantity_delta'=>$d['delta'],'stock_before'=>$before,'stock_after'=>$after,'reason'=>$d['reason'],'actor_type'=>$admin?'admin':'vendor','actor_id'=>$actor->id,'created_at'=>now()]);
   },3);
+  if ($r->expectsJson()) return response()->json(['success'=>true,'message'=>'Stock adjusted.']);
   return back()->with('success','Stock adjusted.');
  }
 }

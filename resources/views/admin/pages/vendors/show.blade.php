@@ -35,7 +35,7 @@ $isVerified;
 $canReactivate = $admin->can('suspend_vendors') &&
 $isSuspended;
 @endphp
-<div class="page-content">
+<div data-panel-ajax-region="vendor-review"><div class="page-content" data-update2-vendor-review="{{ json_encode(['rate' => (int) ($shop->isThirdParty() ? $shop->commission_rate : 10), 'shopId' => $shop->id, 'shopName' => $shop->shop_name, 'csrf' => csrf_token(), 'change-type' => route('admin.vendors.change-type', $shop->id), 'approve' => route('admin.vendors.approve', $shop->id), 'reject' => route('admin.vendors.reject', $shop->id), 'suspend' => route('admin.vendors.suspend', $shop->id), 'reactivate' => route('admin.vendors.reactivate', $shop->id), 'send-message' => url('admin/vendors/' . $shop->id . '/send-message')]) }}">
     <div class="page-container">
 @include('management.partials.page-heading', ['heading' => 'Shop Details', 'description' => 'Review shop profile, verification and staff.'])
 
@@ -121,7 +121,7 @@ $isSuspended;
 
                                 <button type="button"
     class="btn btn-success"
-    onclick="showApproveModal()">
+    data-review-action="showApproveModal">
     <i class="ti ti-check"></i> Approve Shop
 </button>
 
@@ -142,7 +142,7 @@ $isSuspended;
 
                                 <button type="button"
                                     class="btn btn-danger"
-                                    onclick="showRejectModal({{ $shop->id }}, {{ \Illuminate\Support\Js::from($shop->shop_name) }})">
+                                    data-review-action="showRejectModal">
 
                                     <i class="ti ti-x me-1"></i>
                                     Reject
@@ -173,7 +173,7 @@ $isSuspended;
 
                             <button type="button"
                                 class="btn btn-warning mb-2"
-                                onclick="showSuspendModal({{ $shop->id }}, {{ \Illuminate\Support\Js::from($shop->shop_name) }})">
+                                data-review-action="showSuspendModal">
 
                                 <i class="ti ti-ban me-1"></i>
                                 Suspend Shop
@@ -188,7 +188,7 @@ $isSuspended;
 
                             <button type="button"
                                 class="btn btn-success mb-2"
-                                onclick="reactivateShop()">
+                                data-review-action="reactivateShop">
 
                                 <i class="ti ti-check me-1"></i>
                                 Reactivate Shop
@@ -790,7 +790,7 @@ $isSuspended;
                             </tbody></table></div>
                             @if($change->review_notes)<p>Admin note: {{ $change->review_notes }}</p>@endif
                             @if($change->status === 'pending')
-                                <form method="POST" action="{{ route('admin.vendors.profile-changes.review', [$shop->id, $change->id]) }}">
+                                <form data-panel-ajax-mutation method="POST" action="{{ route('admin.vendors.profile-changes.review', [$shop->id, $change->id]) }}">
                                     @csrf
                                     <label class="form-label">Review note (required)</label>
                                     <textarea name="review_notes" class="form-control mb-2" required maxlength="2000"></textarea>
@@ -818,7 +818,7 @@ $isSuspended;
                         @endforeach
                         @if ($shop->documents && $shop->documents->count() > 0)
                         @if($admin->can('approve_vendors') && $shop->documents->contains(fn($doc) => $doc->verification_status !== 'verified'))
-                            <form method="POST" action="{{ route('admin.vendors.documents.accept-all', $shop->id) }}" class="border rounded p-3 mb-3">
+                            <form data-panel-ajax-mutation method="POST" action="{{ route('admin.vendors.documents.accept-all', $shop->id) }}" class="border rounded p-3 mb-3">
                                 @csrf
                                 <input type="hidden" name="document_revision" value="{{ hash('sha256', $shop->documents->sortBy('id')->map(fn($doc) => $doc->id . '|' . $doc->document_path . '|' . $doc->verification_status . '|' . $doc->reviewed_at)->implode('\n')) }}">
                                 <label class="form-label" for="bulk-review-notes">Note for all pending or rejected documents</label>
@@ -867,7 +867,7 @@ $isSuspended;
                                                 @if($document->verification_status !== $reviewStatus && ($reviewStatus !== 'rejected' || !$shop->verified_at || $document->verification_status !== 'verified'))
                                                 <details class="mt-2">
                                                     <summary class="btn btn-sm {{ $reviewStatus === 'verified' ? 'btn-outline-success' : 'btn-outline-danger' }}">{{ $reviewLabel }}</summary>
-                                                    <form class="mt-2" method="POST" action="{{ route('admin.vendors.documents.review', ['id'=>$shop->id,'document'=>$document->id]) }}">
+                                                    <form data-panel-ajax-mutation class="mt-2" method="POST" action="{{ route('admin.vendors.documents.review', ['id'=>$shop->id,'document'=>$document->id]) }}">
                                                         @csrf
                                                         <input type="hidden" name="verification_status" value="{{ $reviewStatus }}">
                                                         <input type="hidden" name="document_revision" value="{{ hash('sha256', $document->document_path . '|' . $document->verification_status . '|' . $document->reviewed_at) }}">
@@ -1004,7 +1004,7 @@ $isSuspended;
 
                 <button type="button"
                     class="btn btn-primary"
-                    onclick="changeVendorType()">
+                    data-review-action="changeVendorType">
                     Update Vendor Type
                 </button>
 
@@ -1021,7 +1021,7 @@ $isSuspended;
 <div class="modal fade" id="productApprovalPolicyModal" tabindex="-1" aria-labelledby="productApprovalPolicyTitle" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="POST" action="{{ route('admin.vendors.product-approval-policy', $shop->id) }}">
+            <form data-panel-ajax-mutation method="POST" action="{{ route('admin.vendors.product-approval-policy', $shop->id) }}">
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title" id="productApprovalPolicyTitle">Change Product Approval Policy</h5>
@@ -1078,7 +1078,7 @@ $isSuspended;
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-success" onclick="confirmApprove()">Approve Shop</button>
+                <button type="button" class="btn btn-success" data-review-action="confirmApprove">Approve Shop</button>
             </div>
         </div>
     </div>
@@ -1107,7 +1107,7 @@ $isSuspended;
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" onclick="confirmReject()">Reject Shop</button>
+                <button type="button" class="btn btn-danger" data-review-action="confirmReject">Reject Shop</button>
             </div>
         </div>
     </div>
@@ -1136,7 +1136,7 @@ $isSuspended;
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-warning" onclick="confirmSuspend()">Suspend Shop</button>
+                <button type="button" class="btn btn-warning" data-review-action="confirmSuspend">Suspend Shop</button>
             </div>
         </div>
     </div>
@@ -1168,507 +1168,20 @@ $isSuspended;
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="sendMessage()">Send Message</button>
+                <button type="button" class="btn btn-primary" data-review-action="sendMessage">Send Message</button>
             </div>
         </div>
     </div>
+</div>
 </div>
 @endsection
 
 @push('scripts')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-    // Change Vendor Type
-    let thirdPartyRate = {{ (int) ($shop->isThirdParty() ? $shop->commission_rate : 10) }};
-
-    function updateCommissionField() {
-        const isOwnStore = $('#newVendorType').val() === 'own_store';
-
-        if (isOwnStore) {
-            $('#newCommissionRate')
-                .val(0)
-                .prop('disabled', true);
-
-            $('#ownStoreNotice').removeClass('d-none');
-        } else {
-            $('#newCommissionRate')
-                .val(thirdPartyRate)
-                .prop('disabled', false);
-
-            $('#ownStoreNotice').addClass('d-none');
-        }
-    }
-
-    $(document).ready(function() {
-
-        updateCommissionField();
-
-        $('#newCommissionRate').on('input', function() {
-            if ($('#newVendorType').val() === 'third_party') {
-                thirdPartyRate = $(this).val();
-            }
-        });
-
-        $('#newVendorType').on('change', function() {
-            updateCommissionField();
-        });
-    });
-
-    function changeVendorType() {
-
-        const newType = $('#newVendorType').val();
-
-        const commissionRate = newType === 'own_store' ?
-            0 :
-            $('#newCommissionRate').val();
-
-        Swal.fire({
-            title: 'Change Store Type?',
-            text: 'Are you sure you want to update this store?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#0d6efd',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Yes, update it!'
-        }).then((result) => {
-
-            if (!result.isConfirmed) {
-                return;
-            }
-
-            $.ajax({
-                url: @json(route('admin.vendors.change-type', $shop->id)),
-                type: 'POST',
-            headers: { 'Accept': 'application/json' },
-
-                data: {
-                    _token: @json(csrf_token()),
-                    vendor_type: newType,
-                    commission_rate: commissionRate
-                },
-
-                success: function(response) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Updated!',
-                        text: response.message
-                    }).then(() => {
-                        window.location.reload();
-                    });
-                },
-
-                error: function(xhr) {
-
-                    const errors = xhr.responseJSON?.errors;
-
-                    const message = errors ?
-                        Object.values(errors).flat().join(' ') :
-                        xhr.responseJSON?.message ||
-                        'Something went wrong.';
-
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: message
-                    });
-                }
-            });
-        });
-    }
-
-    // Show Approve Modal
-    function showApproveModal(shopId = @json($shop->id), shopName = {{ \Illuminate\Support\Js::from($shop->shop_name) }}) {
-        $('#approveShopId').val(shopId);
-        $('#approveShopName').val(shopName);
-        $('#verificationNotes').val('');
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('approveModal')).show();
-    }
-
-    // Confirm Approve
-    function confirmApprove() {
-        let shopId = $('#approveShopId').val();
-        let notes = $('#verificationNotes').val();
-
-        if (!notes) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Missing Notes',
-                text: 'Please enter verification notes.'
-            });
-            return;
-        }
-
-        Swal.fire({
-            title: 'Processing...',
-            text: 'Please wait',
-            allowOutsideClick: false,
-            didOpen: () => Swal.showLoading()
-        });
-
-        $.ajax({
-            url: @json(route('admin.vendors.approve', $shop->id)),
-            type: 'POST',
-            headers: { 'Accept': 'application/json' },
-            data: {
-                _token: '{{ csrf_token() }}',
-                verification_notes: notes,
-                products_require_approval: $('#approveProductPolicy').val()
-            },
-            success: function(response) {
-                if (response.success) {
-                    bootstrap.Modal.getOrCreateInstance(document.getElementById('approveModal')).hide();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Approved!',
-                        text: response.message,
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => location.reload());
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: response.message
-                    });
-                }
-            },
-            error: function(xhr) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error!',
-                    text: xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors).flat().join(' ') : (xhr.responseJSON?.message || 'Something went wrong.')
-                });
-            }
-        });
-    }
-
-    // Show Reject Modal
-    function showRejectModal(shopId, shopName) {
-        $('#rejectShopId').val(shopId);
-        $('#rejectShopName').val(shopName);
-        $('#rejectionReason').val('');
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectModal')).show();
-    }
-
-    // Confirm Reject
-    function confirmReject() {
-        let shopId = $('#rejectShopId').val();
-        let reason = $('#rejectionReason').val();
-
-        if (!reason) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Missing Reason',
-                text: 'Please enter rejection reason.'
-            });
-            return;
-        }
-
-        Swal.fire({
-            title: 'Processing...',
-            text: 'Please wait',
-            allowOutsideClick: false,
-            didOpen: () => Swal.showLoading()
-        });
-
-        $.ajax({
-            url: @json(route('admin.vendors.reject', $shop->id)),
-            type: 'POST',
-            headers: { 'Accept': 'application/json' },
-            data: {
-                _token: '{{ csrf_token() }}',
-                verification_notes: reason
-            },
-            success: function(response) {
-                if (response.success) {
-                    bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectModal')).hide();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Rejected!',
-                        text: response.message,
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => location.reload());
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: response.message
-                    });
-                }
-            },
-            error: function(xhr) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error!',
-                    text: xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors).flat().join(' ') : (xhr.responseJSON?.message || 'Something went wrong.')
-                });
-            }
-        });
-    }
-
-    // Show Suspend Modal
-    function showSuspendModal(shopId, shopName) {
-        $('#suspendShopId').val(shopId);
-        $('#suspendShopName').val(shopName);
-        $('#suspensionReason').val('');
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('suspendModal')).show();
-    }
-
-    // Confirm Suspend
-    function confirmSuspend() {
-        let shopId = $('#suspendShopId').val();
-        let reason = $('#suspensionReason').val();
-
-        if (!reason) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Missing Reason',
-                text: 'Please provide a reason for suspension.'
-            });
-            return;
-        }
-
-        Swal.fire({
-            title: 'Processing...',
-            text: 'Please wait',
-            allowOutsideClick: false,
-            didOpen: () => Swal.showLoading()
-        });
-
-        $.ajax({
-            url: @json(route('admin.vendors.suspend', $shop->id)),
-            type: 'POST',
-            headers: { 'Accept': 'application/json' },
-            data: {
-                _token: '{{ csrf_token() }}',
-                reason: reason
-            },
-            success: function(response) {
-                if (response.success) {
-                    bootstrap.Modal.getOrCreateInstance(document.getElementById('suspendModal')).hide();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Suspended!',
-                        text: response.message,
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => location.reload());
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: response.message
-                    });
-                }
-            },
-            error: function(xhr) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error!',
-                    text: xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors).flat().join(' ') : (xhr.responseJSON?.message || 'Something went wrong.')
-                });
-            }
-        });
-    }
-
-    // Send Message
-    function sendMessage() {
-        let shopId = $('#messageShopId').val();
-        let type = $('#messageType').val();
-        let message = $('#messageText').val();
-
-        if (!message) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Missing Message',
-                text: 'Please enter a message.'
-            });
-            return;
-        }
-
-        Swal.fire({
-            title: 'Sending...',
-            text: 'Please wait',
-            allowOutsideClick: false,
-            didOpen: () => Swal.showLoading()
-        });
-
-        $.ajax({
-            url: @json(url('admin/vendors/' . $shop->id . '/send-message')),
-            type: 'POST',
-            headers: { 'Accept': 'application/json' },
-            data: {
-                _token: '{{ csrf_token() }}',
-                type: type,
-                message: message
-            },
-            success: function(response) {
-                if (response.success) {
-                    bootstrap.Modal.getOrCreateInstance(document.getElementById('messageModal')).hide();
-                    $('#messageText').val('');
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Sent!',
-                        text: response.message,
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: response.message
-                    });
-                }
-            },
-            error: function(xhr) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error!',
-                    text: xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors).flat().join(' ') : (xhr.responseJSON?.message || 'Something went wrong.')
-                });
-            }
-        });
-    }
-
-    function showMessageModal(shopId, shopName) {
-        $('#messageShopId').val(shopId);
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('messageModal')).show();
-    }
-
-    function reactivateShop() {
-
-        Swal.fire({
-            title: 'Reactivate Shop?',
-            text: 'The shop owner and active staff members will regain marketplace access.',
-            icon: 'warning',
-
-            showCancelButton: true,
-
-            confirmButtonColor: '#198754',
-            cancelButtonColor: '#6c757d',
-
-            confirmButtonText: 'Yes, Reactivate',
-            cancelButtonText: 'Cancel'
-
-        }).then(function(result) {
-
-            if (!result.isConfirmed) {
-                return;
-            }
-
-            Swal.fire({
-                title: 'Processing...',
-                text: 'Please wait',
-                allowOutsideClick: false,
-                didOpen: () => Swal.showLoading()
-            });
-
-            $.ajax({
-
-                url: @json(route('admin.vendors.reactivate', $shop->id)),
-
-                type: 'POST',
-            headers: { 'Accept': 'application/json' },
-
-                data: {
-                    _token: @json(csrf_token())
-                },
-
-                success: function(response) {
-
-                    if (response.success) {
-
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Reactivated!',
-                            text: response.message,
-                            confirmButtonColor: '#198754'
-
-                        }).then(function() {
-
-                            window.location.reload();
-
-                        });
-
-                    } else {
-
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: response.message ||
-                                'Unable to reactivate shop.'
-                        });
-
-                    }
-                },
-
-                error: function(xhr) {
-
-                    let message = xhr.responseJSON?.message ||
-                        'Something went wrong. Please try again.';
-
-                    if (xhr.responseJSON?.errors) {
-
-                        message = Object.values(
-                            xhr.responseJSON.errors
-                        ).flat().join('\n');
-
-                    }
-
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Reactivation Failed',
-                        text: message
-                    });
-
-                }
-            });
-        });
-    }
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/update2-vendor-review.js') }}?v=2" defer></script>
 @endpush
 
 @push('styles')
-<style>
-    .bg-primary {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .card-header {
-        background-color: #f8f9fa;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .table-sm td,
-    .table-sm th {
-        padding: 0.5rem;
-    }
-
-    .fs-14 {
-        font-size: 14px;
-    }
-
-    .position-relative {
-        position: relative;
-    }
-
-    .translate-middle-y {
-        transform: translateY(-50%);
-    }
-
-    .ms-4 {
-        margin-left: 1.5rem;
-    }
-
-    .border-white {
-        border-color: #fff !important;
-    }
-
-    .shadow-sm {
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-vendors-show-d4fcf8c30d.css') }}?v=d4fcf8c30d">
 @endpush

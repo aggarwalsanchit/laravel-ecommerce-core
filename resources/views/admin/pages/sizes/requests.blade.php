@@ -29,7 +29,7 @@
                                     <h6 class="mb-0">Pending</h6>
                                     <h2 class="mb-0">{{ $statistics['total_pending'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-clock panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -42,7 +42,7 @@
                                     <h6 class="mb-0">Approved</h6>
                                     <h2 class="mb-0">{{ $statistics['total_approved'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                                     <h6 class="mb-0">Rejected</h6>
                                     <h2 class="mb-0">{{ $statistics['total_rejected'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -68,7 +68,7 @@
                                     <h6 class="mb-0">Total Requests</h6>
                                     <h2 class="mb-0">{{ $statistics['total_requests'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-file" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-file panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -241,7 +241,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="9" class="text-center py-5 table-empty">
-                                                    <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-inbox panel-u4-icon-48"></i>
                                                     <h5 class="mt-3">No Size Requests Found</h5>
                                                     <p class="text-muted">When vendors request new sizes, they will appear here.</p>
                                                 </td>
@@ -273,115 +273,11 @@
 @push('scripts')
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        $(document).ready(function() {
-            // Search functionality
-            $('#searchBtn').on('click', function() {
-                let search = $('#searchInput').val();
-                let status = '{{ $status }}';
-                let gender = $('#genderFilter .dropdown-item.active').data('gender') || '';
-                window.location.href = '{{ route("admin.sizes.requests") }}?search=' + search + '&status=' + status + '&gender=' + gender;
-            });
-
-            $('#searchInput').on('keypress', function(e) {
-                if (e.which === 13) {
-                    $('#searchBtn').click();
-                }
-            });
-
-            $('#clearSearch').on('click', function() {
-                let status = '{{ $status }}';
-                window.location.href = '{{ route("admin.sizes.requests") }}?status=' + status;
-            });
-
-            if ($('#searchInput').val()) {
-                $('#clearSearch').show();
-            }
-
-            // Status filter
-            $('#statusFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let status = $(this).data('status');
-                let search = $('#searchInput').val();
-                let gender = $('#genderFilter .dropdown-item.active').data('gender') || '';
-                window.location.href = '{{ route("admin.sizes.requests") }}?status=' + status + '&search=' + search + '&gender=' + gender;
-            });
-
-            // Gender filter
-            $('#genderFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let gender = $(this).data('gender');
-                let status = '{{ $status }}';
-                let search = $('#searchInput').val();
-                $('#genderFilter .dropdown-item').removeClass('active');
-                $(this).addClass('active');
-                window.location.href = '{{ route("admin.sizes.requests") }}?gender=' + gender + '&status=' + status + '&search=' + search;
-            });
-
-            // Select All
-            $('#selectAll').on('change', function() {
-                $('.request-checkbox').prop('checked', $(this).prop('checked'));
-            });
-
-            $('.request-checkbox').on('change', function() {
-                let allChecked = $('.request-checkbox:checked').length === $('.request-checkbox').length;
-                $('#selectAll').prop('checked', allChecked);
-            });
-        });
-
-
-
-
-
-        function deleteRequest(requestId, requestName) {
-            Swal.fire({
-                title: 'Delete Request?',
-                text: `Are you sure you want to delete the request for "${requestName}"?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url("admin/sizes/requests") }}/' + requestId,
-                        type: 'DELETE',
-                        data: { _token: '{{ csrf_token() }}' },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => location.reload());
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to delete request.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-
-    </script>
+    <span hidden id="phase1-ea345d0cc047" data-v0="{{ $status }}" data-v1="{{ route("admin.sizes.requests") }}" data-v2="{{ $status }}" data-v3="{{ route("admin.sizes.requests") }}" data-v4="{{ route("admin.sizes.requests") }}" data-v5="{{ $status }}" data-v6="{{ route("admin.sizes.requests") }}" data-v7="{{ url("admin/sizes/requests") }}" data-v8="{{ csrf_token() }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/admin-pages-sizes-requests-phase1-1.js') }}?v=phase1-1"></script>
 @include('admin.pages.catalog-review-script', ['catalogReviewKind' => 'sizes'])
 @endpush
 
 @push('styles')
-    <style>
-        .btn-group-sm .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-sizes-requests-6274f70b82.css') }}?v=6274f70b82">
 @endpush

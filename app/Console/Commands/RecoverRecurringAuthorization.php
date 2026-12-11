@@ -7,6 +7,7 @@ class RecoverRecurringAuthorization extends Command {
  protected $signature='payments:recover-mandate {id} {gateway}';
  protected $description='Recover a known remote subscription after an uncertain creation response';
  public function handle(): int {
+  if (!app(\App\Services\RazorpayService::class)->enabled()) { $this->error('Gateway disabled by configuration or release policy.'); return self::FAILURE; }
   $id=filter_var($this->argument('id'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
   $gateway=$this->argument('gateway');
   if(!$id || !preg_match('/^sub_[A-Za-z0-9]+$/D',$gateway)){ $this->error('Invalid identifiers');return self::FAILURE; }

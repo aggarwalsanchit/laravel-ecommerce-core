@@ -81,6 +81,7 @@ class VendorOrderController extends Controller
             null
         );
 
+        if ($request->expectsJson()) return response()->json(['success'=>true,'message'=>'Order status updated.']);
         return back();
     }
 

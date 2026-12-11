@@ -72,6 +72,7 @@ class OrderController extends Controller
             auth('admin')->id()
         );
 
+        if ($request->expectsJson()) return response()->json(['success'=>true,'message'=>'Order status updated.']);
         return back();
     }
 

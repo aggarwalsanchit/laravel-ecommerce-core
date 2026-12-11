@@ -63,6 +63,11 @@
     <link rel="stylesheet" href="{{ asset('frontend/storefront-ui.css') }}?v=5">
 </head>
 <body class="storefront bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+@if(config('release.hosted_demo'))
+    <div role="note" class="bg-amber-100 text-amber-900 text-center px-4 py-2 text-sm font-medium">
+        Portfolio demonstration only — use fictional details. No real purchases, deliveries or bank payouts.
+    </div>
+@endif
 <a class="store-skip" href="#store-main">Skip to content</a>
 
 {{-- Header --}}

@@ -1,0 +1,6 @@
+# Update 3 — Settings, CMS and Storefront Builder
+Apply over the latest full source and final Update 2. No migrations. Run php artisan optimize:clear, view:clear, view:cache and app:audit-routes.
+
+Opt-in AJAX for website/payment settings, notification preferences and templates, CMS page/FAQ/enquiry forms, homepage sections/features, storefront layout/menu/page copy, campaigns/subscribers/PIN rules, shipping/shop settings and wholesale contacts. Existing authorization, validation and CSRF preserved. Builder and menu retain their live editor and do not replace DOM after successful save; reload manually only if you need to compare server-normalized configuration. CMS creation/deletion navigate to the list after confirmed success. Draft preview and template preview/test retain native submissions. No storefront CSS changes.
+
+Test all forms with valid/invalid data, expired session, duplicate submission, unauthorized accounts, file uploads, restored content and filtered lists. Existing generic fallback reloads after confirmed mutation if refresh fails. Profile settings, other settings pages and remaining asset cleanup are not included. Full authenticated browser/Laravel tests not performed.

@@ -1,0 +1,2 @@
+# Admin table consistency update
+Apply after the Blade syntax repair and Users/Vendors table layout update. Extract into project root. Run `php artisan optimize:clear`, `php artisan view:cache`, then hard refresh. No migrations. Shared CSS is scoped to admin routes and targets tables; avatars, header and vendor/storefront styling are unchanged. Long tables intentionally scroll horizontally. The Discounts table retains all original columns. Test desktop/mobile and AJAX table refresh. Existing custom per-page controls outside tables are unchanged.

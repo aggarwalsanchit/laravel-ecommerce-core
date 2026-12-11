@@ -133,7 +133,7 @@
 <tr>
     <td colspan="11" class="text-center py-5 table-empty">
         <div class="empty-state">
-            <i class="ti ti-package-off" style="font-size: 48px; opacity: 0.5;"></i>
+            <i class="ti ti-package-off panel-u4-icon-48"></i>
             <h5 class="mt-3">No Products Found</h5>
             <p class="text-muted">Get started by creating a new product.</p>
             <a href="{{ route('vendor.products.create') }}" class="btn btn-primary mt-2">

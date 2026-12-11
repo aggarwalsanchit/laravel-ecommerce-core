@@ -20,13 +20,13 @@
         @foreach(['contact_email'=>'Email','contact_phone'=>'Phone','contact_whatsapp'=>'WhatsApp'] as $field=>$label)
             @if(!empty($websiteSettings?->{$field}))<p><strong>{{ $label }}:</strong> {{ $websiteSettings->{$field} }}</p>@endif
         @endforeach
-        @php($address = implode(', ', array_filter([$websiteSettings->contact_address ?? '', $websiteSettings->contact_city ?? '', $websiteSettings->contact_state ?? '', $websiteSettings->contact_postal_code ?? '', $websiteSettings->contact_country ?? ''])))
+        @php $address = implode(', ', array_filter([$websiteSettings->contact_address ?? '', $websiteSettings->contact_city ?? '', $websiteSettings->contact_state ?? '', $websiteSettings->contact_postal_code ?? '', $websiteSettings->contact_country ?? ''])); @endphp
         @if($address !== '')<p><strong>Address:</strong> {{ $address }}</p>@endif
         @if(in_array(parse_url($websiteSettings->contact_map_url ?? '', PHP_URL_SCHEME), ['http','https'], true))<p><a class="text-blue-600 underline" href="{{ $websiteSettings->contact_map_url }}" rel="noopener noreferrer">View map</a></p>@endif
         @if($websiteSettings->footer_show_social_icons ?? false)
             <div class="flex flex-wrap gap-3">
                 @foreach(['facebook','twitter','instagram','linkedin','youtube','pinterest','tiktok'] as $network)
-                    @php($url = $websiteSettings?->{'social_'.$network})
+                    @php $url = $websiteSettings?->{'social_'.$network}; @endphp
                     @if(in_array(parse_url($url ?? '', PHP_URL_SCHEME), ['http','https'], true))<a class="text-blue-600 underline" href="{{ $url }}" rel="noopener noreferrer">{{ ucfirst($network) }}</a>@endif
                 @endforeach
             </div>

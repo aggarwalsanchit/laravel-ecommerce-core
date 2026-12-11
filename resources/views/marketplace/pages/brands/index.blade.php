@@ -134,7 +134,7 @@
                 @empty
                     <div class="col-12">
                         <div class="text-center py-5">
-                            <i class="ti ti-brand-airbnb" style="font-size: 64px; opacity: 0.5;"></i>
+                            <i class="ti ti-brand-airbnb panel-u4-icon-64"></i>
                             <h4 class="mt-3">No Brands Found</h4>
                             <p class="text-muted">No brands are available at the moment.</p>
                             <a href="{{ route('vendor.brands.request.create') }}" class="btn btn-primary mt-2">
@@ -154,50 +154,10 @@
 @endsection
 
 @push('scripts')
-    <script>
-        $(document).ready(function() {
-            $('#searchBtn').on('click', function() {
-                let search = $('#searchInput').val();
-                let categoryId = $('#categoryFilter').val();
-                let featured = $('#featuredFilter').val();
-                window.location.href = '{{ route('vendor.brands.index') }}?search=' + search +
-                    '&category_id=' + categoryId + '&featured=' + featured;
-            });
-
-            $('#searchInput').on('keypress', function(e) {
-                if (e.which === 13) $('#searchBtn').click();
-            });
-
-            $('#clearSearch').on('click', function() {
-                $('#searchInput').val('');
-                $('#searchBtn').click();
-            });
-
-            $('#categoryFilter, #featuredFilter').on('change', function() {
-                $('#searchBtn').click();
-            });
-
-            if ($('#searchInput').val()) $('#clearSearch').show();
-        });
-    </script>
+    <span hidden id="phase1-88d6d114eb22" data-v0="{{ route('vendor.brands.index') }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-brands-index-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .brand-card {
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .brand-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-        }
-
-        .brand-logo {
-            height: 100px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-brands-index-c225e47da6.css') }}?v=c225e47da6">
 @endpush

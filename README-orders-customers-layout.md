@@ -1,0 +1,1 @@
+Extract into Laravel project root after previous shared button/filter patches. Run php artisan view:clear and php artisan view:cache. No migrations. Status dropdown links preserve submitted search, not unsaved text. Shared templates affect admin and vendor; vendor customer status filter remains admin-only. Browser verification required.

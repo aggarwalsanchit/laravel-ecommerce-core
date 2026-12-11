@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Razorpay\Api\Api;
 class RazorpayService {
- public function enabled():bool {return (bool)config('razorpay.enabled') && filled(config('razorpay.key')) && filled(config('razorpay.secret')) && filled(config('razorpay.webhook_secret'));}
+ public function enabled():bool {return PhaseOneGatewayPolicy::permits(app()->environment(), (bool)config('release.hosted_demo'), (string)config('razorpay.key')) && (bool)config('razorpay.enabled') && filled(config('razorpay.key')) && filled(config('razorpay.secret')) && filled(config('razorpay.webhook_secret'));}
  private function api():Api {abort_unless($this->enabled(),503);return new Api(config('razorpay.key'),config('razorpay.secret'));}
  private function paise($amount):int {return (int)round((float)$amount*100);}
  public function start(Order $order):OrderPayment {

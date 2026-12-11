@@ -24,7 +24,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
             'auth:admin',
             new Middleware('permission:view_attributes,admin', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_attributes,admin', only: ['create', 'store']),
-            new Middleware('permission:edit_attributes,admin', only: ['edit', 'update', 'toggleStatus', 'bulkAction', 'bulkRequestAction']),
+            new Middleware('permission:edit_attributes,admin', only: ['edit', 'update', 'toggleStatus', 'bulkRequestAction']),
             new Middleware('permission:edit_attributes,admin', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_attributes,admin', only: ['destroy', 'deleteRequest']),
         ];
@@ -35,7 +35,7 @@ class AttributeGroupController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $query = AttributeGroup::query();
+        $query = AttributeGroup::withCount('attributes');
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -52,7 +52,9 @@ class AttributeGroupController extends Controller implements HasMiddleware
 
         $sortBy = $request->get('sort_by', 'order');
         $sortOrder = $request->get('sort_order', 'asc');
-        $query->orderBy($sortBy, $sortOrder);
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
+        $sortBy = in_array($sortBy, ['order', 'name', 'created_at', 'attributes_count'], true) ? $sortBy : 'order';
+        $query->orderBy($sortBy, $sortOrder)->orderBy('id');
 
         $groups = $query->paginate(15);
 
@@ -289,7 +291,9 @@ class AttributeGroupController extends Controller implements HasMiddleware
 
         $action = $request->action;
         abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
-        $groupIds = json_decode($request->group_ids);
+        abort_unless(auth('admin')->user()?->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
+        $groupIds = json_decode($request->group_ids, true);
+        validator(['ids' => $groupIds], ['ids' => 'required|array|list|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
         $groups = AttributeGroup::whereIn('id', $groupIds)->get();
         $count = 0;
         $errors = [];

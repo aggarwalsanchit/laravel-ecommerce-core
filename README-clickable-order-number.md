@@ -1,0 +1,1 @@
+Extract into Laravel project root after the Orders & Customers layout update. Run php artisan view:clear and php artisan view:cache. Order numbers use the same existing detail route as View Details in both panels. No database changes.

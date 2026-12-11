@@ -165,7 +165,7 @@
                             </div>
                         @else
                             <div class="text-center py-4">
-                                <i class="ti ti-folder-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                <i class="ti ti-folder-off panel-u4-icon-48"></i>
                                 <p class="text-muted mt-2">No subcategories found.</p>
                             </div>
                         @endif

@@ -1,0 +1,8 @@
+# Compact management tables and right-side details drawer
+Apply after admin-vendor-icon-only-actions.zip. Extract at the Laravel root. The shared layout preserves panel-consistency.css v7.5 and panel-row-actions.js. No changes to routes, database, permissions or original table records.
+
+Run `php artisan optimize:clear`, `php artisan view:cache`, then Ctrl+F5.
+
+Recognized single-header listing tables use compact columns. Click a non-interactive part of a row or its details icon to open the drawer. Existing View/Edit buttons and order links retain their original navigation. Select Columns to change preferences or restore defaults. Preferences are browser-local, per signed-in panel/account and route. Narrow screens automatically hide secondary columns. Complex tables, editable grids, metric column groups and unsupported structures remain unchanged to avoid breaking their controls. Unusually wide interactive action sets can still require horizontal scrolling. The drawer displays data already rendered by Laravel in the row, including additional permission names when present in its tooltip. It does not fetch extra database-only fields; use View full details for those. Existing search, AJAX, pagination and bulk actions are not replaced. No new server endpoints.
+
+Validation: JavaScript syntax and CSS parsing checked. Headless Chromium representative Users, Orders and Products fixtures with original management theme passed width checks at 1050, 760, 390 and 320px, drawer contents, Escape, selection, column toggling and dynamic row replacement; editable grid excluded. Full Laravel runtime/browser verification still required. Test all module-specific actions before production.

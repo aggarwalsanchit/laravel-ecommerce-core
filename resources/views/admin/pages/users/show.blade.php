@@ -199,7 +199,7 @@
                                 </div>
                             @empty
                                 <div class="text-center py-4">
-                                    <i class="ti ti-shield-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-shield-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No roles assigned to this user.</p>
                                 </div>
                             @endforelse
@@ -227,7 +227,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-lock-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-lock-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No direct permissions assigned.</p>
                                     <small class="text-muted">User inherits permissions from roles.</small>
                                 </div>
@@ -264,7 +264,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-key-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-key-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No permissions available.</p>
                                 </div>
                             @endif
@@ -301,181 +301,10 @@
 @push('scripts')
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        // Delete User
-        function confirmDelete(userId) {
-            Swal.fire({
-                title: 'Delete User?',
-                text: "This action cannot be undone!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let form = $('#deleteForm');
-                    form.attr('action', '{{ url('admin/users') }}/' + userId);
-                    form.submit();
-                }
-            });
-        }
-
-        // Activate User
-        function confirmActivate(userId) {
-            Swal.fire({
-                title: 'Activate User?',
-                text: "Are you sure you want to activate this user? They will be able to access the system.",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, activate!',
-                cancelButtonText: 'Cancel'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let form = $('#statusForm');
-                    form.attr('action', '{{ url('admin/users') }}/' + userId + '/activate');
-
-                    $.ajax({
-                        url: form.attr('action'),
-                        type: 'POST',
-                        data: form.serialize(),
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Activated!',
-                                    text: response.message,
-                                    timer: 2000,
-                                    showConfirmButton: false
-                                }).then(function() {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Error!',
-                                    text: response.message
-                                });
-                            }
-                        },
-                        error: function() {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: 'Something went wrong.'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        // Deactivate User
-        function confirmDeactivate(userId) {
-            Swal.fire({
-                title: 'Deactivate User?',
-                text: "Are you sure you want to deactivate this user? They will not be able to access the system.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ffc107',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, deactivate!',
-                cancelButtonText: 'Cancel'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let form = $('#statusForm');
-                    form.attr('action', '{{ url('admin/users') }}/' + userId + '/deactivate');
-
-                    $.ajax({
-                        url: form.attr('action'),
-                        type: 'POST',
-                        data: form.serialize(),
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Deactivated!',
-                                    text: response.message,
-                                    timer: 2000,
-                                    showConfirmButton: false
-                                }).then(function() {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Error!',
-                                    text: response.message
-                                });
-                            }
-                        },
-                        error: function() {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: 'Something went wrong.'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <span hidden id="phase1-fdf10e05642f" data-v0="{{ url('admin/users') }}" data-v1="{{ url('admin/users') }}" data-v2="{{ url('admin/users') }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/admin-pages-users-show-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .badge.bg-primary-subtle {
-            background-color: rgba(13, 110, 253, 0.1);
-            border: 1px solid rgba(13, 110, 253, 0.2);
-        }
-
-        .badge.bg-info-subtle {
-            background-color: rgba(13, 202, 240, 0.1);
-            border: 1px solid rgba(13, 202, 240, 0.2);
-        }
-
-        .badge.bg-success-subtle {
-            background-color: rgba(25, 135, 84, 0.1);
-            border: 1px solid rgba(25, 135, 84, 0.2);
-        }
-
-        .badge.bg-danger-subtle {
-            background-color: rgba(220, 53, 69, 0.1);
-            border: 1px solid rgba(220, 53, 69, 0.2);
-        }
-
-        .badge.bg-warning-subtle {
-            background-color: rgba(255, 193, 7, 0.1);
-            border: 1px solid rgba(255, 193, 7, 0.2);
-        }
-
-        .alert-info {
-            background-color: rgba(13, 110, 253, 0.05);
-            border-color: rgba(13, 110, 253, 0.1);
-        }
-
-        .bg-light {
-            background-color: #f8f9fa !important;
-        }
-
-        .card {
-            transition: box-shadow 0.3s ease;
-        }
-
-        .card:hover {
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        }
-
-        .badge {
-            transition: all 0.2s ease;
-        }
-
-        .badge:hover {
-            transform: scale(1.05);
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-users-show-dc227e5eb9.css') }}?v=dc227e5eb9">
 @endpush

@@ -119,7 +119,7 @@ class Brand extends Model
      */
     public function getTotalViewsAttribute()
     {
-        return $this->dailyAnalytics->sum('view_count');
+        return array_key_exists('total_views', $this->attributes) ? ($this->attributes['total_views'] ?? 0) : $this->dailyAnalytics->sum('view_count');
     }
 
     /**
@@ -127,7 +127,7 @@ class Brand extends Model
      */
     public function getTotalOrdersAttribute()
     {
-        return $this->dailyAnalytics->sum('order_count');
+        return array_key_exists('total_orders', $this->attributes) ? ($this->attributes['total_orders'] ?? 0) : $this->dailyAnalytics->sum('order_count');
     }
 
     /**
@@ -135,7 +135,7 @@ class Brand extends Model
      */
     public function getTotalRevenueAttribute()
     {
-        return $this->dailyAnalytics->sum('total_revenue');
+        return array_key_exists('total_revenue', $this->attributes) ? ($this->attributes['total_revenue'] ?? 0) : $this->dailyAnalytics->sum('total_revenue');
     }
 
     /**

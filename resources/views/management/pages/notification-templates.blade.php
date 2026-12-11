@@ -2,7 +2,7 @@
 @section('title', 'Email Templates')
 @section('content')
 <div class="page-content">
-    <div class="page-container">
+    <div class="page-container" data-panel-ajax-region="update3-notification-templates">
         <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
             <div class="flex-grow-1">
                 <h4 class="fs-18 text-uppercase fw-bold mb-0">{{ 'Email Templates' }}</h4>
@@ -22,7 +22,7 @@
 @endphp
 <div class="col-12 col-xl-6"><div class="card">
 <div class="card-header d-flex justify-content-between align-items-center"><h3 class="card-title mb-0">{{ $label }}</h3><span class="badge {{ $template ? 'bg-info' : 'bg-secondary' }}">{{ $template ? 'Customized' : 'Default' }}</span></div>
-<div class="card-body"><form method="POST" action="{{ route('admin.notifications.templates.update') }}">@csrf
+<div class="card-body"><form data-panel-ajax-mutation method="POST" action="{{ route('admin.notifications.templates.update') }}">@csrf
 <input type="hidden" name="event" value="{{ $key }}">
 <div class="mb-3"><label class="form-label" for="subject-{{ $key }}">Subject</label><input id="subject-{{ $key }}" class="form-control" name="subject" maxlength="180" value="{{ old('event') === $key ? old('subject') : ($template->subject ?? '{title}') }}"></div>
 <div class="mb-3"><label class="form-label" for="body-{{ $key }}">Message</label><textarea id="body-{{ $key }}" class="form-control" name="body" maxlength="4000" rows="4">{{ old('event') === $key ? old('body') : ($template->body ?? '{message}') }}</textarea></div>

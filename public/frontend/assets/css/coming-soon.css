@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f7f4ed; color: #263a30; font-family: system-ui, sans-serif; }
+.launch-card { width: min(100%, 720px); padding: clamp(32px, 8vw, 80px); text-align: center; background: #fffdf8; border: 1px solid #dce4d9; border-radius: 24px; box-shadow: 0 20px 64px #263a3010; }
+.launch-logo { max-width: min(100%, 200px); max-height: 90px; object-fit: contain; margin-bottom: 28px; }
+.launch-brand { font-weight: 650; margin: 0 0 32px; }
+.launch-eyebrow { text-transform: uppercase; letter-spacing: .14em; color: #526b59; font-size: .75rem; font-weight: 650; }
+h1 { font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1.05; letter-spacing: -.045em; margin: 16px 0; }
+.launch-description { line-height: 1.7; color: #536259; margin: 0 auto 24px; max-width: 35ch; }
+.launch-contact { display: inline-block; padding: 12px 22px; background: #41654d; color: white; border-radius: 8px; text-decoration: none; }
+.launch-contact:focus-visible { outline: 3px solid #263a30; outline-offset: 4px; }

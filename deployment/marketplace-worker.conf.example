@@ -1,5 +1,5 @@
 [program:marketplace-worker]
-command=/usr/bin/php /var/www/marketplace/artisan queue:work database --sleep=3 --tries=3 --timeout=60 --max-time=3600
+command=/usr/bin/php /var/www/marketplace/artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --timeout=60 --max-time=3600
 directory=/var/www/marketplace
 user=www-data
 numprocs=1

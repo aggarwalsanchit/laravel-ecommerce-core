@@ -7,7 +7,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 HTML = '''<!doctype html><html><head><link rel="stylesheet" href="/loader.css"></head><body>
-<div id="panel-loader" class="panel-loader" hidden role="status">Loading…</div><script src="/loader.js"></script>
+<div id="panel-loader" class="panel-loader" hidden role="status"><div class="panel-loader-bar"></div><div class="panel-loader-box" hidden><span class="panel-loader-percent"></span></div></div><script src="/loader.js"></script>
 <a id="anchor" href="#part">Anchor</a><a id="cancel" href="/slow" onclick="event.preventDefault()">Cancelled link</a>
 <a id="download" href="/export" data-panel-loader="off">Download</a><a id="nav" href="/slow">Navigate</a>
 <form id="cancel-form" action="/slow" onsubmit="event.preventDefault()"><button>Submit</button></form>

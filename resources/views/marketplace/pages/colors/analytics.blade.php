@@ -291,66 +291,16 @@
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        // Color Distribution Chart
-        const distCtx = document.getElementById('colorDistributionChart').getContext('2d');
-        new Chart(distCtx, {
-            type: 'doughnut',
-            data: {
-                labels: @json($topProductColors->pluck('name') ?? []),
-                datasets: [{
-                    data: @json($topProductColors->pluck('product_count') ?? []),
-                    backgroundColor: @json(
-                        $topProductColors->map(function ($c) {
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-pages-colors-analytics-2.js') }}?v=e8883be034"
+        data-u4-0="{{ json_encode(($topProductColors->pluck('name') ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(($topProductColors->pluck('product_count') ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode(($topProductColors->map(function ($c) {
                             return $c->hex_code;
-                        }) ?? []
-                    ),
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                    }
-                }
-            }
-        });
-
-        // Growth Chart
-        const growthCtx = document.getElementById('growthChart').getContext('2d');
-        new Chart(growthCtx, {
-            type: 'line',
-            data: {
-                labels: @json($growthLabels ?? []),
-                datasets: [{
-                    label: 'New Colors',
-                    data: @json($growthData ?? []),
-                    borderColor: '#0d6efd',
-                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        position: 'top'
-                    }
-                }
-            }
-        });
-    </script>
+                        }) ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode(($growthLabels ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode(($growthData ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .table td {
-            vertical-align: middle;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-colors-analytics-c1e59f73ce.css') }}?v=c1e59f73ce">
 @endpush

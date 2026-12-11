@@ -7,7 +7,7 @@ class TransactionalMail {
   Mail::send('emails.transactional',compact('title','messageText','actionUrl','actionLabel','code','securityNote'),fn($m)=>$m->to($email)->subject($title));
  }
  public static function verification($actor,string $panel):void {
-  $route=match($panel){'customer'=>'frontend.email.verify','vendor'=>'vendor.email.verify','admin'=>'admin.email.verify'};
+  $route=match($panel){'customer'=>StorefrontPages::active()?'frontend.storefront.email.verify':'frontend.email.verify','vendor'=>'vendor.email.verify','admin'=>'admin.email.verify'};
   $url=URL::temporarySignedRoute($route,now()->addMinutes(60),['id'=>$actor->id,'hash'=>sha1($actor->email)]);
   self::send($actor->email,$panel.'_verify','Verify your email','Welcome to '.config('app.name').'. Please confirm your email address to receive account and order notifications.',$url,'Verify email',null,'This link expires in 60 minutes. If you did not request this email, ignore it.');
  }

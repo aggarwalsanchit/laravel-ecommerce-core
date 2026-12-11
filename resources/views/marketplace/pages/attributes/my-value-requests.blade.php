@@ -26,7 +26,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Total Requests</h6><h2 class="mb-0">{{ $statistics['total'] ?? 0 }}</h2></div>
-                            <i class="ti ti-file" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-file panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -36,7 +36,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Pending</h6><h2 class="mb-0">{{ $statistics['pending'] ?? 0 }}</h2></div>
-                            <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-clock panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -46,7 +46,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Approved</h6><h2 class="mb-0">{{ $statistics['approved'] ?? 0 }}</h2></div>
-                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Rejected</h6><h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2></div>
-                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -168,7 +168,7 @@
                                 <tr>
                                     <td colspan="8" class="text-center py-5 table-empty">
                                         <div class="text-center">
-                                            <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
+                                            <i class="ti ti-inbox panel-u4-icon-48"></i>
                                             <h5 class="mt-3">No Value Requests Found</h5>
                                             <p class="text-muted">You haven't submitted any attribute value requests yet.</p>
                                             <a href="{{ route('vendor.attributes.value-request.create') }}" class="btn btn-primary mt-2">
@@ -199,85 +199,10 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-    // Filter handlers
-    $('#statusFilter').on('change', function() {
-        let status = $(this).val();
-        let attributeId = $('#attributeFilter').val();
-        let url = '{{ route("vendor.attributes.value-requests.index") }}?';
-        let params = [];
-        
-        if (status) params.push('status=' + status);
-        if (attributeId) params.push('attribute_id=' + attributeId);
-        
-        window.location.href = url + params.join('&');
-    });
-
-    $('#attributeFilter').on('change', function() {
-        let status = $('#statusFilter').val();
-        let attributeId = $(this).val();
-        let url = '{{ route("vendor.attributes.value-requests.index") }}?';
-        let params = [];
-        
-        if (status) params.push('status=' + status);
-        if (attributeId) params.push('attribute_id=' + attributeId);
-        
-        window.location.href = url + params.join('&');
-    });
-
-    // Cancel request function
-    function cancelValueRequest(requestId, requestValue) {
-        Swal.fire({
-            title: 'Cancel Request?',
-            text: `Are you sure you want to cancel the request for "${requestValue}"?`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Yes, cancel it!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                let form = $('#cancelForm');
-                form.attr('action', '{{ url("vendor/attributes/value-requests") }}/' + requestId);
-                
-                $.ajax({
-                    url: form.attr('action'),
-                    type: 'POST',
-                    data: form.serialize(),
-                    success: function(response) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Cancelled!',
-                            text: 'Request cancelled successfully.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    },
-                    error: function(xhr) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error!',
-                            text: xhr.responseJSON?.message || 'Failed to cancel request.',
-                            confirmButtonColor: '#d33'
-                        });
-                    }
-                });
-            }
-        });
-    }
-</script>
+<span hidden id="phase1-bac9c0814b1c" data-v0="{{ route("vendor.attributes.value-requests.index") }}" data-v1="{{ route("vendor.attributes.value-requests.index") }}" data-v2="{{ url("vendor/attributes/value-requests") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-attributes-my-value-requests-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .table th, .table td {
-        vertical-align: middle;
-    }
-    .btn-group-sm .btn {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-attributes-my-value-requests-be77c10500.css') }}?v=be77c10500">
 @endpush

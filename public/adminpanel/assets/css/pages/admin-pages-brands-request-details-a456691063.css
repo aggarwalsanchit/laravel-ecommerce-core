@@ -1,0 +1,16 @@
+.table-borderless td,
+        .table-borderless th {
+            padding: 0.5rem 0;
+        }
+
+        .bg-success-subtle {
+            background-color: rgba(25, 135, 84, 0.1);
+        }
+
+        .bg-danger-subtle {
+            background-color: rgba(220, 53, 69, 0.1);
+        }
+
+        .bg-warning-subtle {
+            background-color: rgba(255, 193, 7, 0.1);
+        }

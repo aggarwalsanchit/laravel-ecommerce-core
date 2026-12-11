@@ -4,7 +4,7 @@
 @section('title', 'My Products')
 
 @section('content')
-    <div class="page-content">
+    <div class="page-content" data-update2-product-list="{{ route('admin.products.index') }}">
         <div class="page-container">
             <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
                 <div class="flex-grow-1">
@@ -29,7 +29,7 @@
                                     <h6 class="mb-0">Total Products</h6>
                                     <h2 class="mb-0" data-product-stat="total">{{ $statistics['total'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-package" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-package panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -42,7 +42,7 @@
                                     <h6 class="mb-0">Active Products</h6>
                                     <h2 class="mb-0" data-product-stat="active">{{ $statistics['active'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                                     <h6 class="mb-0">Pending Approval</h6>
                                     <h2 class="mb-0" data-product-stat="pending_approval">{{ $statistics['pending_approval'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-clock panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -68,7 +68,7 @@
                                     <h6 class="mb-0">Low Stock</h6>
                                     <h2 class="mb-0" data-product-stat="low_stock">{{ $statistics['low_stock'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-alert-triangle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-alert-triangle panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -85,7 +85,7 @@
                                     <h6 class="mb-0">Approved</h6>
                                     <h2 class="mb-0" data-product-stat="approved">{{ $statistics['approved'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -98,7 +98,7 @@
                                     <h6 class="mb-0">Rejected</h6>
                                     <h2 class="mb-0" data-product-stat="rejected">{{ $statistics['rejected'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -111,7 +111,7 @@
                                     <h6 class="mb-0">Out of Stock</h6>
                                     <h2 class="mb-0" data-product-stat="out_of_stock">{{ $statistics['out_of_stock'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-package-off" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-package-off panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -219,7 +219,17 @@
                                 </div>
                             </div>
 
-                            {{-- Products Table Container --}}
+                            <div class="d-flex flex-wrap gap-2 mb-3 align-items-center" data-product-bulk="{{ route('admin.products.bulk-action') }}">
+ <span class="text-muted small" data-product-selected>0 selected</span>
+ @if(auth('admin')->user()->can('edit_all_products'))
+ <button type="button" class="btn btn-sm btn-outline-success" data-product-bulk-action="activate" disabled>Activate</button>
+ <button type="button" class="btn btn-sm btn-outline-warning" data-product-bulk-action="deactivate" disabled>Deactivate</button>
+ @endif
+ @if(auth('admin')->user()->can('delete_all_products'))
+ <button type="button" class="btn btn-sm btn-outline-danger" data-product-bulk-action="delete" disabled>Delete</button>
+ @endif
+</div>
+{{-- Products Table Container --}}
                             <div id="productsTableContainer">
                                 @include('admin.pages.products.partials.products-table', [
                                     'products' => $products,
@@ -247,274 +257,10 @@
 @push('scripts')
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        $(document).ready(function() {
-            let currentFilters = {
-                search: @js(request('search')),
-                status: @js(request('status')),
-                approval_status: @js(request('approval_status')),
-                stock: @js(request('stock_status', request('stock', ''))),
-                sort_by: @js(request('sort_by', 'created_at')),
-                sort_order: @js(request('sort_order', 'desc')),
-                category_id: @js(request('category_id')),
-                brand_id: @js(request('brand_id')),
-                vendor_id: @js(request('vendor_id')),
-                featured: @js(request('featured')),
-                page: @js((int) request('page', 1))
-            };
-            let pendingRequest = null;
-
-            // Search button click
-            $('#searchBtn').on('click', function() {
-                currentFilters.search = $('#searchInput').val();
-                currentFilters.page = 1;
-                loadProducts();
-                $('#clearSearch').toggle(currentFilters.search !== '');
-            });
-
-            // Search on enter key
-            $('#searchInput').on('keypress', function(e) {
-                if (e.which === 13) {
-                    currentFilters.search = $(this).val();
-                    currentFilters.page = 1;
-                    loadProducts();
-                    $('#clearSearch').toggle(currentFilters.search !== '');
-                }
-            });
-
-            // Clear search
-            $('#clearSearch').on('click', function() {
-                $('#searchInput').val('');
-                currentFilters.search = '';
-                currentFilters.page = 1;
-                loadProducts();
-                $(this).hide();
-            });
-
-            // Status filter
-            $('#statusFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let status = $(this).data('status');
-                currentFilters.status = status;
-                currentFilters.page = 1;
-                loadProducts();
-            });
-
-            // Approval filter
-            $('#approvalFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let approvalStatus = $(this).data('approval');
-                currentFilters.approval_status = approvalStatus;
-                currentFilters.page = 1;
-                loadProducts();
-            });
-
-            // Stock filter
-            $('#stockFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let stock = $(this).data('stock');
-                currentFilters.stock = stock;
-                currentFilters.page = 1;
-                loadProducts();
-            });
-
-            // Sort filter
-            $('#sortFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                let sortBy = $(this).data('sort');
-                let sortOrder = $(this).data('order');
-                currentFilters.sort_by = sortBy;
-                currentFilters.sort_order = sortOrder;
-                currentFilters.page = 1;
-                loadProducts();
-            });
-
-            // Pagination click handler
-            $(document).on('click', '#paginationContainer .pagination a', function(e) {
-                e.preventDefault();
-                let page = new URL(this.href).searchParams.get('page');
-                if (page) {
-                    currentFilters.page = page;
-                    loadProducts();
-                }
-            });
-
-            // Load products via AJAX
-            function loadProducts() {
-                if (pendingRequest) pendingRequest.abort();
-                pendingRequest = $.ajax({
-                    url: '{{ route('admin.products.index') }}',
-                    type: 'GET',
-                    data: currentFilters,
-                    success: function(response) {
-                        $('#productsTableContainer').html(response.table);
-                        $('#paginationContainer').html(response.pagination);
-
-                        if (response.statistics) {
-                            updateStatistics(response.statistics);
-                        }
-
-                        let url = new URL(window.location);
-                        url.searchParams.set('search', currentFilters.search || '');
-                        url.searchParams.set('status', currentFilters.status || '');
-                        url.searchParams.set('approval_status', currentFilters.approval_status || '');
-                        url.searchParams.delete('stock_status');
-                        url.searchParams.set('stock', currentFilters.stock || '');
-                        url.searchParams.set('sort_by', currentFilters.sort_by || 'created_at');
-                        url.searchParams.set('sort_order', currentFilters.sort_order || 'desc');
-                        url.searchParams.set('page', currentFilters.page);
-                        window.history.pushState({}, '', url);
-
-                        $('[data-bs-toggle="tooltip"]').tooltip();
-
-                    },
-                    error: function(xhr, status) {
-                        if (status !== 'abort') Swal.fire({icon: 'error', title: 'Unable to load products', text: 'Please try again.'});
-                    },
-                    complete: function() { pendingRequest = null; }
-                });
-            }
-
-            function updateStatistics(statistics) {
-                $('[data-product-stat]').each(function() {
-                    $(this).text(statistics[$(this).data('product-stat')] ?? 0);
-                });
-            }
-
-            $('#productsTableContainer').on('change', '.toggle-status', function() {
-                toggleStatus($(this).data('id'), this);
-            });
-            $('#productsTableContainer').on('change', '#selectAll', function() {
-                $('#productsTableContainer .product-checkbox').prop('checked', this.checked);
-            });
-            $('#productsTableContainer').on('change', '.product-checkbox', function() {
-                const boxes = $('#productsTableContainer .product-checkbox');
-                $('#selectAll').prop('checked', boxes.length > 0 && boxes.filter(':checked').length === boxes.length);
-            });
-            if ($('#searchInput').val()) {
-                $('#clearSearch').show();
-            }
-        });
-
-        function toggleStatus(productId, element) {
-            let isChecked = $(element).prop('checked');
-            $(element).prop('disabled', true);
-
-            $.ajax({
-                url: (@js(route('admin.products.index')) + '/') + productId + '/toggle-status',
-                type: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}'
-                },
-                success: function(response) {
-                    if (response.success) {
-                        $(element).prop('checked', !!response.status);
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Updated!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
-                    }
-                },
-                error: function() {
-                    $(element).prop('checked', !isChecked);
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: 'Failed to update status.',
-                        confirmButtonColor: '#d33'
-                    });
-                },
-                complete: function() { $(element).prop('disabled', false); }
-            });
-        }
-
-        function confirmDelete(productId, productName) {
-            Swal.fire({
-                title: 'Delete Product?',
-                text: `Are you sure you want to delete "${productName}"?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let form = $('#deleteForm');
-                    form.attr('action', (@js(route('admin.products.index')) + '/') + productId);
-
-                    $.ajax({
-                        url: form.attr('action'),
-                        type: 'POST',
-                        data: form.serialize(),
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Deleted!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Cannot Delete!',
-                                    text: response.message,
-                                    confirmButtonColor: '#d33'
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to delete product.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update2-admin-products-list.js') }}?v=56d6537db66b" defer></script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update2-product-bulk.js') }}?v=1" defer></script>
 @endpush
 
 @push('styles')
-    <style>
-        .btn-icon {
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50% !important;
-        }
-
-        .btn-sm.rounded-circle {
-            border-radius: 50% !important;
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .hstack {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .hstack .btn {
-            margin: 0;
-            flex-shrink: 0;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-products-index-ebcaba80c3.css') }}?v=ebcaba80c3">
 @endpush

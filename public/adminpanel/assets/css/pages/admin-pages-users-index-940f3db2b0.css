@@ -1,0 +1,133 @@
+.empty-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .avatar-md {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar-sm {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar-sm i {
+            font-size: 24px;
+        }
+
+        .bg-primary-subtle {
+            background-color: rgba(13, 110, 253, 0.1);
+        }
+
+        .bg-success-subtle {
+            background-color: rgba(25, 135, 84, 0.1);
+        }
+
+        .bg-danger-subtle {
+            background-color: rgba(220, 53, 69, 0.1);
+        }
+
+        .bg-warning-subtle {
+            background-color: rgba(255, 193, 7, 0.1);
+        }
+
+        .badge {
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .table> :not(caption)>*>* {
+            vertical-align: middle;
+        }
+
+        .badge.bg-primary-subtle {
+            background-color: rgba(13, 110, 253, 0.1);
+            border: 1px solid rgba(13, 110, 253, 0.2);
+        }
+
+        .badge.bg-info-subtle {
+            background-color: rgba(13, 202, 240, 0.1);
+            border: 1px solid rgba(13, 202, 240, 0.2);
+        }
+
+        .btn-soft-primary:hover {
+            background-color: #0d6efd;
+            color: white;
+        }
+
+        .btn-soft-success:hover {
+            background-color: #198754;
+            color: white;
+        }
+
+        .btn-soft-danger:hover {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-soft-warning:hover {
+            background-color: #ffc107;
+            color: #000;
+        }
+
+        .btn-soft-info:hover {
+            background-color: #0dcaf0;
+            color: #000;
+        }
+
+        .btn-soft-danger[disabled] {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination {
+            margin-bottom: 0;
+        }
+
+        .page-link {
+            cursor: pointer;
+        }
+
+        /* Directory tables: retain readable columns and scroll only the table. */
+        .panel-directory-scroll { overflow-x: auto; max-width: 100%; }
+        .panel-directory-table { table-layout: auto !important; width: 100%; }
+        .panel-directory-table th, .panel-directory-table td {
+            white-space: nowrap !important; overflow-wrap: normal !important;
+            word-break: normal !important; vertical-align: middle;
+            padding: .65rem .75rem;
+        }
+        .panel-directory-table .badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            white-space: nowrap !important; overflow-wrap: normal !important;
+            word-break: normal !important; max-width: none; line-height: 1.35;
+        }
+        .panel-directory-table .hstack { flex-wrap: nowrap; }
+        .panel-directory-table .btn-icon, .panel-directory-table .avatar-md { flex-shrink: 0; }
+        .panel-directory-table td.table-empty { white-space: normal !important; }
+        .panel-users-table { min-width: 1150px; }
+        .panel-users-table th:nth-child(3) { min-width: 160px; }
+        .panel-users-table th:nth-child(4) { min-width: 230px; }
+        .panel-users-table th:nth-child(5) { min-width: 125px; }
+        .panel-users-table th:nth-child(6) { min-width: 175px; }
+        .panel-users-table th:nth-child(7) { min-width: 100px; }
+        .panel-users-table th:nth-child(8) { min-width: 115px; }
+        .panel-users-table th:nth-child(9) { min-width: 160px; }
+        .panel-permission-list { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
+        .panel-permission-list .badge { margin-bottom: 0 !important; }

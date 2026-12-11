@@ -1,0 +1,5 @@
+# Admin/vendor AJAX Update 1 — incremental patch
+
+Install over admin-vendor-ajax-asset-cleanup-update.zip. Back up the project first; overwrite files in the project root, then run php artisan optimize:clear, php artisan view:clear, php artisan view:cache, and php artisan app:audit-routes. Hard refresh the browser. No schema or controller changes.
+
+Scope: admin Users search/filter/pagination and individual status/delete actions, vendor Staff status/delete actions, and post-action refresh on the 12 list pages recorded in UPDATE1-AUDIT.json. Existing AJAX catalog operations are reused. 70 inline scripts externalized; the audit records 19 more complex blocks retained. Existing create/edit workflows are retained, not comprehensively converted. Some existing inline handlers and notification styles remain. The shared helper requires the previous AJAX update's PanelNotify. Native navigation remains for impersonation and other existing redirects. No live Laravel or browser integration test was run. Test individual and bulk operations, search/filter, pagination, validation, permission denials, and vendor catalog requests on a development database before deployment.

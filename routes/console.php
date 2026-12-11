@@ -26,3 +26,15 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('payments:reconcile-prepaid')->everyFiveMinutes()->withoutOverlapping(120);
 
 \Illuminate\Support\Facades\Schedule::command('analytics:aggregate --limit=2000')->everyFiveMinutes()->withoutOverlapping(10);
+
+// Liveness only; this does not assert individual scheduled tasks succeeded.
+\Illuminate\Support\Facades\Schedule::command('app:scheduler-heartbeat')->everyMinute()->withoutOverlapping(2);
+
+if (config('storefront.enabled')) {
+    \Illuminate\Support\Facades\Schedule::command('storefront:stock-alerts')->everyMinute()->withoutOverlapping(10);
+}
+
+if (config('storefront.enabled')) {
+    \Illuminate\Support\Facades\Schedule::command('storefront:send-campaigns')->everyMinute()->withoutOverlapping(10);
+}
+

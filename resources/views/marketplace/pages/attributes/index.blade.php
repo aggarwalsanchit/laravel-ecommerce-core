@@ -195,7 +195,7 @@
             @empty
                 <div class="col-12">
                     <div class="text-center py-5">
-                        <i class="ti ti-input-x" style="font-size: 64px; opacity: 0.5;"></i>
+                        <i class="ti ti-input-x panel-u4-icon-64"></i>
                         <h4 class="mt-3">No Attributes Found</h4>
                         <p class="text-muted">No attributes are available at the moment.</p>
                         <a href="{{ route('vendor.attributes.request.create') }}" class="btn btn-primary mt-2">
@@ -216,70 +216,10 @@
 
 @push('scripts')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-$(document).ready(function() {
-    function applyFilters() {
-        let search = $('#searchInput').val();
-        let type = $('#typeFilter').val();
-        let categoryId = $('#categoryFilter').val();
-        let groupId = $('#groupFilter').val();
-        let sortBy = $('#sortFilter').val();
-        
-        let url = '{{ route("vendor.attributes.index") }}?';
-        let params = [];
-        
-        if (search) params.push('search=' + encodeURIComponent(search));
-        if (type) params.push('type=' + type);
-        if (categoryId) params.push('category_id=' + categoryId);
-        if (groupId) params.push('group_id=' + groupId);
-        if (sortBy && sortBy !== 'order') params.push('sort_by=' + sortBy);
-        
-        window.location.href = url + params.join('&');
-    }
-
-    $('#searchBtn').on('click', applyFilters);
-    $('#typeFilter, #categoryFilter, #groupFilter, #sortFilter').on('change', applyFilters);
-    
-    $('#searchInput').on('keypress', function(e) {
-        if (e.which === 13) applyFilters();
-    });
-
-    $('#clearSearch').on('click', function() {
-        $('#searchInput').val('');
-        applyFilters();
-    });
-
-    if ($('#searchInput').val()) $('#clearSearch').show();
-});
-</script>
+<span hidden id="phase1-0979b992a3ee" data-v0="{{ route("vendor.attributes.index") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-attributes-index-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .attribute-card {
-        transition: transform 0.2s, box-shadow 0.2s;
-        cursor: pointer;
-    }
-    .attribute-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-    }
-    .attribute-icon {
-        width: 40px;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: rgba(13, 110, 253, 0.1);
-        border-radius: 10px;
-    }
-    .card-footer {
-        border-top: none;
-        padding-top: 0;
-    }
-    .badge {
-        font-size: 0.7rem;
-        padding: 0.25rem 0.5rem;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-attributes-index-0e40a8a351.css') }}?v=0e40a8a351">
 @endpush

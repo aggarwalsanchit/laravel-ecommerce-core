@@ -1,0 +1,1 @@
+Extract into the Laravel project root after previous admin styling patches. Only the admin Discounts index Blade view is replaced. Heading and breadcrumb outside; card heading, Add Discount, table and pagination inside. No controller, routes, CSS or database changes. Run php artisan view:clear and refresh. Browser testing required.

@@ -34,7 +34,7 @@
                                 <h6 class="mb-0">Total Attributes</h6>
                                 <h2 class="mb-0">{{ $totalAttributes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-list" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-list panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -47,7 +47,7 @@
                                 <h6 class="mb-0">Active Attributes</h6>
                                 <h2 class="mb-0">{{ $activeAttributes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -60,7 +60,7 @@
                                 <h6 class="mb-0">Filterable</h6>
                                 <h2 class="mb-0">{{ $filterableAttributes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-filter" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-filter panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -73,7 +73,7 @@
                                 <h6 class="mb-0">Required</h6>
                                 <h2 class="mb-0">{{ $requiredAttributes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-asterisk" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-asterisk panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -156,7 +156,7 @@
                                             <td><span class="fw-bold">{{ number_format($attribute->analytics_sum_usage_count ?? 0) }} uses</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="4" class="text-center py-4 table-empty"><i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No usage data available</p></td></tr>
+                                        <tr><td colspan="4" class="text-center py-4 table-empty"><i class="ti ti-chart-bar panel-u4-icon-48"></i><p class="mt-2">No usage data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -191,7 +191,7 @@
                                             <td><span class="fw-bold">{{ number_format($attribute->analytics_sum_view_count ?? 0) }} views</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="4" class="text-center py-4 table-empty"><i class="ti ti-eye-off" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No view data available</p></td></tr>
+                                        <tr><td colspan="4" class="text-center py-4 table-empty"><i class="ti ti-eye-off panel-u4-icon-48"></i><p class="mt-2">No view data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -219,54 +219,11 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-// Attributes by Type Chart
-@if(isset($attributesByType) && $attributesByType->count() > 0)
-const typeCtx = document.getElementById('typeChart').getContext('2d');
-const typeData = @json($attributesByType);
-new Chart(typeCtx, {
-    type: 'pie',
-    data: {
-        labels: typeData.map(item => {
-            const types = {
-                'text': 'Text', 'textarea': 'Textarea', 'number': 'Number', 'decimal': 'Decimal',
-                'select': 'Select', 'multiselect': 'Multi-Select', 'checkbox': 'Checkbox', 'radio': 'Radio',
-                'date': 'Date', 'datetime': 'Date/Time', 'color': 'Color', 'image': 'Image',
-                'file': 'File', 'url': 'URL', 'email': 'Email', 'phone': 'Phone'
-            };
-            return types[item.type] || item.type;
-        }),
-        datasets: [{
-            data: typeData.map(item => item.count),
-            backgroundColor: [
-                '#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1',
-                '#fd7e14', '#20c997', '#d63384', '#0dcaf0', '#6c757d',
-                '#adb5bd', '#343a40', '#f8f9fa', '#2c3e50', '#3498db', '#9b59b6'
-            ],
-            borderWidth: 0
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: {
-            legend: { position: 'right' },
-            tooltip: { callbacks: { label: function(context) { return `${context.label}: ${context.raw} attributes`; } } }
-        }
-    }
-});
-@endif
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-attributes-analytics-2.js') }}?v=67a9eb1fa7"
+        data-u4-0="{{ json_encode((isset($attributesByType) && $attributesByType->count() > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(((isset($attributesByType) && $attributesByType->count() > 0) ? ($attributesByType) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-<style>
-    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
-    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
-    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1); }
-    .bg-info-subtle { background-color: rgba(13, 202, 240, 0.1); }
-    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
-    .bg-secondary-subtle { background-color: rgba(108, 117, 125, 0.1); }
-    .display-4 { font-size: 2.5rem; font-weight: 300; line-height: 1.2; }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-attributes-analytics-e94d195ac0.css') }}?v=e94d195ac0">
 @endpush

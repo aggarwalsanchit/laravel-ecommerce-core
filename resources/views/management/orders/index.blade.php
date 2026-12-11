@@ -28,62 +28,44 @@
             ];
         @endphp
 
-        <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2 mb-3">
-            <div class="flex-grow-1">
-                <h4 class="fs-18 text-uppercase fw-bold mb-0">Orders</h4>
-                <p class="text-muted mb-0">Manage customer and guest orders with payment, tracking and status details.</p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                <span class="badge bg-primary-subtle text-primary fs-12">Total on this page: {{ $orders->count() }}</span>
-                <span class="badge bg-success-subtle text-success fs-12">Selected: <span id="selected-order-count" aria-live="polite">0</span></span>
-            </div>
+        <div class="page-title-head d-flex align-items-sm-center flex-sm-row flex-column gap-2">
+            <div class="flex-grow-1"><h4 class="fs-18 text-uppercase fw-bold mb-0">Orders</h4></div>
+            <ol class="breadcrumb m-0 py-0"><li class="breadcrumb-item">{{ $panel === 'admin' ? 'Admin' : 'Vendor' }}</li><li class="breadcrumb-item active">Orders</li></ol>
         </div>
-
-        <div class="card mb-3">
-            <div class="card-body">
-                <form method="GET" class="row g-3 align-items-end">
-                    <div class="col-lg-5 col-md-12">
-                        <label class="form-label">Search</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="ti ti-search"></i></span>
-                            <input class="form-control" name="q" maxlength="100" value="{{ request('q') }}" placeholder="Order number, customer, email or phone">
-                        </div>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label">Order Status</label>
-                        <select class="form-select" name="status">
-                            <option value="">All statuses</option>
-                            @foreach($statusOptions as $status)
-                                <option value="{{ $status }}" @selected(request('status') === $status)>
-                                    {{ \Illuminate\Support\Str::title(str_replace('_', ' ', $status)) }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="d-flex flex-wrap gap-2">
-                            <button class="btn btn-primary">
-                                <i class="ti ti-filter me-1"></i> Apply Filter
-                            </button>
-                            <a class="btn btn-light" href="{{ route($panel === 'admin' ? 'admin.orders.index' : 'vendor.orders') }}">
-                                <i class="ti ti-refresh me-1"></i> Reset
-                            </a>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <div class="card">
+        <div class="card" data-panel-ajax-region="orders">
             <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div>
-                    <h5 class="mb-1">Order List</h5>
-                    <p class="text-muted mb-0">See customer, payment and shipment information at a glance.</p>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2"><small class="text-muted">Selection applies to this page only.</small><button type="button" id="download-selected-orders" class="btn btn-sm btn-outline-primary" disabled><i class="ti ti-download me-1" aria-hidden="true"></i> Download selected references</button></div>
+                <h3 class="card-title mb-0">Order Management</h3>
+                <button type="button" id="download-selected-orders" class="btn btn-sm btn-outline-primary" disabled><i class="ti ti-download me-1" aria-hidden="true"></i> Download selected references</button>
             </div>
+            <div class="card-body">
+                <form method="GET" action="{{ route($panel === 'admin' ? 'admin.orders.index' : 'vendor.orders') }}" class="row gy-2 mb-3">
+                    <input type="hidden" name="status" value="{{ request('status') }}">
+                    <div class="col-md-7"><div class="d-flex gap-2 align-items-center">
+                        <input class="form-control" name="q" maxlength="100" value="{{ request('q') }}" placeholder="Order number, customer, email or phone" aria-label="Search orders">
+                        <button type="submit" class="btn btn-primary" aria-label="Search"><i class="ti ti-search"></i></button>
+                    </div></div>
+                    <div class="col-md-5"><div class="d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ in_array(request('status'), $statusOptions, true) ? \Illuminate\Support\Str::title(str_replace('_', ' ', request('status'))) : 'Filter by Status' }}</button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item {{ !request()->filled('status') ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['status'=>'', 'page'=>1]) }}">All statuses</a></li>
+                                @foreach($statusOptions as $status)
+                                    <li><a class="dropdown-item {{ request('status') === $status ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['status'=>$status, 'page'=>1]) }}">{{ \Illuminate\Support\Str::title(str_replace('_', ' ', $status)) }}</a></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        @if(request()->filled('q') || request()->filled('status'))
+                            <a class="btn btn-light" href="{{ route($panel === 'admin' ? 'admin.orders.index' : 'vendor.orders') }}">Reset</a>
+                        @endif
+                    </div></div>
+                </form>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="badge bg-primary-subtle text-primary fs-12">Total on this page: {{ $orders->count() }}</span>
+                    <span class="badge bg-success-subtle text-success fs-12">Selected: <span id="selected-order-count" aria-live="polite">0</span></span>
+                    <small class="text-muted">Selection applies to this page only.</small>
+                </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle text-nowrap mb-0">
                     <thead class="bg-dark-subtle">
                         <tr>
                             <th style="width: 40px;">
@@ -121,7 +103,7 @@
                                 <span class="fw-semibold">{{ $rowNumber }}</span>
                             </td>
                             <td>
-                                <div class="fw-semibold text-dark">{{ $order->order_number }}</div>
+                                <a class="fw-semibold text-primary text-decoration-underline" href="{{ route($routePrefix . '.orders.show', $order) }}">{{ $order->order_number }}</a>
                                 <div class="small text-muted">{{ $order->currency }} {{ number_format((float) $order->grand_total, 2) }}</div>
                             </td>
                             <td>
@@ -197,8 +179,8 @@
                                 <div class="small text-muted">{{ $order->created_at?->format('h:i A') }}</div>
                             </td>
                             <td class="text-end">
-                                <a class="btn btn-sm btn-soft-primary" href="{{ route($routePrefix . '.orders.show', $order) }}">
-                                    <i class="ti ti-eye me-1"></i> View Details
+                                <a class="btn btn-sm btn-soft-primary btn-icon" title="View order details" aria-label="View order details" href="{{ route($routePrefix . '.orders.show', $order) }}">
+                                    <i class="ti ti-eye" aria-hidden="true"></i>
                                 </a>
                             </td>
                         </tr>
@@ -215,8 +197,9 @@
                     </tbody>
                 </table>
             </div>
-            <div class="card-body border-top">
-                {{ $orders->links('pagination::bootstrap-5') }}
+                <div class="mt-3 d-flex justify-content-end">
+                    {{ $orders->appends(request()->query())->links('pagination::bootstrap-5') }}
+                </div>
             </div>
         </div>
     </div>
@@ -224,39 +207,5 @@
 @endsection
 
 @push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const selectAll = document.getElementById('select-all-orders');
-        const checkboxes = Array.from(document.querySelectorAll('.order-select'));
-        const counter = document.getElementById('selected-order-count');
-
-        function updateSelectedCount() {
-            const selected = checkboxes.filter(cb => cb.checked).length;
-            counter.textContent = selected;
-            if (selectAll) {
-                selectAll.checked = checkboxes.length > 0 && selected === checkboxes.length;
-                selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
-                selectAll.disabled = checkboxes.length === 0;
-            }
-            document.getElementById('download-selected-orders').disabled = selected === 0;
-        }
-
-        if (selectAll) {
-            selectAll.addEventListener('change', function () {
-                checkboxes.forEach(cb => cb.checked = selectAll.checked);
-                updateSelectedCount();
-            });
-        }
-
-        document.getElementById('download-selected-orders').addEventListener('click', () => {
-            const references = checkboxes.filter(cb => cb.checked).map(cb => cb.value);
-            if (!references.length) return;
-            const url = URL.createObjectURL(new Blob([references.join('\n') + '\n'], {type:'text/plain;charset=utf-8'}));
-            const link = document.createElement('a'); link.href = url; link.download = 'selected-order-references.txt';
-            document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        });
-        checkboxes.forEach(cb => cb.addEventListener('change', updateSelectedCount));
-        updateSelectedCount();
-    });
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/panel-orders-selection.js') }}?v=1" defer></script>
 @endpush

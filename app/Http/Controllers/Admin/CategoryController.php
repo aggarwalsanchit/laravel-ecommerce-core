@@ -33,7 +33,7 @@ class CategoryController extends Controller implements HasMiddleware
             'auth:admin',
             new Middleware('permission:view_categories', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_categories', only: ['create', 'store', 'quickStore']),
-            new Middleware('permission:edit_categories', only: ['edit', 'update', 'toggleStatus', 'toggleMenu', 'toggleFeatured', 'togglePopular', 'bulkAction']),
+            new Middleware('permission:edit_categories', only: ['edit', 'update', 'toggleStatus', 'toggleMenu', 'toggleFeatured', 'togglePopular']),
             new Middleware('permission:edit_categories', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_categories', only: ['destroy', 'deleteRequest']),
         ];
@@ -340,6 +340,7 @@ class CategoryController extends Controller implements HasMiddleware
         // Sort
         $sortBy = $request->get('sort_by', 'order');
         $sortOrder = $request->get('sort_order', 'asc');
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
 
         switch ($sortBy) {
             case 'name':
@@ -1007,7 +1008,9 @@ class CategoryController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
-        $categoryIds = json_decode($request->category_ids);
+        abort_unless(auth('admin')->user()?->can($action === 'delete' ? 'delete_categories' : 'edit_categories'), 403);
+        $categoryIds = json_decode($request->category_ids, true);
+        validator(['ids' => $categoryIds], ['ids' => 'required|array|list|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
 
         // Check permissions based on action
         if (in_array($action, ['activate', 'deactivate', 'feature', 'unfeature', 'popular', 'unpopular', 'approve', 'reject'])) {

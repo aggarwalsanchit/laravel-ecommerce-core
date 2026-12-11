@@ -113,96 +113,10 @@
 @endsection
 
 @push('scripts')
-    <script>
-        // Password show/hide toggle
-        const togglePassword = document.getElementById('togglePassword');
-        const password = document.getElementById('password');
-
-        if (togglePassword && password) {
-            togglePassword.addEventListener('click', function() {
-                const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
-                password.setAttribute('type', type);
-
-                const icon = this.querySelector('i');
-                if (icon) {
-                    icon.classList.toggle('ti-eye');
-                    icon.classList.toggle('ti-eye-off');
-                }
-            });
-        }
-
-        // ========== BUTTON DISABLE ON SUBMIT ==========
-        (function() {
-            const form = document.getElementById('loginForm');
-            const button = document.getElementById('loginBtn');
-
-            if (!form || !button) return;
-
-            let isSubmitting = false;
-
-            form.addEventListener('submit', function(e) {
-                // If already submitting, prevent the submission
-                if (isSubmitting) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-
-                // Mark as submitting
-                isSubmitting = true;
-
-                // Disable the button
-                button.disabled = true;
-
-                // Save original content
-                const originalContent = button.innerHTML;
-                button.setAttribute('data-original', originalContent);
-
-                // Change button content to loading state
-                button.innerHTML =
-                    '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Logging in...';
-
-                // Allow the form to submit
-                return true;
-            });
-
-            // Re-enable button if there are errors (page loads with errors)
-            @if ($errors->any())
-                button.disabled = false;
-                isSubmitting = false;
-                const original = button.getAttribute('data-original');
-                if (original) {
-                    button.innerHTML = original;
-                } else {
-                    button.innerHTML = '<i class="ti ti-login me-1"></i> Login';
-                }
-            @endif
-        })();
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-admin-auth-login-1.js') }}?v=b49a5c4124"
+        data-u4-0="{{ json_encode(($errors->any()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .btn-primary:disabled {
-            opacity: 0.65;
-            cursor: not-allowed;
-        }
-
-        .spinner-border {
-            display: inline-block;
-            width: 1rem;
-            height: 1rem;
-            vertical-align: text-bottom;
-            border: 0.2em solid currentColor;
-            border-right-color: transparent;
-            border-radius: 50%;
-            animation: spinner-border 0.75s linear infinite;
-        }
-
-        @keyframes spinner-border {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-auth-login-6dc96bcc14.css') }}?v=6dc96bcc14">
 @endpush

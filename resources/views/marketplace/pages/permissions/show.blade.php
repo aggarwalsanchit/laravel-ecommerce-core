@@ -91,7 +91,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-4">
-                                    <i class="ti ti-shield-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                    <i class="ti ti-shield-off panel-u4-icon-48"></i>
                                     <p class="text-muted mt-2">No roles have this permission assigned.</p>
                                 </div>
                             @endif

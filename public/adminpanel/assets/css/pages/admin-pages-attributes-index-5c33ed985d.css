@@ -1,0 +1,21 @@
+.btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50% !important;
+        }
+        .type-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .type-badge.text { background-color: #e3f2fd; color: #1976d2; }
+        .type-badge.number { background-color: #e8f5e9; color: #388e3c; }
+        .type-badge.select { background-color: #fff3e0; color: #f57c00; }
+        .type-badge.checkbox { background-color: #fce4ec; color: #c2185b; }
+        .type-badge.date { background-color: #e0f7fa; color: #0097a7; }
+        .type-badge.color { background-color: #f3e5f5; color: #7b1fa2; }

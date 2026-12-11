@@ -265,19 +265,5 @@
 @endsection
 
 @push('styles')
-<style>
-    .table-borderless td, .table-borderless th {
-        padding: 0.5rem 0;
-    }
-    .size-icon {
-        transition: transform 0.2s;
-    }
-    .size-icon:hover {
-        transform: scale(1.05);
-    }
-    .badge {
-        font-size: 0.75rem;
-        padding: 0.25rem 0.5rem;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-sizes-show-35f0f2d7e1.css') }}?v=35f0f2d7e1">
 @endpush

@@ -81,7 +81,7 @@
                     <td>
                         <span class="badge bg-primary-subtle text-primary p-2">
                             <i class="ti ti-package me-1"></i>
-                            {{ number_format($brand->products_count ?? $brand->products->count()) }}
+                            {{ number_format($brand->products_count ?? $brand->products_count) }}
                         </span>
                     </td>
                     <td>
@@ -152,7 +152,7 @@
                             @endif
 
                             <!-- Delete Button -->
-                            @if ($brand->products->count() == 0)
+                            @if ($brand->products_count == 0)
                                 @if ($admin->can('delete_brands'))
                                     <button type="button" class="btn btn-soft-danger btn-icon btn-sm rounded-circle"
                                         onclick="confirmDelete({{ $brand->id }}, '{{ $brand->name }}')"
@@ -163,7 +163,7 @@
                             @else
                                 <button type="button" class="btn btn-soft-secondary btn-icon btn-sm rounded-circle"
                                     disabled data-bs-toggle="tooltip"
-                                    title="Cannot delete - has {{ $brand->products->count() }} products">
+                                    title="Cannot delete - has {{ $brand->products_count }} products">
                                     <i class="ti ti-lock"></i>
                                 </button>
                             @endif
@@ -174,7 +174,7 @@
                 <tr>
                     <td colspan="12" class="text-center py-5 table-empty">
                         <div class="empty-state">
-                            <i class="ti ti-brand-airbnb" style="font-size: 48px; opacity: 0.5;"></i>
+                            <i class="ti ti-brand-airbnb panel-u4-icon-48"></i>
                             <h5 class="mt-3">No Brands Found</h5>
                             <p class="text-muted">Get started by creating a new brand.</p>
                             @php $admin = auth()->guard('admin')->user(); @endphp

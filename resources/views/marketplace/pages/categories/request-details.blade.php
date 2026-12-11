@@ -145,38 +145,6 @@
 @endsection
 
 @push('scripts')
-<script>
-function cancelRequest(requestId, requestName) {
-    Swal.fire({
-        title: 'Cancel Request?',
-        text: `Are you sure you want to cancel the request for "${requestName}"?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, cancel it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            let form = $('#cancelForm');
-            form.attr('action', '{{ url("vendor/categories/requests") }}/' + requestId);
-            $.ajax({
-                url: form.attr('action'),
-                type: 'POST',
-                data: form.serialize(),
-                success: function(response) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Cancelled!',
-                        text: 'Request cancelled successfully.',
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => {
-                        window.location.href = '{{ route("vendor.categories.requests.index") }}';
-                    });
-                }
-            });
-        }
-    });
-}
-</script>
+<span hidden id="phase1-464aa93508d9" data-v0="{{ url("vendor/categories/requests") }}" data-v1="{{ route("vendor.categories.requests.index") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-categories-request-details-phase1-1.js') }}?v=phase1-1"></script>
 @endpush

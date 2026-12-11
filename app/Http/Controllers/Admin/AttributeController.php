@@ -29,7 +29,7 @@ class AttributeController extends Controller implements HasMiddleware
             'auth:admin',
             new Middleware('permission:view_attributes,admin', only: ['index', 'show', 'analytics', 'manageValues', 'pendingRequests', 'valueRequests', 'viewRequest', 'viewValueRequest', 'attributeAnalytics', 'getByCategories', 'getByCategory']),
             new Middleware('permission:create_attributes,admin', only: ['create', 'store', 'storeValue', 'quickStore']),
-            new Middleware('permission:edit_attributes,admin', only: ['edit', 'update', 'updateValue', 'toggleStatus', 'toggleFeatured', 'toggleFilterable', 'reorderValues', 'bulkAction', 'bulkRequestAction', 'bulkValueRequestAction']),
+            new Middleware('permission:edit_attributes,admin', only: ['edit', 'update', 'updateValue', 'toggleStatus', 'toggleFeatured', 'toggleFilterable', 'reorderValues', 'bulkRequestAction', 'bulkValueRequestAction']),
             new Middleware('permission:edit_attributes,admin', only: ['approveRequest', 'rejectRequest', 'approveValueRequest', 'rejectValueRequest']),
             new Middleware('permission:delete_attributes,admin', only: ['destroy', 'destroyValue', 'deleteRequest', 'deleteValueRequest']),
         ];
@@ -40,7 +40,10 @@ class AttributeController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $query = Attribute::with('group', 'categories');
+        $today = today()->toDateString();
+        $daily = AttributeAnalytic::query()->whereColumn('attribute_analytics.attribute_id', 'attributes.id')->where('date', $today)->orderBy('id')->limit(1);
+        $query = Attribute::with('group', 'categories')->select('attributes.*')
+            ->addSelect(['usage_count' => (clone $daily)->select('usage_count'), 'view_count' => (clone $daily)->select('view_count')]);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -82,17 +85,16 @@ class AttributeController extends Controller implements HasMiddleware
 
         $sortBy = $request->get('sort_by', 'order');
         $sortOrder = $request->get('sort_order', 'asc');
-        $query->orderBy($sortBy, $sortOrder);
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
+        $sortBy = in_array($sortBy, ['order', 'name', 'created_at', 'type', 'usage_count'], true) ? $sortBy : 'order';
+        $query->orderBy($sortBy, $sortOrder)->orderBy('id');
 
         $attributes = $query->paginate(15);
 
         // Get analytics for each attribute
         foreach ($attributes as $attribute) {
-            $analytics = AttributeAnalytic::where('attribute_id', $attribute->id)
-                ->where('date', today()->toDateString())
-                ->first();
-            $attribute->usage_count = $analytics->usage_count ?? 0;
-            $attribute->view_count = $analytics->view_count ?? 0;
+            $attribute->usage_count = $attribute->usage_count ?? 0;
+            $attribute->view_count = $attribute->view_count ?? 0;
         }
 
         $statistics = [
@@ -307,7 +309,7 @@ class AttributeController extends Controller implements HasMiddleware
             'value' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $attribute->id)],
             'label' => 'nullable|string|max:255',
             'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
-            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:1024|dimensions:max_width=4000,max_height=4000',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:1024|dimensions:max_width=4000,max_height=4000',
             'price_adjustment' => 'nullable|numeric',
             'weight_adjustment' => 'nullable|numeric',
             'is_default' => 'boolean',
@@ -316,12 +318,11 @@ class AttributeController extends Controller implements HasMiddleware
         $data = \Illuminate\Support\Arr::except($validated, ['image']);
 
         if ($request->hasFile('image')) {
-            $image = $request->file('image');
-            $filename = bin2hex(random_bytes(20)) . '.' . $image->extension();
-            if (!$image->storeAs('attribute-values', $filename, 'public')) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['image' => 'Image storage failed.']);
+            $result = app(\App\Services\ImageCompressionService::class)->compress($request->file('image'), 'attribute-values', 800, 85);
+            if (!$result['success']) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['image' => $result['error']]);
             }
-            $data['image'] = $filename;
+            $data['image'] = $result['filename'];
         }
 
         $data['order'] = $attribute->values()->max('order') + 1;
@@ -339,7 +340,7 @@ class AttributeController extends Controller implements HasMiddleware
             'value' => ['sometimes', 'required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('attribute_values', 'value')->where('attribute_id', $value->attribute_id)->ignore($value->id)],
             'label' => 'nullable|string|max:255',
             'color_code' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
-            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:1024|dimensions:max_width=4000,max_height=4000',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:1024|dimensions:max_width=4000,max_height=4000',
             'price_adjustment' => 'nullable|numeric',
             'weight_adjustment' => 'nullable|numeric',
             'is_default' => 'boolean',
@@ -350,18 +351,15 @@ class AttributeController extends Controller implements HasMiddleware
 
         if ($request->hasFile('image')) {
             // Retain the previous file until orphan cleanup; a failed update must not break the old image.
-            $image = $request->file('image');
-            $filename = bin2hex(random_bytes(20)) . '.' . $image->extension();
-            if (!$image->storeAs('attribute-values', $filename, 'public')) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['image' => 'Image storage failed.']);
+            $result = app(\App\Services\ImageCompressionService::class)->compress($request->file('image'), 'attribute-values', 800, 85);
+            if (!$result['success']) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['image' => $result['error']]);
             }
-            $data['image'] = $filename;
+            $data['image'] = $result['filename'];
         }
 
-        if ($request->has('remove_image') && $request->remove_image) {
-            if ($value->image) {
-                Storage::disk('public')->delete('attribute-values/' . $value->image);
-            }
+        if (!$request->hasFile('image') && $request->boolean('remove_image')) {
+            // Keep old file until orphan cleanup; avoid breaking references on DB rollback.
             $data['image'] = null;
         }
 
@@ -468,8 +466,8 @@ class AttributeController extends Controller implements HasMiddleware
         $attributes = Attribute::whereHas('categories', function ($query) use ($categoryIds) {
             $query->whereIn('category_id', $categoryIds);
         })
-            ->with('values')
-            ->where('status', true)
+            ->with(['values'=>fn($q)=>$q->where('status',true)])
+            ->where('status', true)->where('approval_status','approved')
             ->orderBy('order')
             ->get();
 
@@ -503,7 +501,9 @@ class AttributeController extends Controller implements HasMiddleware
 
         $action = $request->action;
         abort_unless(auth('admin')->user()->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
-        $attributeIds = json_decode($request->attribute_ids);
+        abort_unless(auth('admin')->user()?->can($action === 'delete' ? 'delete_attributes' : 'edit_attributes'), 403);
+        $attributeIds = json_decode($request->attribute_ids, true);
+        validator(['ids' => $attributeIds], ['ids' => 'required|array|list|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
         $attributes = Attribute::whereIn('id', $attributeIds)->get();
         $count = 0;
         $errors = [];

@@ -243,7 +243,7 @@ $vendor->shop?->account_status === 'verified';
             <tr>
                 <td colspan="9" class="text-center py-5 table-empty">
                     <div class="empty-state">
-                        <i class="ti ti-users" style="font-size: 48px; opacity: 0.5;"></i>
+                        <i class="ti ti-users panel-u4-icon-48"></i>
                         <h5 class="mt-3">No Staff Members Found</h5>
                         <p class="text-muted">Get started by adding a new staff member.</p>
                         @if ($canManageStaff && $vendor->can('create_staff'))

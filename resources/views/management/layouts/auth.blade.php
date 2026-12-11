@@ -8,6 +8,7 @@
     {{-- Page-specific CSS --}}
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/panel-consistency.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/panel-static-utilities.css') }}?v=e673afc98b">
 </head>
 
 <body>

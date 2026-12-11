@@ -34,7 +34,7 @@
                                     <h6 class="mb-0">Total Categories</h6>
                                     <h2 class="mb-0">{{ $totalCategories ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-folder" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-folder panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -47,7 +47,7 @@
                                     <h6 class="mb-0">Active Categories</h6>
                                     <h2 class="mb-0">{{ $activeCategories ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -60,7 +60,7 @@
                                     <h6 class="mb-0">Total Views</h6>
                                     <h2 class="mb-0">{{ number_format($totalViews ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-eye" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-eye panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -73,7 +73,7 @@
                                     <h6 class="mb-0">Total Revenue</h6>
                                     <h2 class="mb-0">${{ number_format($totalRevenue ?? 0, 2) }}</h2>
                                 </div>
-                                <i class="ti ti-chart-line" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-chart-line panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -90,7 +90,7 @@
                                     <h6 class="mb-0">Total Products</h6>
                                     <h2 class="mb-0">{{ number_format($totalProducts ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-package" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-package panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -103,7 +103,7 @@
                                     <h6 class="mb-0">Inactive Categories</h6>
                                     <h2 class="mb-0">{{ $inactiveCategories ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -116,7 +116,7 @@
                                     <h6 class="mb-0">Featured</h6>
                                     <h2 class="mb-0">{{ $featuredCategories ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-star" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-star panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -129,7 +129,7 @@
                                     <h6 class="mb-0">Popular</h6>
                                     <h2 class="mb-0">{{ $popularCategories ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-flame" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-flame panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -146,7 +146,7 @@
                                     <h6 class="mb-0">Approved Categories</h6>
                                     <h2 class="mb-0">{{ $approvedCount ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -159,7 +159,7 @@
                                     <h6 class="mb-0">Pending Approval</h6>
                                     <h2 class="mb-0">{{ $pendingCount ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-clock panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -172,7 +172,7 @@
                                     <h6 class="mb-0">Rejected Categories</h6>
                                     <h2 class="mb-0">{{ $rejectedCount ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-x panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -225,7 +225,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-chart-bar panel-u4-icon-48"></i>
                                                     <p class="mt-2">No view data available</p>
                                                 </td>
                                             </tr>
@@ -277,8 +277,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-chart-line"
-                                                        style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-chart-line panel-u4-icon-48"></i>
                                                     <p class="mt-2">No revenue data available</p>
                                                 </td>
                                             </tr>
@@ -336,8 +335,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-package-off"
-                                                        style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-package-off panel-u4-icon-48"></i>
                                                     <p class="mt-2">No product data available</p>
                                                 </td>
                                             </tr>
@@ -406,8 +404,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-circle-check"
-                                                        style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-circle-check panel-u4-icon-48"></i>
                                                     <p class="mt-2">No pending categories</p>
                                                 </td>
                                             </tr>
@@ -459,7 +456,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="3" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-check" style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-check panel-u4-icon-48"></i>
                                                     <p class="mt-2">No rejected categories</p>
                                                 </td>
                                             </tr>
@@ -565,251 +562,19 @@
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        $(document).ready(function() {
-            // Category Growth Chart
-            @if (isset($growthLabels) && isset($growthData) && count($growthLabels) > 0)
-                var ctx = document.getElementById('categoryGrowthChart').getContext('2d');
-                var categoryGrowthChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: {!! json_encode($growthLabels ?? []) !!},
-                        datasets: [{
-                            label: 'Products Added',
-                            data: {!! json_encode($growthData ?? []) !!},
-                            borderColor: '#0d6efd',
-                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                            tension: 0.4,
-                            fill: true,
-                            pointBackgroundColor: '#0d6efd',
-                            pointBorderColor: '#fff',
-                            pointRadius: 4,
-                            pointHoverRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: true,
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                            },
-                            tooltip: {
-                                mode: 'index',
-                                intersect: false,
-                                callbacks: {
-                                    label: function(context) {
-                                        return context.dataset.label + ': ' + context.raw
-                                            .toLocaleString() + ' products';
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                title: {
-                                    display: true,
-                                    text: 'Number of Products',
-                                    color: '#6c757d'
-                                },
-                                ticks: {
-                                    callback: function(value) {
-                                        return value.toLocaleString();
-                                    }
-                                }
-                            },
-                            x: {
-                                title: {
-                                    display: true,
-                                    text: 'Date',
-                                    color: '#6c757d'
-                                }
-                            }
-                        }
-                    }
-                });
-            @endif
-        });
-
-        // Approve Category
-        function approveCategory(categoryId) {
-            Swal.fire({
-                title: 'Approve Category?',
-                text: 'Are you sure you want to approve this category?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/categories') }}/' + categoryId + '/approve',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}'
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Approved!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message ||
-                                    'Failed to approve category.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        // Show Reject Modal
-        function showRejectModal(categoryId, categoryName) {
-            Swal.fire({
-                title: 'Reject Category',
-                html: `
-                    <p>Are you sure you want to reject <strong>"${categoryName}"</strong>?</p>
-                    <textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>
-                `,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, reject it!',
-                preConfirm: () => {
-                    const reason = document.getElementById('rejectionReason').value;
-                    if (!reason) {
-                        Swal.showValidationMessage('Please provide a rejection reason');
-                        return false;
-                    }
-                    return {
-                        reason: reason
-                    };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/categories') }}/' + categoryId + '/reject',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            rejection_reason: result.value.reason
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Rejected!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to reject category.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        // Approve All Pending
-        function approveAllPending() {
-            Swal.fire({
-                title: 'Approve All Pending?',
-                text: 'Are you sure you want to approve all pending categories?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve all!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ route('admin.categories.bulk-action') }}',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            action: 'approve',
-                            category_ids: JSON.stringify(@json($pendingCategories->pluck('id')->toArray() ?? []))
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Success!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message ||
-                                    'Failed to approve categories.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-categories-analytics-3.js') }}?v=69c87b8159"
+        data-u4-0="{{ json_encode((isset($growthLabels) && isset($growthData) && count($growthLabels) > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(((isset($growthLabels) && isset($growthData) && count($growthLabels) > 0) ? ($growthLabels ?? []) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode(((isset($growthLabels) && isset($growthData) && count($growthLabels) > 0) ? ($growthData ?? []) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode((url('admin/categories')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-5="{{ json_encode((url('admin/categories')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-6="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-7="{{ json_encode((route('admin.categories.bulk-action')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-8="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-9="{{ json_encode(($pendingCategories->pluck('id')->toArray() ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .bg-purple {
-            background-color: #6f42c1 !important;
-        }
-
-        .bg-pink {
-            background-color: #d63384 !important;
-        }
-
-        .bg-purple-subtle {
-            background-color: rgba(111, 66, 193, 0.1);
-        }
-
-        .bg-pink-subtle {
-            background-color: rgba(214, 51, 132, 0.1);
-        }
-
-        .table-responsive {
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .btn-group-sm .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-categories-analytics-79e3444ff8.css') }}?v=79e3444ff8">
 @endpush

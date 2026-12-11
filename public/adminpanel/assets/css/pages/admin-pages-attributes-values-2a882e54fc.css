@@ -1,0 +1,18 @@
+.drag-handle {
+        cursor: move;
+        vertical-align: middle;
+    }
+    .drag-handle:hover {
+        background-color: #f8f9fa;
+    }
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    .value-input:focus, .color-input:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.25);
+    }
+    .status-toggle {
+        width: 40px;
+        height: 20px;
+    }
