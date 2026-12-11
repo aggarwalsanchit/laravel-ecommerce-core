@@ -1,0 +1,42 @@
+.bg-purple {
+            background-color: #6f42c1 !important;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50% !important;
+        }
+
+        .btn-sm.rounded-circle {
+            border-radius: 50% !important;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hstack {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .hstack .btn {
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .badge i {
+            margin-right: 3px;
+        }

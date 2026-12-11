@@ -1,0 +1,5 @@
+# Update 2 consolidated follow-up
+
+Baseline: STOREFRONT_SINGLE_BADGE_INSTAGRAM_FOOTER_README.zip, as uploaded by the user (already contains previous AJAX updates). Extract into project root, replacing matching files. No migration or reseed. Run php artisan optimize:clear, view:clear, view:cache, app:audit-routes. Hard refresh browser.
+
+Changes: scoped vendor product bulk actions, admin/vendor selection toolbar, vendor review JSON responses and AJAX forms, shop review actions, four external product editor scripts, cache versions. Previous inventory/order AJAX remains in baseline. Product editor saves retain existing navigation to the product list. Static checks only; Laravel runtime, Blade compilation and authenticated browser flows not tested here. Test with admin and restricted vendor accounts; test cross-shop product IDs, invalid notes, reservation conflicts, product media and variants, inventory and order updates. Some legacy inline HTML styles and handlers and existing page-specific notifications remain; broad cleanup belongs to later updates.

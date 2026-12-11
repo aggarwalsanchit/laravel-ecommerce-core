@@ -20,6 +20,8 @@
                 </div>
             </div>
 
+            @include('management.partials.co-purchase-analytics')
+
             {{-- Date Range Filter --}}
             <div class="card mb-4">
                 <div class="card-body">
@@ -66,7 +68,7 @@
                                     <h6 class="mb-0">Total Products</h6>
                                     <h2 class="mb-0">{{ $totalProducts ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-package" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-package panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -79,7 +81,7 @@
                                     <h6 class="mb-0">Active Products</h6>
                                     <h2 class="mb-0">{{ $activeProducts ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -92,7 +94,7 @@
                                     <h6 class="mb-0">Total Views</h6>
                                     <h2 class="mb-0">{{ number_format($totalViews ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-eye" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-eye panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -105,7 +107,7 @@
                                     <h6 class="mb-0">Total Revenue</h6>
                                     <h2 class="mb-0">${{ number_format($totalRevenue ?? 0, 2) }}</h2>
                                 </div>
-                                <i class="ti ti-currency-dollar" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-currency-dollar panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -122,7 +124,7 @@
                                     <h6 class="mb-0">Total Orders</h6>
                                     <h2 class="mb-0">{{ number_format($totalOrders ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-shopping-cart" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-shopping-cart panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -135,7 +137,7 @@
                                     <h6 class="mb-0">Pending Approval</h6>
                                     <h2 class="mb-0">{{ $pendingApproval ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-clock panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -148,7 +150,7 @@
                                     <h6 class="mb-0">Low Stock</h6>
                                     <h2 class="mb-0">{{ $lowStockCount ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-alert-triangle" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-alert-triangle panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -161,7 +163,7 @@
                                     <h6 class="mb-0">Avg Order Value</h6>
                                     <h2 class="mb-0">${{ number_format($avgOrderValue ?? 0, 2) }}</h2>
                                 </div>
-                                <i class="ti ti-receipt" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-receipt panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -240,7 +242,7 @@
 @empty
     <tr>
         <td colspan="5" class="text-center py-4 table-empty">
-            <i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i>
+            <i class="ti ti-chart-line panel-u4-icon-48"></i>
             <p class="mt-2">No revenue data available</p>
             
             
@@ -324,7 +326,7 @@
 @empty
     <tr>
         <td colspan="5" class="text-center py-4 table-empty">
-            <i class="ti ti-eye-off" style="font-size: 48px; opacity: 0.5;"></i>
+            <i class="ti ti-eye-off panel-u4-icon-48"></i>
             <p class="mt-2">No view data available</p>
             
             
@@ -416,7 +418,7 @@
 @empty
     <tr>
         <td colspan="5" class="text-center py-4 table-empty">
-            <i class="ti ti-shopping-cart-off" style="font-size: 48px; opacity: 0.5;"></i>
+            <i class="ti ti-shopping-cart-off panel-u4-icon-48"></i>
             <p class="mt-2">No order data available</p>
             
             
@@ -506,7 +508,7 @@
 @empty
     <tr>
         <td colspan="5" class="text-center py-4 table-empty">
-            <i class="ti ti-package" style="font-size: 48px; opacity: 0.5;"></i>
+            <i class="ti ti-package panel-u4-icon-48"></i>
             <p class="mt-2">No low stock products</p>
             
             
@@ -637,159 +639,14 @@
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        $(document).ready(function() {
-            // Performance Chart
-            @if (isset($chartLabels) && isset($chartViewsData) && count($chartLabels) > 0)
-                const perfCtx = document.getElementById('performanceChart').getContext('2d');
-                new Chart(perfCtx, {
-                    type: 'line',
-                    data: {
-                        labels: {!! json_encode($chartLabels ?? []) !!},
-                        datasets: [{
-                                label: 'Views',
-                                data: {!! json_encode($chartViewsData ?? []) !!},
-                                borderColor: '#0d6efd',
-                                backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                                tension: 0.4,
-                                fill: true,
-                                yAxisID: 'y'
-                            },
-                            {
-                                label: 'Orders',
-                                data: {!! json_encode($chartOrdersData ?? []) !!},
-                                borderColor: '#198754',
-                                backgroundColor: 'rgba(25, 135, 84, 0.1)',
-                                tension: 0.4,
-                                fill: true,
-                                yAxisID: 'y'
-                            },
-                            {
-                                label: 'Revenue',
-                                data: {!! json_encode($chartRevenueData ?? []) !!},
-                                borderColor: '#ffc107',
-                                backgroundColor: 'rgba(255, 193, 7, 0.1)',
-                                tension: 0.4,
-                                fill: true,
-                                yAxisID: 'y1'
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: true,
-                        interaction: {
-                            mode: 'index',
-                            intersect: false,
-                        },
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                            },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        let label = context.dataset.label || '';
-                                        let value = context.raw;
-                                        if (context.dataset.label === 'Revenue') {
-                                            return label + ': $' + value.toLocaleString();
-                                        }
-                                        return label + ': ' + value.toLocaleString();
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                title: {
-                                    display: true,
-                                    text: 'Views & Orders',
-                                    color: '#6c757d'
-                                },
-                                ticks: {
-                                    callback: function(value) {
-                                        return value.toLocaleString();
-                                    }
-                                }
-                            },
-                            y1: {
-                                beginAtZero: true,
-                                position: 'right',
-                                title: {
-                                    display: true,
-                                    text: 'Revenue ($)',
-                                    color: '#6c757d'
-                                },
-                                ticks: {
-                                    callback: function(value) {
-                                        return '$' + value.toLocaleString();
-                                    }
-                                },
-                                grid: {
-                                    drawOnChartArea: false,
-                                }
-                            }
-                        }
-                    }
-                });
-            @endif
-        });
-
-        // Refresh Analytics
-        function refreshAnalytics() {
-            Swal.fire({
-                title: 'Refresh Data?',
-                text: 'This will fetch the latest analytics data.',
-                icon: 'info',
-                showCancelButton: true,
-                confirmButtonColor: '#0d6efd',
-                confirmButtonText: 'Yes, refresh!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    location.reload();
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-pages-products-analytics-3.js') }}?v=73b1523502"
+        data-u4-0="{{ json_encode((isset($chartLabels) && isset($chartViewsData) && count($chartLabels) > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(((isset($chartLabels) && isset($chartViewsData) && count($chartLabels) > 0) ? ($chartLabels ?? []) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode(((isset($chartLabels) && isset($chartViewsData) && count($chartLabels) > 0) ? ($chartViewsData ?? []) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode(((isset($chartLabels) && isset($chartViewsData) && count($chartLabels) > 0) ? ($chartOrdersData ?? []) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode(((isset($chartLabels) && isset($chartViewsData) && count($chartLabels) > 0) ? ($chartRevenueData ?? []) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .bg-purple {
-            background-color: #6f42c1 !important;
-        }
-
-        .bg-pink {
-            background-color: #d63384 !important;
-        }
-
-        .text-purple {
-            color: #6f42c1 !important;
-        }
-
-        .table-responsive {
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .table-responsive::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-
-        .table-responsive::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-
-        .table-responsive::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 10px;
-        }
-
-        .table-responsive::-webkit-scrollbar-thumb:hover {
-            background: #555;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-products-analytics-fce5246ed4.css') }}?v=fce5246ed4">
 @endpush

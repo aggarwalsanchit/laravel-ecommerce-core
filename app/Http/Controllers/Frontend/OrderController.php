@@ -9,13 +9,13 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $orders = $request->user('web')->orders()->with('shop')->latest()->paginate(10);
-        return view('frontend.orders.index', compact('orders'));
+        return view(\App\Services\StorefrontPages::view('frontend.orders.index'), compact('orders'));
     }
     public function show(Request $request, Order $order)
     {
         abort_unless($request->user('web') && (int)$order->user_id === (int)$request->user('web')->id, 403);
         $order->load(['items','shippingAddress','shop','payments','statusHistory']);
-        return view('frontend.orders.show', compact('order'));
+        return view(\App\Services\StorefrontPages::view('frontend.orders.show'), compact('order'));
     }
     public function reorder(Request $request, Order $order, PersistentCart $cart, CheckoutService $checkout)
     {

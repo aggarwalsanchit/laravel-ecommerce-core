@@ -155,7 +155,7 @@
                             </div>
                         @else
                             <div class="text-center py-4">
-                                <i class="ti ti-folder-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                <i class="ti ti-folder-off panel-u4-icon-48"></i>
                                 <p class="text-muted mt-2">No categories associated with this size.</p>
                             </div>
                         @endif
@@ -247,7 +247,7 @@
                             </div>
                         @else
                             <div class="text-center py-4">
-                                <i class="ti ti-package-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                <i class="ti ti-package-off panel-u4-icon-48"></i>
                                 <p class="text-muted mt-2">No products using this size yet.</p>
                             </div>
                         @endif
@@ -326,93 +326,11 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-@if(isset($recentAnalytics) && $recentAnalytics->count() > 0)
-const analyticsData = @json($recentAnalytics->sortBy('date')->values());
-new Chart(document.getElementById('analyticsChart'), {
-    type: 'line',
-    data: {
-        labels: analyticsData.map(item => new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
-        datasets: [
-            { label: 'Views', data: analyticsData.map(item => item.view_count), borderColor: '#0d6efd', backgroundColor: 'rgba(13, 110, 253, 0.1)', tension: 0.4, fill: true, yAxisID: 'y' },
-            { label: 'Orders', data: analyticsData.map(item => item.order_count), borderColor: '#198754', backgroundColor: 'rgba(25, 135, 84, 0.1)', tension: 0.4, fill: true, yAxisID: 'y' },
-            { label: 'Revenue ($)', data: analyticsData.map(item => item.total_revenue), borderColor: '#ffc107', backgroundColor: 'rgba(255, 193, 7, 0.1)', tension: 0.4, fill: true, yAxisID: 'y1' }
-        ]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        interaction: { mode: 'index', intersect: false },
-        scales: {
-            y: { beginAtZero: true, title: { display: true, text: 'Views & Orders' } },
-            y1: { beginAtZero: true, position: 'right', title: { display: true, text: 'Revenue ($)' }, grid: { drawOnChartArea: false } }
-        }
-    }
-});
-@endif
-
-function approveSize(sizeId) {
-    Swal.fire({
-        title: 'Approve Size?',
-        text: 'Are you sure you want to approve this size?',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        confirmButtonText: 'Yes, approve it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/sizes/requests") }}/' + sizeId + '/approve',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}' },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({ icon: 'success', title: 'Approved!', text: response.message, timer: 1500, showConfirmButton: false })
-                            .then(() => location.reload());
-                    }
-                },
-                error: function() {
-                    Swal.fire({ icon: 'error', title: 'Error!', text: 'Failed to approve size.', confirmButtonColor: '#d33' });
-                }
-            });
-        }
-    });
-}
-
-function showRejectModal(sizeId) {
-    Swal.fire({
-        title: 'Reject Size',
-        html: '<textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a reason for rejection..." rows="3"></textarea>',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        confirmButtonText: 'Yes, reject it!',
-        preConfirm: () => {
-            const reason = document.getElementById('rejectionReason').value;
-            if (!reason) {
-                Swal.showValidationMessage('Please provide a rejection reason');
-                return false;
-            }
-            return { reason: reason };
-        }
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/sizes/requests") }}/' + sizeId + '/reject',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}', rejection_reason: result.value.reason },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({ icon: 'success', title: 'Rejected!', text: response.message, timer: 1500, showConfirmButton: false })
-                            .then(() => location.reload());
-                    }
-                },
-                error: function() {
-                    Swal.fire({ icon: 'error', title: 'Error!', text: 'Failed to reject size.', confirmButtonColor: '#d33' });
-                }
-            });
-        }
-    });
-}
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-sizes-show-2.js') }}?v=b7a77807fe"
+        data-u4-0="{{ json_encode((isset($recentAnalytics) && $recentAnalytics->count() > 0), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(((isset($recentAnalytics) && $recentAnalytics->count() > 0) ? ($recentAnalytics->sortBy('date')->values()) : null), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode((url("admin/sizes/requests")), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode((url("admin/sizes/requests")), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-5="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush

@@ -26,9 +26,9 @@ trait LogsAdminActivity
         // Get device type
         $userAgent = Request::userAgent();
         $device = 'desktop';
-        if (preg_match('/(mobile|android|iphone|ipad|ipod)/i', $userAgent)) {
+        if (preg_match('/(mobile|android|iphone|ipad|ipod)/i', (string)$userAgent)) {
             $device = 'mobile';
-        } elseif (preg_match('/(tablet|ipad)/i', $userAgent)) {
+        } elseif (preg_match('/(tablet|ipad)/i', (string)$userAgent)) {
             $device = 'tablet';
         }
         
@@ -39,8 +39,8 @@ trait LogsAdminActivity
             'entity_type' => $entityType,
             'entity_id' => $entityId,
             'entity_name' => $entityName,
-            'old_values' => $oldValues ? (is_array($oldValues) ? $oldValues : json_decode(json_encode($oldValues), true)) : null,
-            'new_values' => $newValues ? (is_array($newValues) ? $newValues : json_decode(json_encode($newValues), true)) : null,
+            'old_values' => \App\Support\SensitiveData::redact($oldValues),
+            'new_values' => \App\Support\SensitiveData::redact($newValues),
             'description' => $description,
             'ip_address' => Request::ip(),
             'user_agent' => $userAgent,

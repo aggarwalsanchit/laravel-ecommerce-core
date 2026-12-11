@@ -1,0 +1,16 @@
+@extends('management.layouts.app')
+@section('title','Wholesale contacts')
+@section('content')
+<div class="page-content"><div class="page-container" data-panel-ajax-region="update3-wholesale-contacts">
+@include('management.partials.page-heading',['heading'=>'Wholesale contacts','description'=>'Publish a wholesale contact for one product, all shop products, or selected catalog groups.'])
+@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+<div class="card"><div class="card-body"><form data-panel-ajax-mutation method="POST" action="{{ route('vendor.wholesale-contacts.save') }}" id="wholesale-form" data-search-url="{{ route('vendor.wholesale-contacts.search') }}">@csrf
+<div class="row g-3"><div class="col-md-4"><label class="form-label" for="wholesale-scope">Apply to</label><select class="form-select" id="wholesale-scope" name="scope">@foreach($scopes as $key=>$label)<option value="{{ $key }}" @selected($key===($selectedProduct?'product':'all'))>{{ $label }}</option>@endforeach</select></div>
+<div class="col-md-4" id="wholesale-target-area" @if(!$selectedProduct) hidden @endif><label class="form-label" for="wholesale-search">Search target</label><input class="form-control mb-2" id="wholesale-search" maxlength="100" placeholder="Search by name"><select class="form-select" name="target_id" id="wholesale-target" @if(!$selectedProduct) disabled @else required @endif>@if($selectedProduct)<option value="{{ $selectedProduct->id }}" selected>{{ $selectedProduct->name }}</option>@endif</select></div>
+<div class="col-md-4"><label class="form-label" for="wholesale-phone">Public business phone (with country code)</label><input class="form-control" name="phone" id="wholesale-phone" required maxlength="16" placeholder="+919876543210" value="{{ old('phone',$selectedRule?->phone) }}"></div></div>
+<div class="form-check mt-3"><input type="checkbox" class="form-check-input" name="consent" value="1" required id="wholesale-consent"><label class="form-check-label" for="wholesale-consent">I authorize publishing this business phone number on the storefront.</label></div><p class="text-muted mt-2">Save the same target again to update its phone. Product-specific rules take priority over size, color, attribute value, attribute, category and all-shop rules. One matching contact is displayed.</p><button class="btn btn-primary">Save contact</button></form></div></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Scope</th><th>Target</th><th>Phone</th><th>Actions</th></tr></thead><tbody>@forelse($rules as $rule)<tr><td>{{ $scopes[$rule->scope]??$rule->scope }}</td><td>{{ $rule->scope==='product' ? ($productNames[$rule->target_id]??('Product #'.$rule->target_id)) : ($rule->target_id?:'All shop products') }}</td><td>{{ $rule->phone }}</td><td><form data-panel-ajax-mutation method="POST" action="{{ route('vendor.wholesale-contacts.destroy',$rule->id) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>@empty<tr><td colspan="4">No wholesale contacts configured.</td></tr>@endforelse</tbody></table></div></div>
+</div></div>@endsection
+@push('scripts')
+<script src="{{ asset('adminpanel/assets/js/pages/update3-wholesale-contacts.js') }}?v=1" defer></script>
+@endpush

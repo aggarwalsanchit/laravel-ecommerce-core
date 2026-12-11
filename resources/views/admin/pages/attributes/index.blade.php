@@ -28,7 +28,7 @@
                                     <h6 class="mb-0">Total Attributes</h6>
                                     <h2 class="mb-0">{{ $statistics['total'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-list" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-list panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -41,7 +41,7 @@
                                     <h6 class="mb-0">Active Attributes</h6>
                                     <h2 class="mb-0">{{ $statistics['active'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -54,7 +54,7 @@
                                     <h6 class="mb-0">Filterable</h6>
                                     <h2 class="mb-0">{{ $statistics['filterable'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-filter" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-filter panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -67,7 +67,7 @@
                                     <h6 class="mb-0">Pending Approval</h6>
                                     <h2 class="mb-0">{{ $statistics['pending'] ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-clock panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -316,265 +316,10 @@
 @push('scripts')
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        $(document).ready(function() {
-            let currentFilters = {
-                search: '{{ request('search') }}',
-                status: '{{ request('status') }}',
-                approval_status: '{{ request('approval_status') }}',
-                type: '{{ request('type') }}',
-                group_id: '{{ request('group_id') }}',
-                is_filterable: '{{ request('is_filterable') }}',
-                is_required: '{{ request('is_required') }}',
-                sort_by: '{{ request('sort_by', 'order') }}',
-                page: 1
-            };
-
-            function loadAttributes() {
-                $.ajax({
-                    url: '{{ route("admin.attributes.index") }}',
-                    type: 'GET',
-                    data: currentFilters,
-                    beforeSend: function() {
-                        $('#attributesTableContainer').html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>');
-                        $('#paginationContainer').html('');
-                    },
-                    success: function(response) {
-                        $('#attributesTableContainer').html(response.table);
-                        $('#paginationContainer').html(response.pagination);
-                        if (response.statistics) updateStatistics(response.statistics);
-                        let url = new URL(window.location);
-                        Object.keys(currentFilters).forEach(key => {
-                            if (currentFilters[key]) url.searchParams.set(key, currentFilters[key]);
-                            else url.searchParams.delete(key);
-                        });
-                        window.history.pushState({}, '', url);
-                        $('[data-bs-toggle="tooltip"]').tooltip();
-                        $('#selectAll').off('change').on('change', function() {
-                            $('.attribute-checkbox').prop('checked', $(this).prop('checked'));
-                        });
-                        $('.attribute-checkbox').off('change').on('change', function() {
-                            let allChecked = $('.attribute-checkbox:checked').length === $('.attribute-checkbox').length;
-                            $('#selectAll').prop('checked', allChecked);
-                        });
-                        $('.toggle-status').off('change').on('change', function() {
-                            toggleStatus($(this).data('id'), this);
-                        });
-                    },
-                    error: function() {
-                        $('#attributesTableContainer').html('<div class="alert alert-danger">Error loading attributes</div>');
-                    }
-                });
-            }
-
-            function updateStatistics(statistics) {
-                $('.bg-primary .h2').text(statistics.total || 0);
-                $('.bg-success .h2').text(statistics.active || 0);
-                $('.bg-info .h2').text(statistics.filterable || 0);
-                $('.bg-warning .h2').text(statistics.pending || 0);
-                $('.bg-danger .h2').text(statistics.required || 0);
-                $('.bg-secondary .h2').text(statistics.rejected || 0);
-            }
-
-            $('#searchBtn').on('click', function() {
-                currentFilters.search = $('#searchInput').val();
-                currentFilters.page = 1;
-                loadAttributes();
-                $('#clearSearch').toggle(currentFilters.search !== '');
-            });
-
-            $('#searchInput').on('keypress', function(e) {
-                if (e.which === 13) $('#searchBtn').click();
-            });
-
-            $('#clearSearch').on('click', function() {
-                $('#searchInput').val('');
-                currentFilters.search = '';
-                currentFilters.page = 1;
-                loadAttributes();
-                $(this).hide();
-            });
-
-            $('#statusFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.status = $(this).data('status');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $('#approvalFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.approval_status = $(this).data('approval');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $('#typeFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.type = $(this).data('type');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $('#groupFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.group_id = $(this).data('group');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $('#filterableFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.is_filterable = $(this).data('filterable');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $('#requiredFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.is_required = $(this).data('required');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $('#sortFilter .dropdown-item').on('click', function(e) {
-                e.preventDefault();
-                currentFilters.sort_by = $(this).data('sort');
-                currentFilters.page = 1;
-                loadAttributes();
-            });
-
-            $(document).on('click', '.pagination a', function(e) {
-                e.preventDefault();
-                let page = $(this).attr('href').split('page=')[1];
-                if (page) {
-                    currentFilters.page = page;
-                    loadAttributes();
-                }
-            });
-
-            if ($('#searchInput').val()) $('#clearSearch').show();
-        });
-
-        function toggleStatus(attributeId, element) {
-            let isChecked = $(element).prop('checked');
-            $.ajax({
-                url: '{{ url("admin/attributes") }}/' + attributeId + '/toggle-status',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}' },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({ icon: 'success', title: 'Updated!', text: response.message, timer: 1500, showConfirmButton: false });
-                    }
-                },
-                error: function() {
-                    $(element).prop('checked', !isChecked);
-                    Swal.fire({ icon: 'error', title: 'Error!', text: 'Failed to update status.', confirmButtonColor: '#d33' });
-                }
-            });
-        }
-
-        function confirmDelete(attributeId, attributeName) {
-            Swal.fire({
-                title: 'Delete Attribute?',
-                text: `Are you sure you want to delete "${attributeName}"?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let form = $('#deleteForm');
-                    form.attr('action', '{{ url("admin/attributes") }}/' + attributeId);
-                    $.ajax({
-                        url: form.attr('action'),
-                        type: 'POST',
-                        data: form.serialize(),
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({ icon: 'success', title: 'Deleted!', text: response.message, timer: 1500, showConfirmButton: false }).then(() => location.reload());
-                            } else {
-                                Swal.fire({ icon: 'error', title: 'Cannot Delete!', text: response.message, confirmButtonColor: '#d33' });
-                            }
-                        }
-                    });
-                }
-            });
-        }
-
-        function bulkAction(action) {
-            let selectedAttributes = [];
-            $('.attribute-checkbox:checked').each(function() { selectedAttributes.push($(this).val()); });
-            if (selectedAttributes.length === 0) {
-                Swal.fire({ icon: 'warning', title: 'No Selection', text: 'Please select at least one attribute.', confirmButtonColor: '#6c757d' });
-                return;
-            }
-            let actionText = '', confirmColor = '#28a745';
-            switch (action) {
-                case 'activate': actionText = 'activate'; break;
-                case 'deactivate': actionText = 'deactivate'; break;
-                case 'feature': actionText = 'mark as featured'; break;
-                case 'unfeature': actionText = 'remove featured'; break;
-                case 'filterable': actionText = 'make filterable'; break;
-                case 'unfilterable': actionText = 'make unfilterable'; break;
-                case 'approve': actionText = 'approve'; break;
-                case 'reject': actionText = 'reject'; confirmColor = '#dc3545'; break;
-                case 'delete': actionText = 'delete'; confirmColor = '#d33'; break;
-            }
-            Swal.fire({
-                title: `${actionText.toUpperCase()} Attributes?`,
-                text: `Are you sure you want to ${actionText} ${selectedAttributes.length} selected attribute(s)?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: confirmColor,
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: `Yes, ${actionText} them!`
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $('#bulkAction').val(action);
-                    $('#bulkAttributeIds').val(JSON.stringify(selectedAttributes));
-                    $.ajax({
-                        url: $('#bulkActionForm').attr('action'),
-                        type: 'POST',
-                        data: $('#bulkActionForm').serialize(),
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({ icon: 'success', title: 'Success!', text: response.message, timer: 1500, showConfirmButton: false }).then(() => location.reload());
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({ icon: 'error', title: 'Error!', text: xhr.responseJSON?.message || 'Failed to process bulk action.', confirmButtonColor: '#d33' });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <span hidden id="phase1-1f9e27d2259b" data-v0="{{ request('search') }}" data-v1="{{ request('status') }}" data-v2="{{ request('approval_status') }}" data-v3="{{ request('type') }}" data-v4="{{ request('group_id') }}" data-v5="{{ request('is_filterable') }}" data-v6="{{ request('is_required') }}" data-v7="{{ request('sort_by', 'order') }}" data-v8="{{ route("admin.attributes.index") }}" data-v9="{{ url("admin/attributes") }}" data-v10="{{ csrf_token() }}" data-v11="{{ url("admin/attributes") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/admin-pages-attributes-index-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .btn-icon {
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50% !important;
-        }
-        .type-badge {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 500;
-        }
-        .type-badge.text { background-color: #e3f2fd; color: #1976d2; }
-        .type-badge.number { background-color: #e8f5e9; color: #388e3c; }
-        .type-badge.select { background-color: #fff3e0; color: #f57c00; }
-        .type-badge.checkbox { background-color: #fce4ec; color: #c2185b; }
-        .type-badge.date { background-color: #e0f7fa; color: #0097a7; }
-        .type-badge.color { background-color: #f3e5f5; color: #7b1fa2; }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-attributes-index-5c33ed985d.css') }}?v=5c33ed985d">
 @endpush

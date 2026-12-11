@@ -25,6 +25,10 @@ class SitemapController extends Controller
     {
         // Use the configured public origin, not the incoming Host header.
         $base = rtrim((string) config('app.url'), '/');
+        if (config('storefront.enabled') && app()->environment('production') && config('storefront.indexing') && !config('release.hosted_demo') && str_starts_with($name, 'frontend.')) {
+            $candidate = 'frontend.storefront.' . substr($name, 9);
+            if (\Illuminate\Support\Facades\Route::has($candidate)) $name = $candidate;
+        }
         return $base . route($name, $params, false);
     }
 
@@ -78,7 +82,7 @@ class SitemapController extends Controller
 
     public function robots()
     {
-        $body = "User-agent: *\nDisallow: /admin/\nDisallow: /marketplace/\nDisallow: /webhooks/\n";
+        $body = "User-agent: *\nDisallow: /admin/\nDisallow: /marketplace/\nDisallow: /vendor/\nDisallow: /webhooks/\n";
         $body .= 'Sitemap: ' . $this->url('seo.sitemap.index') . "\n";
         return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-cache']);
     }

@@ -198,8 +198,10 @@ class ProductController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'show_size_guide'=>'sometimes|boolean',
+            'preparation_days'=>'sometimes|required|integer|min:0|max:90',
+            'size_guide_text'=>'nullable|string|max:4000',
             'name' => 'required|string|max:255|unique:products,name',
-            'slug' => 'nullable|string|max:255|unique:products,slug',
             'barcode' => 'nullable|string|max:100',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
@@ -282,7 +284,7 @@ class ProductController extends Controller implements HasMiddleware
             $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
             unset($data['og_image'], $data['primary_category_id'], $data['vendor_id']);
 
-            $data['slug'] = $request->slug ?: Str::slug($request->name);
+            $data['slug'] = \App\Services\ProductSeoSlug::unique($request->name);
             $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
@@ -769,8 +771,10 @@ class ProductController extends Controller implements HasMiddleware
     public function update(Request $request, Product $product)
     {
         $validated = $request->validate([
+            'show_size_guide'=>'sometimes|boolean',
+            'preparation_days'=>'sometimes|required|integer|min:0|max:90',
+            'size_guide_text'=>'nullable|string|max:4000',
             'name' => 'required|string|max:255|unique:products,name,' . $product->id,
-            'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'barcode' => 'nullable|string|max:100',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
@@ -861,13 +865,15 @@ class ProductController extends Controller implements HasMiddleware
         DB::beginTransaction();
 
         try {
+            $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            \App\Services\CheckoutReservations::assertProductEditable((int)$product->id);
             $oldData = $product->toArray();
 
             // Prepare product data
             $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
             unset($data['og_image'], $data['primary_category_id'], $data['vendor_id']);
 
-            $data['slug'] = $request->slug ?: Str::slug($request->name);
+            $data['slug'] = $product->name === $request->name ? $product->slug : \App\Services\ProductSeoSlug::unique($request->name, $product->id);
             $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
@@ -1298,6 +1304,7 @@ class ProductController extends Controller implements HasMiddleware
 
     private function applyModeration(Product $product, string $action, ?string $reason): void
     {
+        if (in_array($action, ['delete', 'deactivate', 'toggle_status', 'reject'], true)) \App\Services\CheckoutReservations::assertProductEditable((int)$product->id);
         $old = $product->only(['approval_status', 'status', 'is_featured', 'rejection_reason']);
         $changes = [];
         if (in_array($action, ['approve', 'reject'], true)) {
@@ -1469,7 +1476,10 @@ class ProductController extends Controller implements HasMiddleware
             $chartRevenueData[] = $dayData->sum('revenue');
         }
 
+        $coPurchasePairs = app(\App\Services\ProductCoPurchase::class)->report(null, $startDate, $endDate);
+
         return view('admin.pages.products.analytics', compact(
+            'coPurchasePairs',
             'topRevenueProducts',
             'topViewsProducts',
             'topOrdersProducts',

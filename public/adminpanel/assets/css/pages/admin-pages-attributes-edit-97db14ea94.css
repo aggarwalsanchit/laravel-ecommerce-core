@@ -1,0 +1,19 @@
+.nav-tabs .nav-link { color: #6c757d; }
+    .nav-tabs .nav-link.active { color: #0d6efd; border-bottom: 2px solid #0d6efd; }
+    .form-check-input:checked { background-color: #0d6efd; border-color: #0d6efd; }
+    .invalid-feedback { display: block; font-size: 0.875em; margin-top: 0.25rem; }
+    
+    /* Select2 Styling */
+    .select2-container--bootstrap-5 .select2-selection { border-radius: 0.375rem; min-height: 38px; }
+    
+    /* Choices.js Styling */
+    .choices { margin-bottom: 0; }
+    .choices.is-invalid .choices__inner { border-color: #dc3545; background-color: #fff0f0; }
+    .choices__inner { border-radius: 0.375rem; min-height: 38px; background-color: #fff; border: 1px solid #dee2e6; }
+    .choices__list--multiple .choices__item { background-color: #0d6efd; border-color: #0d6efd; border-radius: 0.25rem; padding: 0.25rem 0.75rem; margin: 0.125rem; }
+    .is-focused .choices__inner { border-color: #86b7fe; box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25); }
+    
+    /* Values table */
+    .values-container { max-height: 400px; overflow-y: auto; }
+    #values-table th { background-color: #f8f9fa; position: sticky; top: 0; z-index: 10; }
+    .value-row .form-control-sm { font-size: 0.8rem; }

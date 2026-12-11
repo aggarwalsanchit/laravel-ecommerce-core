@@ -251,6 +251,27 @@
 
 
 
+                @if (config('storefront.enabled') && ($admin->can('view_all_products') || $admin->hasRole('super_admin')))
+                <li class="side-nav-item"><a data-bs-toggle="collapse" href="#sidebarStorefrontBuilder" aria-expanded="{{ request()->routeIs('admin.cms-pages.*','admin.storefront-menu.*','admin.storefront-subscribers.*','admin.storefront-outreach.*','admin.storefront-layout.*','admin.storefront-products.*','admin.storefront-pages.*','admin.storefront-tags.*','admin.storefront-copy.*')?'true':'false' }}" class="side-nav-link"><span class="menu-icon"><i class="ti ti-layout-grid"></i></span><span class="menu-text">Storefront Builder</span><span class="menu-arrow"></span></a>
+                    <div id="sidebarStorefrontBuilder" class="collapse {{ request()->routeIs('admin.cms-pages.*','admin.storefront-menu.*','admin.storefront-subscribers.*','admin.storefront-outreach.*','admin.storefront-layout.*','admin.storefront-products.*','admin.storefront-pages.*','admin.storefront-tags.*','admin.storefront-copy.*')?'show':'' }}"><ul class="sub-menu">
+@if($admin->hasRole('super_admin') && Route::has('admin.cms-pages.index'))
+<li class="side-nav-item {{ request()->routeIs('admin.cms-pages.*') ? 'active' : '' }}"><a class="side-nav-link" href="{{ route('admin.cms-pages.index') }}"><span class="menu-icon"><i class="ti ti-file-text"></i></span><span class="menu-text">Storefront CMS Pages</span></a></li>
+@endif
+                        @if($admin->hasRole('super_admin') && Route::has('admin.storefront-outreach.index'))<li class="side-nav-item {{ request()->routeIs('admin.storefront-outreach.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-outreach.index') }}"><span class="menu-icon"><i class="ti ti-mail"></i></span><span class="menu-text">Campaigns &amp; Delivery</span></a></li>@endif
+                        @if($admin->hasRole('super_admin') && Route::has('admin.storefront-subscribers.index'))<li class="side-nav-item {{ request()->routeIs('admin.storefront-subscribers.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-subscribers.index') }}"><span class="menu-icon"><i class="ti ti-mail"></i></span><span class="menu-text">Newsletter Subscribers</span></a></li>@endif
+                        @if($admin->hasRole('super_admin') && Route::has('admin.storefront-menu.index'))<li class="side-nav-item {{ request()->routeIs('admin.storefront-menu.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-menu.index') }}"><span class="menu-icon"><i class="ti ti-menu-2"></i></span><span class="menu-text">Storefront Menu</span></a></li>@endif
+                        @if($admin->hasRole('super_admin'))<li class="side-nav-item {{ request()->routeIs('admin.storefront-layout.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-layout.index') }}"><span class="menu-icon"><i class="ti ti-home"></i></span><span class="menu-text">Homepage</span></a></li>@endif
+                        @if($admin->can('view_all_products'))<li class="side-nav-item {{ request()->routeIs('admin.storefront-products.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-products.index') }}"><span class="menu-icon"><i class="ti ti-package"></i></span><span class="menu-text">Product Details</span></a></li>@endif
+                        @if($admin->can('view_all_products'))<li class="side-nav-item {{ request()->routeIs('admin.storefront-tags.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-tags.index') }}"><span class="menu-icon"><i class="ti ti-tags"></i></span><span class="menu-text">Product Tags</span></a></li>@endif
+                        @if($admin->hasRole('super_admin'))
+                        <li class="side-nav-item {{ request()->routeIs('admin.storefront-copy.*')?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-copy.index','about') }}"><span class="menu-icon"><i class="ti ti-file-text"></i></span><span class="menu-text">Page Content</span></a></li>
+                        @endif
+                        @if($admin->hasRole('super_admin'))@foreach(['catalog'=>['Product Listing','ti-list'],'checkout'=>['Cart & Checkout','ti-shopping-cart'],'account'=>['Customer Account','ti-user'],'auth'=>['Authentication','ti-lock'],'support'=>['CMS & Support','ti-file-text']] as $group=>[$label,$icon])<li class="side-nav-item {{ request()->routeIs('admin.storefront-pages.*') && request()->route('group')===$group?'active':'' }}"><a class="side-nav-link" href="{{ route('admin.storefront-pages.index',$group) }}"><span class="menu-icon"><i class="ti {{ $icon }}"></i></span><span class="menu-text">{{ $label }}</span></a></li>@endforeach @endif
+                    </ul></div></li>
+                @endif
+                @if (!config('storefront.enabled') && $admin->hasRole('super_admin'))
+                <li class="side-nav-item"><a class="side-nav-link" href="{{ route('admin.storefront-outreach.index') }}"><span class="menu-icon"><i class="ti ti-truck"></i></span><span class="menu-text">Delivery Rules</span></a></li>
+                @endif
                 @if ($admin->hasRole('super_admin') && \Illuminate\Support\Facades\Route::has('admin.cms-pages.index'))
                 <li class="side-nav-item">
                     <a data-bs-toggle="collapse" href="#sidebarAdminStaticPages" aria-expanded="{{ request()->routeIs('admin.homepage-sections.*','admin.homepage-features.*','admin.homepage-banners.*','admin.cms-pages.*','admin.cms-faq.*','admin.cms-enquiries.*') ? 'true' : 'false' }}" aria-controls="sidebarAdminStaticPages" class="side-nav-link {{ request()->routeIs('admin.homepage-sections.*','admin.homepage-features.*','admin.homepage-banners.*','admin.cms-pages.*','admin.cms-faq.*','admin.cms-enquiries.*') ? 'active' : '' }}"><span class="menu-icon"><i class="ti ti-layout-grid"></i></span><span class="menu-text">Static Pages</span><span class="menu-arrow"></span></a>
@@ -349,7 +370,7 @@
                 <li class="side-nav-item"><a href="{{ route('vendor.settings.edit') }}" class="side-nav-link {{ request()->routeIs('vendor.settings.*') ? 'active' : '' }}"><span class="menu-icon"><i class="ti ti-settings"></i></span><span class="menu-text">Shop Settings</span></a></li>
                 @endif
                 @if ($isVerified && $vendor->can('view_discounts'))
-                <li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.shop-coupons.*') ? 'active' : '' }}" href="{{ route('vendor.shop-coupons.index') }}"><span class="menu-icon"><i class="ti ti-discount-2"></i></span><span class="menu-text">Shop Coupons</span></a></li>
+                <li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.shop-coupons.*') ? 'active' : '' }}" href="{{ route('vendor.shop-coupons.index') }}"><span class="menu-icon"><i class="ti ti-discount-2"></i></span><span class="menu-text">Discounts</span></a></li>
                 @endif
                 @if ($isVerified)
                 @if ($vendor->can('view_staff'))
@@ -451,6 +472,9 @@
                     </a>
                 </li>
                 @endif
+                @if ($isVerified && $vendor->can('edit_products'))
+                <li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.wholesale-contacts.*')?'active':'' }}" href="{{ route('vendor.wholesale-contacts.index') }}"><span class="menu-icon"><i class="ti ti-phone"></i></span><span class="menu-text">Wholesale Contacts</span></a></li>
+                @endif
                 @if ($isVerified && $vendor->can('view_orders'))
 
                 <li class="side-nav-item"><a href="{{ route('vendor.customers.index') }}" class="side-nav-link {{ request()->routeIs('vendor.customers.*') ? 'active' : '' }}"><span class="menu-icon"><i class="ti ti-users"></i></span><span class="menu-text">Customers</span></a></li>
@@ -462,6 +486,8 @@
                 @if ($isVerified && $vendor->can('view_products'))
                 <li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.product-questions.*') ? 'active' : '' }}" href="{{ route('vendor.product-questions.index') }}"><span class="menu-icon"><i class="ti ti-message-question"></i></span><span class="menu-text">Product Questions</span></a></li>
                 <li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.exchanges.products') ? 'active' : '' }}" href="{{ route('vendor.exchanges.products') }}"><span class="menu-icon"><i class="ti ti-checklist"></i></span><span class="menu-text">Exchange Eligibility</span></a></li>
+                @if(config('storefront.enabled') && $vendor->can('view_products'))<li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.storefront-products.*')?'active':'' }}" href="{{ route('vendor.storefront-products.index') }}"><span class="menu-icon"><i class="ti ti-layout-grid"></i></span><span class="menu-text">Product Designs</span></a></li>@endif
+                @if(config('storefront.enabled') && $vendor->can('view_products'))<li class="side-nav-item"><a class="side-nav-link {{ request()->routeIs('vendor.storefront-tags.*')?'active':'' }}" href="{{ route('vendor.storefront-tags.index') }}"><span class="menu-icon"><i class="ti ti-tags"></i></span><span class="menu-text">Product Tags</span></a></li>@endif
                 @endif
                 @if ($isVerified && $vendor->can('view_products'))
                 <li class="side-nav-item"><a class="side-nav-link" href="{{ route('vendor.inventory.index') }}"><span class="menu-icon"><i class="ti ti-box"></i></span><span class="menu-text">Inventory</span></a></li>

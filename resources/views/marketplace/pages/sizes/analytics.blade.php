@@ -217,30 +217,7 @@
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        const ctx = document.getElementById('growthChart').getContext('2d');
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: @json($growthLabels),
-                datasets: [{
-                    label: 'New Sizes',
-                    data: @json($growthData),
-                    borderColor: '#0d6efd',
-                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        position: 'top'
-                    }
-                }
-            }
-        });
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-pages-sizes-analytics-2.js') }}?v=4fbcae9e7f"
+        data-u4-0="{{ json_encode(($growthLabels), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(($growthData), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush

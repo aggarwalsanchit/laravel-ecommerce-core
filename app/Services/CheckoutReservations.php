@@ -7,6 +7,12 @@ class CheckoutReservations {
   $q=DB::table('checkout_stock_reservations')->where('product_id',$product)->where('variant_key',$variant??0);
   return $lock ? (int)$q->lockForUpdate()->get(['quantity'])->sum('quantity') : (int)$q->sum('quantity');
  }
+ /** Caller must hold the product row lock, shared with checkout. */
+ public static function assertProductEditable(int $product):void {
+  if(DB::transactionLevel()<1)throw new \LogicException('Product edit requires transaction');
+  if(DB::table('checkout_stock_reservations')->where('product_id',$product)->lockForUpdate()->first())
+   throw \Illuminate\Validation\ValidationException::withMessages(['product'=>'This product has an unresolved checkout stock reservation. Complete payment reconciliation before editing it.']);
+ }
  public function hold(string $attempt,array $line):void {
   if(!$line['tracked'])return;
   if(DB::transactionLevel()<1)throw new \LogicException('Stock hold requires transaction');

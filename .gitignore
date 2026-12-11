@@ -30,3 +30,34 @@
 !/storage/app/public/.gitignore
 
 /storage/app/database-backups/
+
+# Private storefront source, design library and published assets
+/resources/views/storefront/
+/resources/storefront/
+/public/storefront/
+/public/storefront-assets/
+/ochakahtml-10.rar
+/storefront-*.zip
+
+# Private storefront route files and optional demo content
+/routes/storefront-pages.php
+/routes/storefront-menu.php
+/routes/storefront-newsletter.php
+/install-storefront-*.php
+/database/seeders/FashionCatalogArchiveSeeder.php
+/database/seeders/LadiesSuitTierSampleSeeder.php
+/database/seeders/RestoreLadiesSuitSeeder.php
+/database/seeders/RestoreMissingLadiesSuitSeeder.php
+/database/seeders/StorefrontDemoSeeder.php
+/database/seeders/StorefrontDemoLayoutSeeder.php
+/database/seeders/StorefrontExpansionSeeder.php
+/database/seeders/StorefrontCategoryCleanupSeeder.php
+/database/seeders/StorefrontCategoryImageSeeder.php
+/database/seeders/StorefrontCouponDemoSeeder.php
+/STOREFRONT_*
+/README-STOREFRONT-*
+/*-AUDIT.json
+*.bak
+*.backup
+*.rar
+*.zip

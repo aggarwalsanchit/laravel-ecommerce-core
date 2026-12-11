@@ -237,10 +237,6 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
 
-
-
-</script>
 @include('admin.pages.catalog-review-script', ['catalogReviewKind' => 'sizes'])
 @endpush

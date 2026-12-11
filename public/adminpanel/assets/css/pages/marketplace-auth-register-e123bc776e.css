@@ -1,0 +1,29 @@
+.auth-brand img {
+            max-height: 32px;
+        }
+
+        .is-invalid {
+            border-color: #dc3545 !important;
+        }
+
+        .invalid-feedback {
+            display: block;
+            width: 100%;
+            margin-top: 0.25rem;
+            font-size: 0.875em;
+            color: #dc3545;
+        }
+
+        .form-check {
+            display: flex;
+            align-items: center;
+        }
+
+        .form-check-input {
+            margin-top: 0;
+            margin-right: 8px;
+        }
+
+        .form-check-label {
+            margin-bottom: 0;
+        }

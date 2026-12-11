@@ -39,8 +39,8 @@ class VendorDashboardController extends Controller
         abort_unless($vendor?->shop?->isVerified() && $vendor->can('view_reports'), 403);
         $dates = $request->validate(['from_date'=>'nullable|date_format:Y-m-d','to_date'=>'nullable|date_format:Y-m-d|after_or_equal:from_date']);
         $query = Order::where('shop_id', $vendor->shop_id);
-        if (!empty($dates['from_date'])) $query->whereDate('created_at','>=',$dates['from_date']);
-        if (!empty($dates['to_date'])) $query->whereDate('created_at','<=',$dates['to_date']);
+        if (!empty($dates['from_date'])) $query->where('created_at','>=',$dates['from_date'].' 00:00:00');
+        if (!empty($dates['to_date'])) $query->where('created_at','<',\Illuminate\Support\Carbon::parse($dates['to_date'])->addDay()->startOfDay());
         $orders = $query->latest()->paginate(20)->withQueryString();
         return view('management.pages.shop-sales-report', compact('orders'));
     }

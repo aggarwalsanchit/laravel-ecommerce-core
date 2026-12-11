@@ -20,7 +20,7 @@ class CustomerController extends Controller {
    $totals=$user->orders()->where('currency','INR')->selectRaw('COALESCE(SUM(paid_amount),0) as paid, COALESCE(SUM(refunded_amount),0) as refunded')->first();
   return view('management.customers.show',['paymentTotals'=>$totals,'customer'=>$user,'orders'=>$orders,'addresses'=>$addresses,'panel'=>'admin']);
  }
- public function status(Request $r,User $user){$this->admin();$d=$r->validate(['is_active'=>'required|boolean']);$user->forceFill(['is_active'=>$d['is_active'],'remember_token'=>\Illuminate\Support\Str::random(60)])->save();return back()->with('success','Customer status updated.');}
+ public function status(Request $r,User $user){$this->admin();$d=$r->validate(['is_active'=>'required|boolean']);$user->forceFill(['is_active'=>$d['is_active'],'remember_token'=>\Illuminate\Support\Str::random(60)])->save();if ($r->expectsJson()) return response()->json(['success'=>true,'message'=>'Customer status updated.']);return back()->with('success','Customer status updated.');}
  public function reviews(Request $r){ $this->admin();$d=$r->validate(['status'=>'nullable|in:approved,hidden','rating'=>'nullable|integer|between:1,5']);$reviews=ProductRating::with(['product','user'])->when($d['status']??null,fn($q,$v)=>$q->where('is_approved',$v==='approved'))->when($d['rating']??null,fn($q,$v)=>$q->where('rating',$v))->latest()->paginate(20)->withQueryString();return view('admin.pages.customers.reviews',compact('reviews'));}
  public function moderate(Request $r,ProductRating $rating){$a=$this->admin();$d=$r->validate(['is_approved'=>'required|boolean','admin_reply'=>'nullable|string|max:2000']);$rating->update($d+['replied_by'=>$a->id,'replied_at'=>now()]);return back()->with('success','Review updated.');}
 }

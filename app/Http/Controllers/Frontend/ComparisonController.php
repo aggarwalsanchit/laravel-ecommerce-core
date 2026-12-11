@@ -26,7 +26,8 @@ class ComparisonController extends Controller
                 $specs[$attribute->id]['values'][$product->id][]=(string)$label;
             }
         }
-        return response()->view('frontend.products.compare',compact('products','specs'))->header('Cache-Control','private, no-store');
+        $sfCards=\App\Services\StorefrontPages::active()?app(\App\Services\StorefrontCardData::class)->forProducts($products):[];
+        return response()->view(\App\Services\StorefrontPages::view('frontend.products.compare'),compact('products','specs','sfCards'))->header('Cache-Control','private, no-store');
     }
     public function add(Request $request,int $id)
     {
@@ -37,7 +38,7 @@ class ComparisonController extends Controller
             try { app(\App\Services\ProductEngagement::class)->record($product,'compare_add'); } catch (\Throwable $e) { report($e); }
         }
         $request->session()->put('comparison',array_values(array_unique([...$ids,$id])));
-        return redirect()->route('frontend.compare.index')->with('success','Product added to comparison.');
+        return redirect()->route('frontend.compare.index');
     }
     public function remove(Request $request,int $id)
     {

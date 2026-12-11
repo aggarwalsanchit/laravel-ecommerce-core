@@ -34,7 +34,7 @@ class SizeController extends Controller implements HasMiddleware
             'auth:admin',
             new Middleware('permission:view_sizes', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_sizes', only: ['create', 'store', 'quickStore']),
-            new Middleware('permission:edit_sizes', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular', 'bulkAction']),
+            new Middleware('permission:edit_sizes', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular']),
             new Middleware('permission:edit_sizes', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_sizes', only: ['destroy', 'deleteRequest']),
         ];
@@ -96,6 +96,7 @@ class SizeController extends Controller implements HasMiddleware
         // Sort
         $sortBy = $request->get('sort_by', 'order');
         $sortOrder = $request->get('sort_order', 'asc');
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
 
         switch ($sortBy) {
             case 'name':
@@ -796,7 +797,9 @@ class SizeController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
-        $sizeIds = json_decode($request->size_ids);
+        abort_unless(auth('admin')->user()?->can($action === 'delete' ? 'delete_sizes' : 'edit_sizes'), 403);
+        $sizeIds = json_decode($request->size_ids, true);
+        validator(['ids' => $sizeIds], ['ids' => 'required|array|list|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
         $sizes = Size::whereIn('id', $sizeIds)->get();
         $count = 0;
         $errors = [];

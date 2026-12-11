@@ -55,7 +55,7 @@
                             @else
                                 <div class="text-center py-4">
                                     <div class="bg-light rounded p-4">
-                                        <i class="ti ti-photo-off" style="font-size: 48px; opacity: 0.5;"></i>
+                                        <i class="ti ti-photo-off panel-u4-icon-48"></i>
                                         <p class="text-muted mt-2 mb-0">No images uploaded</p>
                                     </div>
                                 </div>
@@ -578,26 +578,5 @@
 @endsection
 
 @push('styles')
-    <style>
-        .bg-primary-subtle {
-            background-color: rgba(59, 130, 246, 0.1);
-        }
-
-        .bg-success-subtle {
-            background-color: rgba(34, 197, 94, 0.1);
-        }
-
-        .bg-warning-subtle {
-            background-color: rgba(234, 179, 8, 0.1);
-        }
-
-        .bg-info-subtle {
-            background-color: rgba(14, 165, 233, 0.1);
-        }
-
-        .table-borderless td,
-        .table-borderless th {
-            padding: 0.5rem 0;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-products-show-5237777702.css') }}?v=5237777702">
 @endpush

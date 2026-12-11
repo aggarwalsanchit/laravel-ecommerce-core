@@ -33,7 +33,7 @@ class ColorController extends Controller implements HasMiddleware
             'auth:admin',
             new Middleware('permission:view_colors', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
             new Middleware('permission:create_colors', only: ['create', 'store', 'quickStore']),
-            new Middleware('permission:edit_colors', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular', 'bulkAction']),
+            new Middleware('permission:edit_colors', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'togglePopular']),
             new Middleware('permission:edit_colors', only: ['approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_colors', only: ['destroy', 'deleteRequest']),
         ];
@@ -81,6 +81,7 @@ class ColorController extends Controller implements HasMiddleware
         // Sort
         $sortBy = $request->get('sort_by', 'order');
         $sortOrder = $request->get('sort_order', 'asc');
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
 
         switch ($sortBy) {
             case 'name':
@@ -846,7 +847,9 @@ class ColorController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
-        $colorIds = json_decode($request->color_ids);
+        abort_unless(auth('admin')->user()?->can($action === 'delete' ? 'delete_colors' : 'edit_colors'), 403);
+        $colorIds = json_decode($request->color_ids, true);
+        validator(['ids' => $colorIds], ['ids' => 'required|array|list|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
 
         $colors = Color::whereIn('id', $colorIds)->get();
         $count = 0;

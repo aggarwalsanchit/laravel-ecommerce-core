@@ -29,7 +29,7 @@
                                 <h6 class="mb-0">Pending</h6>
                                 <h2 class="mb-0">{{ $statistics['total_pending'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-clock panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -42,7 +42,7 @@
                                 <h6 class="mb-0">Approved</h6>
                                 <h2 class="mb-0">{{ $statistics['total_approved'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -55,7 +55,7 @@
                                 <h6 class="mb-0">Rejected</h6>
                                 <h2 class="mb-0">{{ $statistics['total_rejected'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -68,7 +68,7 @@
                                 <h6 class="mb-0">Total Requests</h6>
                                 <h2 class="mb-0">{{ $statistics['total_requests'] ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-file" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-file panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -248,7 +248,7 @@
                                         <tr>
                                             <td colspan="10" class="text-center py-5 table-empty">
                                                 <div class="empty-state">
-                                                    <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-inbox panel-u4-icon-48"></i>
                                                     <h5 class="mt-3">No Attribute Value Requests Found</h5>
                                                     <p class="text-muted">When vendors request new attribute values, they will appear here.</p>
                                                 </div>
@@ -281,286 +281,10 @@
 @push('scripts')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-$(document).ready(function() {
-    // Search functionality
-    $('#searchBtn').on('click', function() {
-        let search = $('#searchInput').val();
-        let status = '{{ $status }}';
-        let attributeId = $('#attributeFilter .dropdown-item.active').data('attribute') || '';
-        window.location.href = '{{ route("admin.attributes.value-requests") }}?search=' + search + '&status=' + status + '&attribute_id=' + attributeId;
-    });
-
-    $('#searchInput').on('keypress', function(e) {
-        if (e.which === 13) {
-            $('#searchBtn').click();
-        }
-    });
-
-    $('#clearSearch').on('click', function() {
-        let status = '{{ $status }}';
-        window.location.href = '{{ route("admin.attributes.value-requests") }}?status=' + status;
-    });
-
-    if ($('#searchInput').val()) {
-        $('#clearSearch').show();
-    }
-
-    // Status filter
-    $('#statusFilter .dropdown-item').on('click', function(e) {
-        e.preventDefault();
-        let status = $(this).data('status');
-        let search = $('#searchInput').val();
-        let attributeId = $('#attributeFilter .dropdown-item.active').data('attribute') || '';
-        window.location.href = '{{ route("admin.attributes.value-requests") }}?status=' + status + '&search=' + search + '&attribute_id=' + attributeId;
-    });
-
-    // Attribute filter
-    $('#attributeFilter .dropdown-item').on('click', function(e) {
-        e.preventDefault();
-        let attributeId = $(this).data('attribute');
-        let status = '{{ $status }}';
-        let search = $('#searchInput').val();
-        $('#attributeFilter .dropdown-item').removeClass('active');
-        $(this).addClass('active');
-        window.location.href = '{{ route("admin.attributes.value-requests") }}?attribute_id=' + attributeId + '&status=' + status + '&search=' + search;
-    });
-
-    // Select All
-    $('#selectAll').on('change', function() {
-        $('.request-checkbox').prop('checked', $(this).prop('checked'));
-    });
-
-    $('.request-checkbox').on('change', function() {
-        let allChecked = $('.request-checkbox:checked').length === $('.request-checkbox').length;
-        $('#selectAll').prop('checked', allChecked);
-    });
-});
-
-function approveValueRequest(requestId) {
-    Swal.fire({
-        title: 'Approve Value Request?',
-        text: 'This will create a new attribute value and make it available to vendors.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        cancelButtonColor: '#6c757d',
-        input: 'textarea',
-        inputLabel: 'Approval note (required)',
-        inputValidator: value => !value || !value.trim() ? 'Please enter a note' : value.trim().length > 500 ? 'Maximum 500 characters' : undefined,
-        confirmButtonText: 'Yes, approve it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/attributes/value-requests") }}/' + requestId + '/approve',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}', admin_notes: result.value },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Approved!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to approve request.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-
-function showRejectModal(requestId, requestValue) {
-    Swal.fire({
-        title: 'Reject Value Request',
-        input: 'textarea',
-        inputLabel: 'Rejection note (required)',
-        inputValidator: value => !value || !value.trim() ? 'Please enter a note' : value.trim().length > 500 ? 'Maximum 500 characters' : undefined,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, reject it!',
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/attributes/value-requests") }}/' + requestId + '/reject',
-                type: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    rejection_reason: result.value.trim(), admin_notes: result.value.trim()
-                },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Rejected!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to reject request.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-
-function deleteValueRequest(requestId, requestValue) {
-    Swal.fire({
-        title: 'Delete Request?',
-        text: `Are you sure you want to delete the request for "this request"?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, delete it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ url("admin/attributes/value-requests") }}/' + requestId,
-                type: 'DELETE',
-                data: { _token: '{{ csrf_token() }}' },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Deleted!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to delete request.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-
-function bulkRequestAction(action) {
-    let selectedRequests = [];
-    $('.request-checkbox:checked').each(function() {
-        selectedRequests.push($(this).val());
-    });
-
-    if (selectedRequests.length === 0) {
-        Swal.fire({
-            icon: 'warning',
-            title: 'No Selection',
-            text: 'Please select at least one request.',
-            confirmButtonColor: '#6c757d'
-        });
-        return;
-    }
-
-    let actionText = '';
-    let confirmColor = '#28a745';
-
-    switch (action) {
-        case 'approve':
-            actionText = 'approve';
-            break;
-        case 'reject':
-            actionText = 'reject';
-            confirmColor = '#dc3545';
-            break;
-        case 'delete':
-            actionText = 'delete';
-            confirmColor = '#d33';
-            break;
-    }
-
-    Swal.fire({
-        title: `${actionText.toUpperCase()} Requests?`,
-        text: `Are you sure you want to ${actionText} ${selectedRequests.length} selected request(s)?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: confirmColor,
-        cancelButtonColor: '#6c757d',
-        input: action === 'delete' ? undefined : 'textarea',
-        inputLabel: 'Review note (required)',
-        inputValidator: value => action !== 'delete' && (!value || !value.trim() || value.trim().length > 500) ? 'Enter a note of 1–500 characters' : undefined,
-        confirmButtonText: `Yes, ${actionText} them!`
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $('#bulkAction').val(action);
-            $('#bulkRequestIds').val(JSON.stringify(selectedRequests));
-            
-            $.ajax({
-                url: $('#bulkRequestForm').attr('action'),
-                type: 'POST',
-                data: $('#bulkRequestForm').serialize() + '&admin_notes=' + encodeURIComponent(action === 'delete' ? '' : result.value.trim()) + '&rejection_reason=' + encodeURIComponent(action === 'reject' ? result.value.trim() : ''),
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Success!',
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            location.reload();
-                        });
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: xhr.responseJSON?.message || 'Failed to process bulk action.',
-                        confirmButtonColor: '#d33'
-                    });
-                }
-            });
-        }
-    });
-}
-</script>
+<span hidden id="phase1-5b57f636308c" data-v0="{{ $status }}" data-v1="{{ route("admin.attributes.value-requests") }}" data-v2="{{ $status }}" data-v3="{{ route("admin.attributes.value-requests") }}" data-v4="{{ route("admin.attributes.value-requests") }}" data-v5="{{ $status }}" data-v6="{{ route("admin.attributes.value-requests") }}" data-v7="{{ url("admin/attributes/value-requests") }}" data-v8="{{ csrf_token() }}" data-v9="{{ url("admin/attributes/value-requests") }}" data-v10="{{ csrf_token() }}" data-v11="{{ url("admin/attributes/value-requests") }}" data-v12="{{ csrf_token() }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/admin-pages-attributes-value-requests-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .btn-group-sm .btn {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-    .table-responsive {
-        overflow-x: auto;
-    }
-    .empty-state {
-        padding: 40px 20px;
-        text-align: center;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-attributes-value-requests-640f6cee14.css') }}?v=640f6cee14">
 @endpush

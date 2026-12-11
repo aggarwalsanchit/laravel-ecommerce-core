@@ -20,7 +20,7 @@ class BusinessTypeSeeder extends Seeder
         ];
 
         foreach ($businessTypes as $type) {
-            BusinessType::create($type);
+            BusinessType::firstOrCreate(['slug' => $type['slug']], $type);
         }
     }
 }

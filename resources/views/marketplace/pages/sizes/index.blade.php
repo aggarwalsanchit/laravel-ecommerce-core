@@ -134,7 +134,7 @@
             @empty
                 <div class="col-12">
                     <div class="text-center py-5">
-                        <i class="ti ti-ruler-off" style="font-size: 64px; opacity: 0.5;"></i>
+                        <i class="ti ti-ruler-off panel-u4-icon-64"></i>
                         <h4 class="mt-3">No Sizes Found</h4>
                         <p class="text-muted">No sizes are available at the moment.</p>
                         <a href="{{ route('vendor.sizes.request.create') }}" class="btn btn-primary mt-2">
@@ -155,61 +155,10 @@
 
 @push('scripts')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-$(document).ready(function() {
-    function applyFilters() {
-        let search = $('#searchInput').val();
-        let gender = $('#genderFilter').val();
-        let categoryId = $('#categoryFilter').val();
-        let sortBy = $('#sortFilter').val();
-        
-        let url = '{{ route("vendor.sizes.index") }}?';
-        let params = [];
-        
-        if (search) params.push('search=' + encodeURIComponent(search));
-        if (gender) params.push('gender=' + gender);
-        if (categoryId) params.push('category_id=' + categoryId);
-        if (sortBy && sortBy !== 'order') params.push('sort_by=' + sortBy);
-        
-        window.location.href = url + params.join('&');
-    }
-
-    $('#searchBtn').on('click', applyFilters);
-    $('#genderFilter, #categoryFilter, #sortFilter').on('change', applyFilters);
-    
-    $('#searchInput').on('keypress', function(e) {
-        if (e.which === 13) applyFilters();
-    });
-
-    $('#clearSearch').on('click', function() {
-        $('#searchInput').val('');
-        applyFilters();
-    });
-
-    if ($('#searchInput').val()) $('#clearSearch').show();
-});
-</script>
+<span hidden id="phase1-8f8784049f8f" data-v0="{{ route("vendor.sizes.index") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-sizes-index-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .size-card {
-        transition: transform 0.2s, box-shadow 0.2s;
-        cursor: pointer;
-    }
-    .size-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-    }
-    .size-icon {
-        transition: transform 0.2s;
-    }
-    .size-card:hover .size-icon {
-        transform: scale(1.05);
-    }
-    .card-footer {
-        border-top: none;
-        padding-top: 0;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-sizes-index-e106886628.css') }}?v=e106886628">
 @endpush

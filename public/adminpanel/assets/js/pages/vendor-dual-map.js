@@ -1,0 +1,43 @@
+(() => {
+ 'use strict';
+ const root=document.getElementById('vendor-location');if(!root)return;
+ const $=id=>document.getElementById(id), address=$('shop_address'), country=$('country_id'), state=$('state_id'), city=document.querySelector('[name=shop_city]'),postal=$('shop_postal_code'),lat=$('shop_latitude'),lng=$('shop_longitude'),status=$('vendor-location-status'),mapEl=$('vendor-location-map'),load=$('vendor-location-load');
+ if(!address||!country||!state||!city||!postal||!lat||!lng)return;
+ let timer,controller,version=0,map,marker,preview=null,applying=false,loading=false;
+ const indiaOption=()=>Array.from(country.options).find(o=>o.dataset.iso2?.toLowerCase()==='in');
+ const google=root.dataset.provider==='google',say=(s,k='')=>{status.textContent=s;status.dataset.kind=k;},valid=(a,b)=>a!=null&&b!=null&&a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a))<=90&&Math.abs(Number(b))<=180;
+ const notify=(e,type='input')=>e.dispatchEvent(new Event(type,{bubbles:true}));
+ const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const results=document.createElement('div');results.className='vendor-geo-results';results.hidden=true;address.parentElement.classList.add('vendor-geo-anchor');address.after(results);
+ const hide=()=>{results.hidden=true;results.replaceChildren();};
+ const cancel=()=>{++version;clearTimeout(timer);controller?.abort();hide();};
+ function clear(){lat.value='';lng.value='';preview=null;if(marker){google?marker.setMap(null):marker.remove();marker=null;}notify(lat);notify(lng);}
+ async function api(operation,params){controller?.abort();const c=new AbortController();controller=c;const res=await fetch(root.dataset.url,{method:'POST',credentials:'same-origin',signal:c.signal,headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':root.dataset.token},body:JSON.stringify({operation,...params})});const json=await res.json();if(!res.ok)throw Error(json.message||'Address lookup unavailable.');return json;}
+ function draw(a,b,zoom=false){if(!map||!valid(a,b))return;a=Number(a);b=Number(b);if(google){const position={lat:a,lng:b};if(!marker){marker=new window.google.maps.Marker({map,position,draggable:true});marker.addListener('dragend',e=>choose(e.latLng.lat(),e.latLng.lng()));}else marker.setPosition(position);if(zoom){map.setCenter(position);map.setZoom(16);}}else{if(!marker){marker=new window.OlaMaps.Marker({draggable:true}).setLngLat([b,a]).addTo(map);marker.on('dragend',()=>{const p=marker.getLngLat();choose(p.lat,p.lng);});}else marker.setLngLat([b,a]);if(zoom)map.flyTo({center:[b,a],zoom:16});}}
+ function choose(a,b){if(!valid(a,b))return;preview=null;lat.value=Number(a).toFixed(7);lng.value=Number(b).toFixed(7);notify(lat);notify(lng);try{draw(a,b);}catch(e){console.warn('Map marker update failed',e);}say('Location selected. Save your profile to keep it.','success');}
+ // Work around the optional 3D layer in otherwise usable 2D styles.
+ function repairOlaStyle(m){
+  let queued=false;
+  const repair=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;if(map!==m)return;try{const layer=m.getLayer?.('3d_model_data');if(layer)m.removeLayer('3d_model_data');}catch(e){console.warn('Ola 2D style cleanup unavailable',e);}});};
+  m.on('styledata',repair);m.on('error',e=>{if(String(e.error?.message||e.message||'').includes('3d_model'))repair();});repair();
+ }
+ function waitForStates(){if(!state.disabled)return Promise.resolve();return new Promise(resolve=>{let timeout;const done=()=>{observer.disconnect();clearTimeout(timeout);resolve();};const observer=new MutationObserver(()=>{if(!state.disabled)done();});observer.observe(state,{attributes:true,attributeFilter:['disabled'],childList:true});timeout=setTimeout(done,5000);});}
+ function script(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s);});}
+ load.addEventListener('click',async()=>{if(loading||map)return;if(!root.dataset.key){say('Map browser key not configured. Enter coordinates manually.','error');return;}loading=true;load.disabled=true;mapEl.hidden=false;try{const p=preview||(valid(lat.value,lng.value)?[Number(lat.value),Number(lng.value)]:null),a=p?.[0]??20.5937,b=p?.[1]??78.9629;if(google){if(!window.google?.maps?.Map)await script('https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(root.dataset.key)+'&v=weekly');map=new window.google.maps.Map(mapEl,{center:{lat:a,lng:b},zoom:p?16:5});map.addListener('click',e=>choose(e.latLng.lat(),e.latLng.lng()));}else{if(!window.OlaMaps)await script('https://www.unpkg.com/olamaps-web-sdk@latest/dist/olamaps-web-sdk.umd.js');const sdk=new window.OlaMaps({apiKey:root.dataset.key});map=await sdk.init({container:mapEl.id,style:'https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json',center:[b,a],zoom:p?16:5,pitch:0,bearing:0});repairOlaStyle(map);map.on('click',e=>choose(e.lngLat.lat,e.lngLat.lng));}const current=preview||(valid(lat.value,lng.value)?[Number(lat.value),Number(lng.value)]:null);if(current)draw(...current,true);load.hidden=true;say(current?'Location selected. Adjust the marker if needed.':'Click or drag the marker to select your shop location.',current?'success':'');}catch(e){try{if(!google)map?.remove?.();}catch{}map=null;marker=null;mapEl.replaceChildren();mapEl.hidden=true;say(valid(lat.value,lng.value)?'Map unavailable. Selected coordinates are retained.':'Map unavailable. Enter coordinates manually.','error');}finally{loading=false;load.disabled=false;}});
+ async function select(id){cancel();const v=version;try{const p=await api('details',{id});if(v!==version)return;if(p.country&&!['india','in','ind'].includes(norm(p.country))){say('Please select an Indian address.','error');return;}
+  // Address now precedes country. Select India only when an Indian result is chosen.
+  if(indiaOption()&&country.value!==indiaOption().value){applying=true;country.value=indiaOption().value;notify(country,'change');applying=false;}
+  applying=true;clear();if(p.address)address.value=p.address;city.value=p.city||'';postal.value=p.postal||'';
+  [address,city,postal].forEach(e=>notify(e));
+  if(valid(p.lat,p.lng)){choose(p.lat,p.lng);try{draw(p.lat,p.lng,true);}catch(e){console.warn('Map reposition failed',e);}if(!map&&!loading)load.click();say('Address and coordinates selected. Adjust the marker if needed.','success');}
+  applying=false;await waitForStates();if(v!==version)return;applying=true;const match=Array.from(state.options).find(o=>norm(o.textContent)===norm(p.state));if(match&&match.value){state.value=match.value;notify(state,'change');}else if(p.state){state.value='';notify(state,'change');}
+ }catch(e){if(e.name!=='AbortError')say(e.message,'error');}finally{applying=false;}}
+ async function search(){const q=address.value.trim(),v=version;if(q.length<4)return;say('Searching addresses…');try{const data=await api('search',{query:q});if(v!==version)return;for(const item of data.items||[]){const b=document.createElement('button');b.type='button';b.textContent=item.label;b.addEventListener('click',()=>select(item.id));results.append(b);}if(results.childElementCount){const credit=document.createElement('small');credit.className='d-block p-2 text-muted';credit.textContent=google?'Google Maps':'Ola Maps';results.append(credit);results.hidden=false;say('Select an address from the suggestions.');}else{say('No matching addresses found. Try a locality, landmark or PIN code.');}}catch(e){if(e.name!=='AbortError')say(e.message,'error');}}
+ function changed(){if(applying)return;cancel();clear();}
+ country.addEventListener('change',()=>{if(!applying&&country.value&&country.selectedOptions[0]?.dataset.iso2?.toLowerCase()!=='in')say('Indian address search is unavailable for this country. Enter the address manually.');});
+ address.addEventListener('input',()=>{if(applying)return;changed();say('');if(!country.value||country.selectedOptions[0]?.dataset.iso2?.toLowerCase()==='in')timer=setTimeout(search,600);});
+ [country,state,city,postal].forEach(e=>e.addEventListener(e.tagName==='SELECT'?'change':'input',changed));
+ [lat,lng].forEach(e=>e.addEventListener('change',()=>{if(valid(lat.value,lng.value))draw(lat.value,lng.value,true);}));
+ $('vendor-location-clear').addEventListener('click',()=>{cancel();clear();say('Location cleared.');});
+ document.addEventListener('click',e=>{if(!address.parentElement.contains(e.target))hide();});address.addEventListener('keydown',e=>{if(e.key==='Escape')hide();if(e.key==='ArrowDown'&&!results.hidden){e.preventDefault();results.querySelector('button')?.focus();}});
+})();

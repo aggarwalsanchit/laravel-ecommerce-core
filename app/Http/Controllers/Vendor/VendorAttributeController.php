@@ -399,8 +399,8 @@ class VendorAttributeController extends Controller implements HasMiddleware
         $attributes = Attribute::whereHas('categories', function ($query) use ($categoryIds) {
             $query->whereIn('category_id', $categoryIds);
         })
-            ->with('values')
-            ->where('status', true)
+            ->with(['values'=>fn($q)=>$q->where('status',true)])
+            ->where('status', true)->where('approval_status','approved')
             ->orderBy('order')
             ->get();
 

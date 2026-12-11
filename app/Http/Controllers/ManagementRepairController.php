@@ -20,7 +20,8 @@ class ManagementRepairController extends Controller
     public function settings(Request $request)
     {
         $shop = $this->shop($request);
-        return view('management.pages.shop-settings', compact('shop'));
+        $deliveryRules = DB::table('storefront_vendor_delivery_policies')->where('shop_id',$shop->id)->orderBy('pattern')->get();
+        return view('management.pages.shop-settings', compact('shop','deliveryRules'));
     }
     public function updateSettings(Request $request)
     {
@@ -57,7 +58,7 @@ class ManagementRepairController extends Controller
             foreach ($created as $path) \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
             throw $e;
         }
-        return back()->with('success','Shop settings saved.');
+        if (request()->expectsJson() && (request()->routeIs('admin.*') || request()->routeIs('vendor.*'))) return response()->json(['success'=>true,'message'=>'Shop settings saved.']); return back()->with('success','Shop settings saved.');
     }
     public function products(Request $request)
     {

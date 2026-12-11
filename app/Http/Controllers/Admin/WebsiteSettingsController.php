@@ -12,9 +12,12 @@ class WebsiteSettingsController extends Controller
         return $admin;
     }
     public const GROUPS = [
+        'Maps & Address'=>['map_provider','map_daily_limit'],
         'Checkout'=>['guest_checkout_enabled'],
+        'Storefront'=>['show_product_ratings','show_detail_ratings','show_detail_cart_activity','detail_cart_activity_mode','show_detail_description','show_detail_viewers','detail_viewer_mode','detail_payment_icons'],
+        'Delivery & Returns'=>['show_detail_delivery','detail_delivery_text','show_detail_return','detail_return_text','show_delivery_pin','show_detail_payment_methods'],
         'Receipt Branding'=>['receipt_brand_name','receipt_footer_text'],
-        'General'=>['website_name','website_tagline','website_description','website_keywords'],
+        'General'=>['frontend_display_mode','website_name','website_tagline','website_description','website_keywords'],
         'Branding'=>['logo_light_alt_tag','logo_dark_alt_tag','logo_small_alt_tag'],
         'Contact'=>['contact_email','contact_phone','contact_whatsapp','contact_address','contact_city','contact_state','contact_country','contact_postal_code','contact_map_url'],
         'Social media'=>['social_facebook','social_twitter','social_instagram','social_linkedin','social_youtube','social_pinterest','social_tiktok'],
@@ -32,12 +35,24 @@ class WebsiteSettingsController extends Controller
         $admin=$this->actor($request);
         $rules=['password'=>'required|string','footer_show_social_icons'=>'required|boolean'];
         foreach(self::GROUPS as $fields) foreach($fields as $field) $rules[$field]='present|nullable|string|max:255';
+        foreach(['show_detail_delivery','show_detail_return','show_delivery_pin','show_detail_payment_methods'] as $field) $rules[$field]='required|boolean';
         $rules['receipt_brand_name']='present|nullable|string|max:120';
         $rules['receipt_footer_text']='present|nullable|string|max:500';
         $rules['guest_checkout_enabled']='required|boolean';
+        $rules['show_product_ratings']='required|boolean';
+        $rules['show_detail_ratings']='required|boolean';
+        $rules['show_detail_cart_activity']='required|boolean';
+        $rules['detail_cart_activity_mode']='required|in:actual,random';
+        $rules['show_detail_description']='required|boolean';
+        $rules['show_detail_viewers']='required|boolean';
+        $rules['detail_viewer_mode']='required|in:actual,random';
+        $rules['detail_payment_icons']=['present','nullable','string','max:255','regex:/^(visa|master-card|amex|discover|paypal)(,(visa|master-card|amex|discover|paypal))*$/D'];
         $rules['media_upload_mb']='required|integer|min:1|max:10';
         $rules['media_quality']='required|integer|min:50|max:95';
         $rules['media_dimension']='required|integer|min:800|max:4096';
+        $rules['map_provider']='required|in:none,ola,google';
+        $rules['map_daily_limit']='required|integer|min:1|max:100';
+        $rules['frontend_display_mode']=config('storefront.enabled') ? 'required|in:coming_soon,storefront,laravel' : 'required|in:coming_soon,laravel';
         $rules['website_name']='required|string|max:120';
         $rules['contact_email']='present|nullable|email|max:255';
         foreach(array_merge(self::GROUPS['Social media'],['contact_map_url']) as $field) $rules[$field]='present|nullable|url:http,https|max:255';
@@ -64,6 +79,6 @@ class WebsiteSettingsController extends Controller
         } catch(\Throwable $e) {
             Storage::disk('public')->delete($new); throw $e;
         }
-        return back()->with('success','Website settings saved.');
+        if (request()->expectsJson() && (request()->routeIs('admin.*') || request()->routeIs('vendor.*'))) return response()->json(['success'=>true,'message'=>'Website settings saved.']); return back()->with('success','Website settings saved.');
     }
 }

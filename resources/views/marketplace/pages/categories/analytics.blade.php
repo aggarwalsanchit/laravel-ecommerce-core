@@ -31,7 +31,7 @@
                                     <h6 class="mb-0">Total Categories</h6>
                                     <h2 class="mb-0">{{ $totalCategories ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-folder" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-folder panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -44,7 +44,7 @@
                                     <h6 class="mb-0">Total Views</h6>
                                     <h2 class="mb-0">{{ number_format($totalViews ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-eye" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-eye panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -57,7 +57,7 @@
                                     <h6 class="mb-0">Total Products</h6>
                                     <h2 class="mb-0">{{ number_format($totalProducts ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-package" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-package panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -70,7 +70,7 @@
                                     <h6 class="mb-0">Total Revenue</h6>
                                     <h2 class="mb-0">${{ number_format($totalRevenue ?? 0, 2) }}</h2>
                                 </div>
-                                <i class="ti ti-chart-line" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-chart-line panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -373,52 +373,7 @@
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        $(document).ready(function() {
-            // Category Growth Chart
-            var ctx = document.getElementById('categoryGrowthChart').getContext('2d');
-            var categoryGrowthChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: {!! json_encode($growthLabels ?? []) !!},
-                    datasets: [{
-                        label: 'New Categories',
-                        data: {!! json_encode($growthData ?? []) !!},
-                        borderColor: '#0d6efd',
-                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                        tension: 0.4,
-                        fill: true
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    plugins: {
-                        legend: {
-                            position: 'top',
-                        },
-                        tooltip: {
-                            mode: 'index',
-                            intersect: false,
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            title: {
-                                display: true,
-                                text: 'Number of Categories'
-                            }
-                        },
-                        x: {
-                            title: {
-                                display: true,
-                                text: 'Date'
-                            }
-                        }
-                    }
-                }
-            });
-        });
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-pages-categories-analytics-2.js') }}?v=c26baf14b7"
+        data-u4-0="{{ json_encode(($growthLabels ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode(($growthData ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush

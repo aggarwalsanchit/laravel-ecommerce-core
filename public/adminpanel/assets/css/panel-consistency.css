@@ -86,3 +86,195 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce) {.btn,.page-link,.panel-loader-bar {transition:none!important;}}
 [data-metric-group][hidden] {display:none!important;}
 button.topbar-search {font:inherit;border:1px solid var(--bs-border-color);text-align:left;}
+
+/* Email verification banner: use the theme's sidebar-aware page geometry,
+   but do not inherit its full-viewport minimum height. */
+.page-content.panel-verification-region {min-height:0!important;padding-top:1rem;}
+.panel-verification-banner {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;min-width:0;padding:.85rem 1rem;}
+.panel-verification-message {display:flex;align-items:flex-start;gap:.65rem;flex:1 1 16rem;min-width:0;}
+.panel-verification-message>i {flex:none;line-height:1.5;}
+.panel-verification-copy {min-width:0;overflow-wrap:anywhere;}
+.panel-verification-action {flex:0 1 auto;max-width:100%;margin:0;}
+.panel-verification-action .btn {max-width:100%;white-space:normal;}
+@media(max-width:575.98px) {
+ .panel-verification-banner {padding:.75rem;}
+ .panel-verification-message {flex-basis:100%;}
+ .panel-verification-action,.panel-verification-action .btn {width:100%;}
+}
+
+/* Admin data tables: keep short labels intact and allow the scroll region to grow.
+   Scoped to the admin guard's layout; vendor and storefront styling are unaffected. */
+.panel-admin main .table-responsive {overflow-x:auto; min-width:0;}
+.panel-admin main .table-responsive > .table {table-layout:auto !important; width:100%;}
+.panel-admin main .table-responsive > .table.text-nowrap {min-width:max-content;}
+.panel-admin main .table th {white-space:nowrap; overflow-wrap:normal; word-break:normal;}
+.panel-admin main .table td {overflow-wrap:normal; word-break:normal;}
+.panel-admin main .table .badge {white-space:nowrap !important; overflow-wrap:normal !important; word-break:normal !important; max-width:none; flex-shrink:0;}
+.panel-admin main .table .hstack:has(.btn) {flex-wrap:nowrap; gap:.6rem;}
+.panel-admin main .table td:has(.btn) .btn {flex-shrink:0;}
+.panel-admin main .table td:has(.btn-icon), .panel-admin main .table td:has(.btn.rounded-circle) {white-space:nowrap;}
+.panel-admin main .table td:has(.btn) form.d-inline {white-space:nowrap;}
+.panel-admin main .panel-discounts-table {min-width:1320px;}
+.panel-admin main .panel-discounts-table th:nth-child(4) {min-width:120px;}
+.panel-admin main .panel-discounts-table th:nth-child(5) {min-width:115px;}
+.panel-admin main .panel-discounts-table th:nth-child(6) {min-width:110px;}
+.panel-admin main .panel-discounts-table th:nth-child(10) {min-width:100px;}
+.panel-admin main .panel-discounts-table th:last-child {min-width:124px;}
+.panel-admin main .panel-discounts-table td:last-child {white-space:nowrap;}
+/* The reference Discounts buttons use btn-sm, a solid background and offset shadow.
+   Keep each action's original semantic color, except edit uses the primary green. */
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle),
+:is(.panel-admin,.panel-vendor) main .table .btn.btn-sm:has(>i:only-child):not(.dropdown-toggle) {
+  border-radius:7px !important; width:auto !important; min-width:42px;
+  height:32px !important; min-height:32px; padding:0 .72rem !important;
+  display:inline-flex; align-items:center; justify-content:center;
+  vertical-align:middle; flex-shrink:0; white-space:nowrap;
+}
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle) + .btn:is(.btn-icon,.rounded-circle) {margin-inline-start:.25rem;}
+:is(.panel-admin,.panel-vendor) main .panel-discounts-table td:last-child > .btn + .btn {margin-inline-start:.4rem;}
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-primary,.btn-outline-primary) { --panel-action-color:var(--bs-primary); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-secondary,.btn-outline-secondary) { --panel-action-color:var(--bs-secondary); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-success,.btn-outline-success) { --panel-action-color:var(--bs-success); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-info,.btn-outline-info) { --panel-action-color:var(--bs-info); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-warning,.btn-outline-warning) { --panel-action-color:var(--bs-warning); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-danger,.btn-outline-danger) { --panel-action-color:var(--bs-danger); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-dark,.btn-outline-dark) { --panel-action-color:var(--bs-dark); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-light,.btn-outline-light) { --panel-action-color:var(--bs-light); }
+
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):has(>i.ti-edit),
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):has(>i.ti-pencil) {--panel-action-color:var(--panel-primary);}
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is([class*="btn-soft-"],[class*="btn-outline-"]) {
+  --bs-btn-color:#fff; --bs-btn-bg:var(--panel-action-color,var(--panel-primary));
+  --bs-btn-border-color:var(--bs-btn-bg); --bs-btn-hover-color:#fff;
+  --bs-btn-hover-bg:var(--bs-btn-bg); --bs-btn-hover-border-color:var(--bs-btn-bg);
+  --bs-btn-active-color:#fff; --bs-btn-active-bg:var(--bs-btn-bg); --bs-btn-active-border-color:var(--bs-btn-bg);
+  --bs-btn-disabled-color:#fff; --bs-btn-disabled-bg:var(--bs-btn-bg); --bs-btn-disabled-border-color:var(--bs-btn-bg);
+  box-shadow:var(--bs-body-bg,#fff) 3px 3px 0 0,var(--bs-btn-bg) 3px 3px 0 1px;
+}
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):is(.btn-soft-warning,.btn-outline-warning,.btn-soft-light,.btn-outline-light) {--bs-btn-color:#212529;--bs-btn-hover-color:#212529;--bs-btn-active-color:#212529;}
+:is(.panel-admin,.panel-vendor) main .table .btn:is(.btn-icon,.rounded-circle):not(:disabled):not(.disabled):hover {filter:brightness(.93);}
+
+/* Admin visual refinements: preserve the existing table geometry and action behavior. */
+:is(.panel-admin,.panel-vendor) main .table .btn:has(>i:is(.ti-eye,.ti-eye-check)) {
+ --bs-btn-bg:#2864a7; --bs-btn-border-color:#2864a7; --bs-btn-color:#fff;
+ --bs-btn-hover-bg:#20558f; --bs-btn-hover-border-color:#20558f; --bs-btn-hover-color:#fff;
+ --bs-btn-active-bg:#20558f; --bs-btn-active-border-color:#20558f; --bs-btn-active-color:#fff;
+ --bs-btn-disabled-bg:#2864a7; --bs-btn-disabled-border-color:#2864a7; --bs-btn-disabled-color:#fff;
+ --panel-action-color:#2864a7;
+}
+:is(.panel-admin,.panel-vendor) main .table .btn:has(>i:is(.ti-edit,.ti-pencil)) {
+ --bs-btn-bg:var(--panel-primary); --bs-btn-border-color:var(--panel-primary); --bs-btn-color:#fff;
+ --bs-btn-hover-bg:var(--panel-primary-hover); --bs-btn-hover-border-color:var(--panel-primary-hover); --bs-btn-hover-color:#fff;
+}
+/* Bulk actions remain disabled until a valid row is selected, but readable. */
+:is(.panel-admin,.panel-vendor) main .btn-group:has(button[onclick^="bulkAction("]) {display:flex; flex-wrap:wrap; gap:.5rem; width:fit-content; max-width:100%;}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("] {border-radius:7px!important; margin:0!important; font-weight:600; min-height:34px;}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("].btn-outline-success {--bulk-fg:#245b34;--bulk-bg:#edf7ef;--bulk-border:#8dbb99;}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("].btn-outline-warning {--bulk-fg:#805300;--bulk-bg:#fff5df;--bulk-border:#d5b36a;}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("].btn-outline-danger {--bulk-fg:#a32330;--bulk-bg:#fff0f0;--bulk-border:#dca1a7;}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("]:is(.btn-outline-success,.btn-outline-warning,.btn-outline-danger) {color:var(--bulk-fg);background:var(--bulk-bg);border-color:var(--bulk-border);}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("]:disabled {opacity:.86;cursor:not-allowed;}
+:is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("]:not(:disabled):hover {filter:brightness(.94);}
+/* Match Users search/filter controls; preserve native selects and existing handlers. */
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group > .btn.btn-outline-secondary.dropdown-toggle,
+:is(.panel-admin,.panel-vendor) main .card-body form:is([method=get],[method=GET]) .form-select {
+ min-height:40px; border-radius:7px; border:1px solid var(--panel-primary); color:var(--panel-accent);
+ background-color:var(--bs-body-bg,#fff); font-weight:600; white-space:normal;
+}
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group > .btn.btn-outline-secondary.dropdown-toggle {padding:.55rem .9rem;}
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group > .btn.btn-outline-secondary.dropdown-toggle:hover,
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group > .btn.btn-outline-secondary.dropdown-toggle.show {background-color:var(--panel-primary-soft); color:var(--panel-accent);}
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group:has(> .dropdown-toggle) > .dropdown-menu {border-radius:7px; padding:.35rem;}
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group:has(> .dropdown-toggle) .dropdown-item {border-radius:5px; padding:.45rem .75rem;}
+:is(.panel-admin,.panel-vendor) main .card-body .btn-group:has(> .dropdown-toggle) .dropdown-item.active {background:var(--panel-primary-soft);color:var(--panel-accent);}
+:is(.panel-admin,.panel-vendor) main .card-body :is(form[method=get],form[method=GET],#searchForm) :is(.form-control,.btn),
+:is(.panel-admin,.panel-vendor) main .card-body :is(#searchInput,#searchBtn,#clearSearch) {min-height:40px;border-radius:7px;}
+[data-bs-theme=dark] :is(.panel-admin,.panel-vendor) main button[onclick^="bulkAction("] {color:var(--bulk-bg);background:var(--bulk-fg);border-color:var(--bulk-border);}
+:is(.panel-admin,.panel-vendor)[data-bs-theme=dark] main button[onclick^="bulkAction("] {color:var(--bulk-bg);background:var(--bulk-fg);border-color:var(--bulk-border);}
+
+/* Unified management controls. Match the upstream Search button's 3px offset
+   and one-pixel outer border, not a blurred shadow. Scoped to both panels. */
+:is(.panel-admin,.panel-vendor) {
+ --panel-button-gap: #fff;
+ --panel-filter-bg: #fcfaf2;
+ --panel-filter-ink: #41654d;
+ --panel-filter-edge: #4f7a5e;
+}
+[data-bs-theme=dark] :is(.panel-admin,.panel-vendor),
+:is(.panel-admin,.panel-vendor)[data-bs-theme=dark] {
+ --panel-button-gap:var(--bs-body-bg,#202522);
+ --panel-filter-bg:var(--bs-body-bg,#202522);
+ --panel-filter-ink:#b4d8bd;
+ --panel-filter-edge:#8ab69a;
+}
+:is(.panel-admin,.panel-vendor) .btn:not(.btn-link):not(.btn-close):not(.nav-link):not(.dropdown-item) {
+ --panel-button-edge:var(--bs-btn-border-color,var(--panel-primary));
+ border-radius:7px!important;
+ font-weight:600;
+ box-shadow:var(--panel-button-gap) 3px 3px 0 0,var(--panel-button-edge) 3px 3px 0 1px!important;
+}
+/* Maintain the solid offset outline even in the disabled state. */
+:is(.panel-admin,.panel-vendor) .btn:not(.btn-link):is(:disabled,.disabled) {
+ opacity:.72;
+}
+/* Separate grouped controls so the offset remains visible. */
+:is(.panel-admin,.panel-vendor) main .btn-group:has(> .btn):not(:has(> .dropdown-menu)) {
+ gap:.5rem; flex-wrap:wrap;
+}
+:is(.panel-admin,.panel-vendor) main .btn-group:has(> .btn):not(:has(> .dropdown-menu)) > .btn {
+ margin:0!important; flex:0 0 auto;
+}
+/* Preserve light bulk colors with a strong colored outline and raised edge. */
+:is(.panel-admin,.panel-vendor) main .btn:is([onclick^="bulkAction("],[onclick^="bulkRequestAction("]) {
+ min-height:40px; padding:.5rem .9rem; white-space:nowrap;
+ --panel-button-edge:var(--bulk-edge,var(--panel-primary));
+ color:var(--bulk-ink,var(--panel-accent)); background-color:var(--bulk-fill,var(--panel-primary-soft));
+ border-color:var(--panel-button-edge);
+}
+:is(.panel-admin,.panel-vendor) main .btn:is([onclick^="bulkAction("],[onclick^="bulkRequestAction("]).btn-outline-success {--bulk-edge:#548762;--bulk-ink:#245b34;--bulk-fill:#edf7ef;}
+:is(.panel-admin,.panel-vendor) main .btn:is([onclick^="bulkAction("],[onclick^="bulkRequestAction("]).btn-outline-warning {--bulk-edge:#ae8534;--bulk-ink:#805300;--bulk-fill:#fff5df;}
+:is(.panel-admin,.panel-vendor) main .btn:is([onclick^="bulkAction("],[onclick^="bulkRequestAction("]).btn-outline-danger {--bulk-edge:#c45b65;--bulk-ink:#a32330;--bulk-fill:#fff0f0;}
+:is(.panel-admin,.panel-vendor) main .btn:is([onclick^="bulkAction("],[onclick^="bulkRequestAction("]):disabled {opacity:.86;}
+/* View and Edit stay visibly distinct on both panels. */
+:is(.panel-admin,.panel-vendor) main .table .btn:has(>i:is(.ti-eye,.ti-eye-check)) {--panel-button-edge:#2864a7;}
+:is(.panel-admin,.panel-vendor) main .table .btn:has(>i:is(.ti-edit,.ti-pencil)) {--panel-button-edge:var(--panel-primary);}
+/* Same visible control as Users' role/status dropdowns. Native selects retain
+   their accessibility, options and existing change/submit handlers. */
+:is(.panel-admin,.panel-vendor) main :is(.btn.dropdown-toggle:not(.btn-link),select.form-select:is([id$="Filter" i],[name$="_filter" i]),form:is([method=get],[method=GET]) select.form-select,.panel-metric-controls select.form-select) {
+ min-height:40px; border-radius:7px!important; border:1px solid var(--panel-filter-edge)!important;
+ color:var(--panel-filter-ink)!important; background-color:var(--panel-filter-bg)!important;
+ font-weight:600; box-shadow:var(--panel-filter-edge) 3px 3px 0 0!important;
+}
+:is(.panel-admin,.panel-vendor) main .btn.dropdown-toggle:not(.btn-link) {padding:.55rem .9rem;white-space:normal;}
+:is(.panel-admin,.panel-vendor) main :is(select.form-select[id$="Filter" i],form:is([method=get],[method=GET]) select.form-select,.panel-metric-controls select.form-select) {padding-inline-start:.9rem;}
+:is(.panel-admin,.panel-vendor) main .dropdown-menu {border-radius:7px;padding:.35rem;}
+:is(.panel-admin,.panel-vendor) main .dropdown-menu .dropdown-item {border-radius:5px;padding:.45rem .75rem;}
+:is(.panel-admin,.panel-vendor) main .dropdown-menu .dropdown-item.active {background:var(--panel-primary-soft);color:var(--panel-accent);}
+:is(.panel-admin,.panel-vendor) main :is(#searchInput,#searchBtn,#clearSearch,form:is([method=get],[method=GET]) .form-control,form:is([method=get],[method=GET]) .btn) {min-height:40px;}
+:is(.panel-admin,.panel-vendor) main .table .btn {margin-bottom:4px;}
+/* Keep keyboard focus independent of the decorative offset. */
+:is(.panel-admin,.panel-vendor) :is(.btn,.form-select):focus-visible {outline:2px solid var(--panel-focus)!important;outline-offset:4px;}
+
+/* Separate search controls only; leave currency, password and other input groups intact. */
+:is(.panel-admin,.panel-vendor) main .input-group:has(> input:is(#searchInput,[name="search"],[name="q"],[type="search"],[placeholder^="Search" i])):has(> .btn) {
+ display:flex; align-items:center; flex-wrap:nowrap; gap:12px; padding-inline-end:4px; padding-bottom:4px;
+}
+:is(.panel-admin,.panel-vendor) main .input-group:has(> input:is(#searchInput,[name="search"],[name="q"],[type="search"],[placeholder^="Search" i])):has(> .btn) > .form-control {
+ flex:1 1 0%; width:0; min-width:0; min-height:40px; margin:0!important; border-radius:7px!important;
+}
+:is(.panel-admin,.panel-vendor) main .input-group:has(> input:is(#searchInput,[name="search"],[name="q"],[type="search"],[placeholder^="Search" i])):has(> .btn) > .btn {
+ flex:0 0 auto; min-height:40px; margin:0!important; border-radius:7px!important;
+}
+:is(.panel-admin,.panel-vendor) main .input-group:has(> input:is(#searchInput,[name="search"],[name="q"],[type="search"],[placeholder^="Search" i])):has(> .btn) > .btn:has(> .ti-search) {min-width:52px;}
+@media(max-width:575.98px) {
+ :is(.panel-admin,.panel-vendor) main .input-group:has(> input:is(#searchInput,[name="search"],[name="q"],[type="search"],[placeholder^="Search" i])):has(> .btn) {flex-wrap:wrap; gap:10px;}
+ :is(.panel-admin,.panel-vendor) main .input-group:has(> input:is(#searchInput,[name="search"],[name="q"],[type="search"],[placeholder^="Search" i])):has(> .btn) > .form-control {flex-basis:120px;}
+}

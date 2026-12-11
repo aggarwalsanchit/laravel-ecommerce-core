@@ -233,7 +233,7 @@
                         <h5 class="card-title mb-0"><i class="ti ti-list"></i> Available Values</h5>
                     </div>
                     <div class="card-body text-center py-4">
-                        <i class="ti ti-list-details" style="font-size: 48px; opacity: 0.5;"></i>
+                        <i class="ti ti-list-details panel-u4-icon-48"></i>
                         <p class="text-muted mt-2">No values available for this attribute yet.</p>
                         <a href="{{ route('vendor.attributes.value-request.create') }}?attribute_id={{ $attribute->id }}" class="btn btn-sm btn-outline-primary">
                             <i class="ti ti-plus"></i> Request a Value
@@ -286,25 +286,5 @@
 @endsection
 
 @push('styles')
-<style>
-    .table-borderless td, .table-borderless th {
-        padding: 0.5rem 0;
-    }
-    .attribute-icon {
-        width: 80px;
-        height: 80px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: rgba(13, 110, 253, 0.1);
-        border-radius: 50%;
-    }
-    .bg-light {
-        background-color: #f8f9fa !important;
-    }
-    .badge {
-        font-size: 0.75rem;
-        padding: 0.25rem 0.5rem;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-attributes-show-1c144dead7.css') }}?v=1c144dead7">
 @endpush

@@ -20,25 +20,25 @@ $eventLabels=['product_click'=>'Product clicks','view'=>'Product page views','va
 </div>
 <div class="row g-3 mb-3"><div class="col-lg-6"><div class="card h-100 mb-0"><div class="card-header"><h5 class="mb-0">Product conversion journeys</h5></div><div class="card-body">
 @foreach(['view'=>'Viewed a product','cart'=>'Added that product after viewing','order'=>'Placed an order after adding'] as $stage=>$label)
-@php($percent=$funnel['view']?100*$funnel[$stage]/$funnel['view']:0)
+@php $percent=$funnel['view']?100*$funnel[$stage]/$funnel['view']:0; @endphp
 <div class="d-flex justify-content-between mt-3"><span>{{ $label }}</span><strong>{{ number_format($funnel[$stage]) }} ({{ number_format($percent,1) }}%)</strong></div><div class="progress mt-1" role="progressbar" aria-label="{{ $label }}" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" style="width:{{ $percent }}%"></div></div>
 @endforeach
 <p class="text-muted mt-3 mb-0">One journey-product-shop combination per stage, in event order within the selected period. Historical events without a journey are excluded. Placed orders include COD; this is not paid conversion or unique-person tracking.</p>
 </div></div></div><div class="col-lg-6"><div class="card h-100 mb-0"><div class="card-header"><h5 class="mb-0">Current approved rating distribution</h5></div><div class="card-body">
 <h3>{{ $reviewStats['average']===null?'—':number_format($reviewStats['average'],2) }} / 5</h3>
 @for($star=5;$star>=1;$star--)
-@php($n=(int)$ratingDistribution->get($star,0))
-@php($percent=$ratingDistribution->sum()?100*$n/$ratingDistribution->sum():0)
+@php $n=(int)$ratingDistribution->get($star,0); @endphp
+@php $percent=$ratingDistribution->sum()?100*$n/$ratingDistribution->sum():0; @endphp
 <div class="d-flex justify-content-between mt-2"><span>{{ $star }} stars</span><span>{{ $n }}</span></div><div class="progress mt-1"><div class="progress-bar bg-primary" style="width:{{ $percent }}%"></div></div>
 @endfor
 <p class="text-muted mt-3 mb-0">Approved: {{ $reviewStats['approved'] }} · Hidden: {{ $reviewStats['hidden'] }} · Wishlist saves: {{ $saved }} · Unanswered questions: {{ $questionStats['unanswered'] }}. Current totals, independent of the date filter.</p>
 </div></div></div></div>
 <div class="card"><div class="card-header"><h5 class="mb-0">Daily engagement trend</h5></div><div class="card-body">
-@php($chartEvents=['view'=>'primary','cart_add'=>'warning','order_line'=>'success'])
-@php($chartPeak=max(1,(int)$trends->flatten(1)->whereIn('event',array_keys($chartEvents))->max('total')))
+@php $chartEvents=['view'=>'primary','cart_add'=>'warning','order_line'=>'success']; @endphp
+@php $chartPeak=max(1,(int)$trends->flatten(1)->whereIn('event',array_keys($chartEvents))->max('total')); @endphp
 <div class="d-flex gap-3 flex-wrap mb-3">@foreach($chartEvents as $event=>$color)<span><span class="badge bg-{{ $color }}">&nbsp;</span> {{ $eventLabels[$event] }}</span>@endforeach</div>
 <div class="overflow-auto"><div class="d-flex align-items-end gap-2" style="min-width:max-content;height:190px">
-@foreach($trends->take(-30) as $date=>$events)<div class="text-center" style="width:46px"><div class="d-flex justify-content-center align-items-end gap-1" style="height:150px">@foreach($chartEvents as $event=>$color)@php($n=(int)($events->firstWhere('event',$event)?->total??0))<div class="bg-{{ $color }} rounded-top" title="{{ $date }} — {{ $eventLabels[$event] }}: {{ $n }}" style="width:10px;height:{{ $n ? max(2,140*$n/$chartPeak):0 }}px"></div>@endforeach</div><small>{{ \Illuminate\Support\Carbon::parse($date)->format('d M') }}</small></div>@endforeach
+@foreach($trends->take(-30) as $date=>$events)<div class="text-center" style="width:46px"><div class="d-flex justify-content-center align-items-end gap-1" style="height:150px">@foreach($chartEvents as $event=>$color)@php $n=(int)($events->firstWhere('event',$event)?->total??0); @endphp<div class="bg-{{ $color }} rounded-top" title="{{ $date }} — {{ $eventLabels[$event] }}: {{ $n }}" style="width:10px;height:{{ $n ? max(2,140*$n/$chartPeak):0 }}px"></div>@endforeach</div><small>{{ \Illuminate\Support\Carbon::parse($date)->format('d M') }}</small></div>@endforeach
 </div></div><p class="text-muted mb-0 mt-2">Latest 30 active days in the selected period; exact figures are in the table below.</p></div></div>
 <div class="card"><div class="card-header"><h5 class="mb-0">Daily activity</h5></div><div class="card-body table-responsive"><table class="table table-hover text-nowrap align-middle mb-0"><thead class="bg-dark-subtle"><tr><th>Date</th>@foreach(['product_click','view','cart_add','order_line','rating_submit'] as $event)<th class="text-end">{{ $eventLabels[$event] }}</th>@endforeach</tr></thead><tbody>@forelse($trends as $date=>$events)<tr><td>{{ $date }}</td>@foreach(['product_click','view','cart_add','order_line','rating_submit'] as $event)<td class="text-end">{{ number_format($events->firstWhere('event',$event)?->total??0) }}</td>@endforeach</tr>@empty<tr><td colspan="6" class="text-center text-muted py-4 table-empty">No aggregated activity yet.</td></tr>@endforelse</tbody></table></div></div>
 <div class="card"><div class="card-header"><h5 class="mb-0">{{ ucfirst($dimension) }} breakdown</h5></div><div class="card-body">
@@ -46,12 +46,12 @@ $eventLabels=['product_click'=>'Product clicks','view'=>'Product page views','va
 <div class="panel-metric-controls"><label class="form-label mb-0" for="engagement-metrics">Visible metrics</label><select class="form-select" id="engagement-metrics" data-metric-select="engagement-breakdown"><option value="all">All metrics</option><option value="discovery">Discovery &amp; interest</option><option value="selection">Variant &amp; specification</option><option value="cart">Cart activity</option><option value="orders">Orders &amp; amounts</option><option value="reviews">Reviews</option></select><small class="text-muted">Filters columns only; all counts remain available.</small></div>
 <div class="table-responsive"><table id="engagement-breakdown" class="table table-hover text-nowrap align-middle mb-0"><thead class="bg-dark-subtle"><tr><th scope="col">Sr.</th><th scope="col">{{ ucfirst($dimension) }}</th>@foreach($eventLabels as $event=>$label)<th scope="col" data-metric-group="{{ $metricGroups[$event] }}" class="text-end">{{ $label }}</th>@endforeach<th scope="col" data-metric-group="cart" class="text-end">Units added</th><th scope="col" data-metric-group="cart" class="text-end">Units removed</th><th scope="col" data-metric-group="orders" class="text-end">Units ordered</th><th scope="col" data-metric-group="orders" class="text-end">Gross order lines</th><th scope="col" data-metric-group="reviews" class="text-end">Avg new review</th></tr></thead><tbody>
 @forelse($keys as $key)
-@php($counts=$rows[$key->dimension_key])
-@php($order=$counts->get('order_line'))
-@php($rating=$counts->get('rating_submit'))
+@php $counts=$rows[$key->dimension_key]; @endphp
+@php $order=$counts->get('order_line'); @endphp
+@php $rating=$counts->get('rating_submit'); @endphp
 <tr><td>{{ $keys->firstItem()+$loop->index }}</td><td>{{ $key->label }}</td>@foreach($eventLabels as $event=>$label)<td data-metric-group="{{ $metricGroups[$event] }}" class="text-end">{{ number_format($counts->get($event)?->total??0) }}</td>@endforeach
 @foreach([['cart_add','cart_qty_increase'],['cart_remove','cart_qty_decrease']] as $group)
-@php($subset=$counts->only($group))
+@php $subset=$counts->only($group); @endphp
 <td data-metric-group="cart" class="text-end">{{ $subset->sum('quantity_events')?number_format($subset->sum('quantity')):($subset->sum('total')?'—':'0') }}@if($subset->sum('quantity_events')&&$subset->sum('quantity_events')<$subset->sum('total')) <small>(partial)</small>@endif</td>
 @endforeach
 <td data-metric-group="orders" class="text-end">{{ !$order?'0':($order->quantity_events?number_format($order->quantity):'—') }}@if($order && $order->quantity_events && $order->quantity_events<$order->total) <small>(partial)</small>@endif</td><td data-metric-group="orders" class="text-end">{{ !$order?'₹0.00':($order->amount_events?'₹'.number_format($order->amount_paise/100,2):'—') }}@if($order && $order->amount_events && $order->amount_events<$order->total) <small>(partial)</small>@endif</td><td data-metric-group="reviews" class="text-end">{{ $rating && $rating->rating_events ? number_format($rating->rating_sum/$rating->rating_events,2).' / 5' : '—' }}</td></tr>

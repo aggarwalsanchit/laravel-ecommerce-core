@@ -1,0 +1,8 @@
+.panel-postal-status{font-size:.82rem;margin-top:.4rem;line-height:1.45;color:var(--bs-secondary-color,#667085)}
+.panel-postal-status:empty{display:none}
+.panel-postal-status[data-kind=valid]{color:var(--bs-success-text-emphasis,#39834b)}
+.panel-postal-status[data-kind=invalid]{color:var(--bs-danger-text-emphasis,#b42318)}
+.panel-postal-status[data-kind=warning],.panel-postal-status[data-kind=unavailable]{color:var(--bs-warning-text-emphasis,#946200)}
+#shop_postal_code.postal-verified{border-color:var(--bs-success,#39834b)!important}
+#shop_postal_code.postal-invalid{border-color:var(--bs-danger,#b42318)!important}
+#postal-check-retry[hidden]{display:none!important}

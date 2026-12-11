@@ -26,7 +26,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Total Requests</h6><h2 class="mb-0">{{ $statistics['total'] ?? 0 }}</h2></div>
-                            <i class="ti ti-file" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-file panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -36,7 +36,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Pending</h6><h2 class="mb-0">{{ $statistics['pending'] ?? 0 }}</h2></div>
-                            <i class="ti ti-clock" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-clock panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -46,7 +46,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Approved</h6><h2 class="mb-0">{{ $statistics['approved'] ?? 0 }}</h2></div>
-                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <div><h6 class="mb-0">Rejected</h6><h2 class="mb-0">{{ $statistics['rejected'] ?? 0 }}</h2></div>
-                            <i class="ti ti-circle-x" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-x panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -136,7 +136,7 @@
                             @empty
                                 <tr>
                                     <td colspan="6" class="text-center py-5 table-empty">
-                                        <i class="ti ti-inbox" style="font-size: 48px; opacity: 0.5;"></i>
+                                        <i class="ti ti-inbox panel-u4-icon-48"></i>
                                         <h5 class="mt-3">No Requests Found</h5>
                                         <p class="text-muted">You haven't submitted any color requests yet.</p>
                                         <a href="{{ route('vendor.colors.request.create') }}" class="btn btn-primary mt-2">
@@ -162,43 +162,6 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-$('#statusFilter').on('change', function() {
-    let status = $(this).val();
-    window.location.href = '{{ route("vendor.colors.requests.index") }}?status=' + status;
-});
-
-function cancelRequest(requestId, requestName) {
-    Swal.fire({
-        title: 'Cancel Request?',
-        text: `Are you sure you want to cancel the request for "${requestName}"?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Yes, cancel it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            let form = $('#cancelForm');
-            form.attr('action', '{{ url("vendor/colors/requests") }}/' + requestId);
-            $.ajax({
-                url: form.attr('action'),
-                type: 'POST',
-                data: form.serialize(),
-                success: function(response) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Cancelled!',
-                        text: 'Request cancelled successfully.',
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => {
-                        location.reload();
-                    });
-                }
-            });
-        }
-    });
-}
-</script>
+<span hidden id="phase1-240be8eaeb08" data-v0="{{ route("vendor.colors.requests.index") }}" data-v1="{{ url("vendor/colors/requests") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-colors-my-requests-phase1-1.js') }}?v=phase1-1"></script>
 @endpush

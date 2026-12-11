@@ -1,0 +1,15 @@
+.brand-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .brand-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .brand-logo {
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }

@@ -193,13 +193,13 @@ class AttributeValueController extends Controller
         $chartViews = $dailyStats->pluck('views')->toArray();
         $chartOrders = $dailyStats->pluck('orders')->toArray();
 
-        // If no data, generate sample data for chart
+        // No recorded activity: show zero rather than invented activity.
         if (empty($chartLabels)) {
             for ($i = 29; $i >= 0; $i--) {
                 $date = now()->subDays($i);
                 $chartLabels[] = $date->format('M d');
-                $chartViews[] = rand(5, 50);
-                $chartOrders[] = rand(0, 10);
+                $chartViews[] = 0;
+                $chartOrders[] = 0;
             }
         }
 

@@ -114,7 +114,7 @@
             @empty
                 <div class="col-12">
                     <div class="text-center py-5">
-                        <i class="ti ti-palette-off" style="font-size: 64px; opacity: 0.5;"></i>
+                        <i class="ti ti-palette-off panel-u4-icon-64"></i>
                         <h4 class="mt-3">No Colors Found</h4>
                         <p class="text-muted">No colors are available at the moment.</p>
                         <a href="{{ route('vendor.colors.request.create') }}" class="btn btn-primary mt-2">
@@ -135,70 +135,10 @@
 
 @push('scripts')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-$(document).ready(function() {
-    // Search functionality
-    $('#searchBtn').on('click', function() {
-        applyFilters();
-    });
-
-    $('#searchInput').on('keypress', function(e) {
-        if (e.which === 13) {
-            applyFilters();
-        }
-    });
-
-    $('#clearSearch').on('click', function() {
-        $('#searchInput').val('');
-        applyFilters();
-    });
-
-    $('#featuredFilter, #popularFilter').on('change', function() {
-        applyFilters();
-    });
-
-    function applyFilters() {
-        let search = $('#searchInput').val();
-        let featured = $('#featuredFilter').val();
-        let popular = $('#popularFilter').val();
-        
-        let url = '{{ route("vendor.colors.index") }}?';
-        let params = [];
-        
-        if (search) params.push('search=' + encodeURIComponent(search));
-        if (featured) params.push('featured=' + featured);
-        if (popular) params.push('popular=' + popular);
-        
-        window.location.href = url + params.join('&');
-    }
-
-    // Show clear button if search exists
-    if ($('#searchInput').val()) {
-        $('#clearSearch').show();
-    }
-});
-</script>
+<span hidden id="phase1-8ea09ec0a133" data-v0="{{ route("vendor.colors.index") }}"></span>
+    <script src="{{ asset('adminpanel/assets/js/pages/marketplace-pages-colors-index-phase1-1.js') }}?v=phase1-1"></script>
 @endpush
 
 @push('styles')
-<style>
-    .color-card {
-        transition: transform 0.2s, box-shadow 0.2s;
-        cursor: pointer;
-    }
-    .color-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-    }
-    .color-swatch {
-        transition: transform 0.2s;
-    }
-    .color-card:hover .color-swatch {
-        transform: scale(1.05);
-    }
-    .card-footer {
-        border-top: none;
-        padding-top: 0;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-colors-index-50c2811c49.css') }}?v=50c2811c49">
 @endpush

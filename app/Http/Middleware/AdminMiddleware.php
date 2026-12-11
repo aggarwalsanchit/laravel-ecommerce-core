@@ -46,6 +46,13 @@ class AdminMiddleware
                 ]);
         }
 
+        if ($request->session()->has('admin.locked') && !$request->routeIs('admin.lock-screen.show', 'admin.lock-screen.unlock', 'admin.lock-screen.lock', 'admin.logout')) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Admin session locked.'], 423);
+            }
+            return redirect()->route('admin.lock-screen.show');
+        }
+
         return $next($request);
     }
 }

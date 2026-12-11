@@ -1,0 +1,25 @@
+# Example TLS virtual host for Apache with mod_php or a configured PHP-FPM handler.
+# Enable rewrite and SSL, replace paths, and configure PHP separately for your host.
+<VirtualHost *:80>
+    ServerName marketplace.example.com
+    Redirect permanent / https://marketplace.example.com/
+</VirtualHost>
+<VirtualHost *:443>
+    ServerName marketplace.example.com
+    DocumentRoot /var/www/marketplace/public
+    SSLEngine on
+    SSLCertificateFile /absolute/path/fullchain.pem
+    SSLCertificateKeyFile /absolute/path/privkey.pem
+    <Directory /var/www/marketplace>
+        Require all denied
+    </Directory>
+    <Directory /var/www/marketplace/public>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+        DirectoryIndex index.php
+    </Directory>
+    <LocationMatch "(?i)^/storage/.*\.(php[0-9]*|phtml|phar)(/|$)">
+        Require all denied
+    </LocationMatch>
+</VirtualHost>

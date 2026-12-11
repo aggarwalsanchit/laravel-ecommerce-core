@@ -1,0 +1,1 @@
+Extract into project root. Run php artisan view:clear and hard refresh with Ctrl+F5. If CSS is cached, append ?v=3 to the storefront-section-spacing.css URL in resources/views/storefront/layouts/app.blade.php. Footer internal spacing is retained. Only the last rendered Instagram section is affected.

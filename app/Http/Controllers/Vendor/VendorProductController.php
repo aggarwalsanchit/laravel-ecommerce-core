@@ -226,8 +226,10 @@ class VendorProductController extends Controller implements HasMiddleware
         $this->normalizeAdditionalCategories($request);
 
         $validated = $request->validate([
+            'show_size_guide'=>'sometimes|boolean',
+            'preparation_days'=>'sometimes|required|integer|min:0|max:90',
+            'size_guide_text'=>'nullable|string|max:4000',
             'name' => 'required|string|max:255|unique:products,name',
-            'slug' => 'nullable|string|max:255|unique:products,slug',
             'barcode' => 'nullable|string|max:100',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
@@ -317,7 +319,7 @@ class VendorProductController extends Controller implements HasMiddleware
             $data['vendor_id'] = $vendorId;
             $data['shop_id'] = $vendor->shop_id;
 
-            $data['slug'] = $request->slug ?: Str::slug($request->name);
+            $data['slug'] = \App\Services\ProductSeoSlug::unique($request->name);
             $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
@@ -671,8 +673,10 @@ class VendorProductController extends Controller implements HasMiddleware
         $this->normalizeAdditionalCategories($request);
 
         $validated = $request->validate([
+            'show_size_guide'=>'sometimes|boolean',
+            'preparation_days'=>'sometimes|required|integer|min:0|max:90',
+            'size_guide_text'=>'nullable|string|max:4000',
             'name' => 'required|string|max:255|unique:products,name,' . $product->id,
-            'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'barcode' => 'nullable|string|max:100',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
@@ -783,6 +787,7 @@ class VendorProductController extends Controller implements HasMiddleware
 
         try {
             $product = Product::whereKey($product->id)->where('shop_id', auth('vendor')->user()->shop_id)->lockForUpdate()->firstOrFail();
+            \App\Services\CheckoutReservations::assertProductEditable((int)$product->id);
             $this->validateVariantPlan($validated, $product);
             $oldData = $product->toArray();
 
@@ -790,7 +795,7 @@ class VendorProductController extends Controller implements HasMiddleware
             $data = \Illuminate\Support\Arr::only($validated, (new Product)->getFillable());
             unset($data['og_image'], $data['primary_category_id'], $data['is_featured'], $data['is_bestseller'], $data['is_new']);
 
-            $data['slug'] = $request->slug ?: Str::slug($request->name);
+            $data['slug'] = $product->name === $request->name ? $product->slug : \App\Services\ProductSeoSlug::unique($request->name, $product->id);
             $data['highlights'] = $validated['highlights'] ?? null;
 
             // Set boolean flags
@@ -1208,7 +1213,11 @@ class VendorProductController extends Controller implements HasMiddleware
         // Product uses SoftDeletes: retain media for restoration.
 
         $productName = $product->name;
-        $product->delete();
+        DB::transaction(function () use ($product) {
+            $locked = Product::whereKey($product->id)->where('shop_id', auth('vendor')->user()->shop_id)->lockForUpdate()->firstOrFail();
+            \App\Services\CheckoutReservations::assertProductEditable((int)$locked->id);
+            $locked->delete();
+        }, 3);
 
         $this->logActivity(
             'delete',
@@ -1234,8 +1243,14 @@ class VendorProductController extends Controller implements HasMiddleware
             ->findOrFail($id);
 
         $this->authorizeShopProduct($product);
-        $oldStatus = $product->status;
-        $product->update(['status' => !$product->status]);
+        $oldStatus = DB::transaction(function () use ($product) {
+            $locked = Product::whereKey($product->id)->where('shop_id', auth('vendor')->user()->shop_id)->lockForUpdate()->firstOrFail();
+            \App\Services\CheckoutReservations::assertProductEditable((int)$locked->id);
+            $old = $locked->status;
+            $locked->update(['status' => !$old]);
+            $product->status = $locked->status;
+            return $old;
+        }, 3);
 
         $this->logActivity(
             'toggle_status',
@@ -1252,6 +1267,32 @@ class VendorProductController extends Controller implements HasMiddleware
             'message' => 'Product status updated.',
             'status' => $product->status
         ]);
+    }
+
+    public function bulkAction(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:activate,deactivate,delete',
+            'product_ids' => 'required|array|min:1|max:100',
+            'product_ids.*' => 'required|integer|distinct|min:1',
+        ]);
+        $vendor = $request->user('vendor');
+        abort_unless($vendor && $vendor->shop_id && $vendor->shop?->isVerified()
+            && $vendor->can('view_products') && $vendor->can($data['action'] === 'delete' ? 'delete_products' : 'edit_products'), 403);
+        $count = DB::transaction(function () use ($vendor, $data) {
+            $products = Product::where('shop_id', $vendor->shop_id)->whereIn('id', $data['product_ids'])->orderBy('id')->lockForUpdate()->get();
+            abort_unless($products->count() === count($data['product_ids']), 422, 'One or more products are unavailable.');
+            foreach ($products as $product) {
+                $this->authorizeShopProduct($product);
+                \App\Services\CheckoutReservations::assertProductEditable((int) $product->id);
+                $old = ['status' => $product->status];
+                $changes = $data['action'] === 'delete' ? null : ['status' => $data['action'] === 'activate'];
+                if ($changes === null) $product->delete(); else $product->update($changes);
+                $this->logActivity($data['action'], 'product', $product->id, $product->name, $old, $changes, 'Bulk product action: '.$data['action']);
+            }
+            return $products->count();
+        }, 3);
+        return response()->json(['success' => true, 'message' => "{$count} products processed successfully.", 'count' => $count]);
     }
 
     private function normalizeAdditionalCategories(Request $request): void
@@ -1623,7 +1664,10 @@ class VendorProductController extends Controller implements HasMiddleware
             $chartRevenueData[] = $dayData->sum('revenue');
         }
 
+        $coPurchasePairs = app(\App\Services\ProductCoPurchase::class)->report($shopId, $startDate, $endDate);
+
         return view('marketplace.pages.products.analytics', compact(
+            'coPurchasePairs',
             'topRevenueProducts',
             'topViewsProducts',
             'topOrdersProducts',

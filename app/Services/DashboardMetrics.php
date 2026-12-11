@@ -16,9 +16,10 @@ class DashboardMetrics
     {
         $stats = ['orders_allowed' => $ordersAllowed, 'products_allowed' => $productsAllowed, 'shops_allowed' => $shopId === null && $shopsAllowed, 'customers_allowed' => $shopId === null && $customersAllowed];
         if ($stats['shops_allowed']) {
-            $stats['shops'] = Shop::count();
-            $stats['verified_shops'] = Shop::where('account_status', 'verified')->count();
-            $stats['pending_shops'] = Shop::where('account_status', 'pending')->count();
+            $shopCounts = Shop::selectRaw('account_status, COUNT(*) as total')->groupBy('account_status')->pluck('total','account_status');
+            $stats['shops'] = (int)$shopCounts->sum();
+            $stats['verified_shops'] = (int)($shopCounts['verified'] ?? 0);
+            $stats['pending_shops'] = (int)($shopCounts['pending'] ?? 0);
             $stats['vendors'] = Vendor::count();
             $stats['recent_shops'] = Shop::select('id', 'shop_name', 'vendor_type', 'account_status', 'created_at')->latest('id')->limit(6)->get();
         }
@@ -29,10 +30,11 @@ class DashboardMetrics
         }
         if ($productsAllowed) {
             $products = Product::query()->when($shopId !== null, fn ($q) => $q->where('shop_id', $shopId));
-            $stats['products'] = (clone $products)->count();
-            $stats['active_products'] = (clone $products)->active()->count();
-            $stats['pending_products'] = (clone $products)->where('approval_status', 'pending')->count();
-            $stats['low_stock'] = (clone $products)->where('track_stock', true)->whereColumn('stock_quantity', '<=', 'low_stock_threshold')->count();
+            $counts = (clone $products)->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 1 AND approval_status = 'approved' THEN 1 ELSE 0 END) as active_total, SUM(CASE WHEN approval_status = 'pending' THEN 1 ELSE 0 END) as pending_total, SUM(CASE WHEN track_stock = 1 AND stock_quantity <= low_stock_threshold THEN 1 ELSE 0 END) as low_total")->first();
+            $stats['products'] = (int)$counts->total;
+            $stats['active_products'] = (int)$counts->active_total;
+            $stats['pending_products'] = (int)$counts->pending_total;
+            $stats['low_stock'] = (int)$counts->low_total;
             $stats['recent_products'] = (clone $products)->select('id', 'name', 'sku', 'price', 'stock_quantity', 'stock_status', 'approval_status', 'status')->latest('id')->limit(6)->get();
         }
         if (!$ordersAllowed) return $stats;

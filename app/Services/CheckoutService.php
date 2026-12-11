@@ -52,6 +52,7 @@ class CheckoutService {
    foreach($groups as $shopId=>$lines){
     $shop=Shop::lockForUpdate()->findOrFail($shopId);
     if($shop->account_status!=='verified'||($method==='cod' && !$shop->accepts_cod)) $this->fail('Shop is unavailable or does not accept cash on delivery.');
+    app(CheckoutDeliveryPolicy::class)->assertAllowed($a,$shop);
     $owner=$shop->owner()->where('is_active',true)->first(); if(!$owner) $this->fail('Shop owner unavailable.');
     $total=0;foreach($lines as $l)$total+=$l['paise']*$l['qty'];
     if($total>999999999999) $this->fail('Order total exceeds limit.');
@@ -61,7 +62,7 @@ class CheckoutService {
     if($payable>999999999999) $this->fail('Order total exceeds limit.');
     if($method==='razorpay' && $payable<100) $this->fail('Online payment requires at least ₹1 per shop.');
     if($captured && ($payable!==($captured['allocations'][$shopId]['amount']??$captured['amount']) || $this->paymentFingerprint($shopId,$lines,$quote,$shipping)!==($captured['allocations'][$shopId]['fingerprint']??$captured['fingerprint']??null))) $this->fail('Checkout details changed after payment; support review required.');
-    $o=Order::create(['order_number'=>'ORD-'.Str::uuid(),'user_id'=>$user?->id,'shop_id'=>$shopId,'vendor_id'=>$owner->id,'customer_name'=>$name,'customer_email'=>$email,'customer_phone'=>$a->phone,'customer_phone_code'=>$a->phone_code,'currency'=>'INR','subtotal'=>$total/100,'discount_total'=>$discount/100,'discount_id'=>$quote['discount']->id??null,'coupon_code'=>$quote['discount']->code??null,'shipping_total'=>$shipping/100,'grand_total'=>$payable/100]);
+    $o=Order::create(['order_number'=>'ORD-'.Str::uuid(),'user_id'=>$user?->id,'shop_id'=>$shopId,'vendor_id'=>$owner->id,'customer_name'=>$name,'customer_email'=>$email,'customer_phone'=>$a->phone,'customer_phone_code'=>$a->phone_code,'customer_note'=>$a->customer_note??null,'currency'=>'INR','subtotal'=>$total/100,'discount_total'=>$discount/100,'discount_id'=>$quote['discount']->id??null,'coupon_code'=>$quote['discount']->code??null,'shipping_total'=>$shipping/100,'grand_total'=>$payable/100]);
     foreach($lines as $l){$p=$l['product'];$v=$l['variant'];$stock=$v??$p;
      if($l['tracked']) app(InventoryMovementService::class)->deduct($p,$v,$l['qty'],$o->id);
      app(ProductEngagement::class)->record($p,'order_line',$v?->id,null,$l['qty'],$l['paise']*$l['qty']/100,journey:$captured?($captured['journey']??null):ProductEngagement::journey());$o->items()->create(['product_id'=>$p->id,'vendor_id'=>$owner->id,'product_name'=>$p->name,'product_sku'=>$v?->sku??$p->sku,'product_image'=>$l['image'],'color_id'=>$v?->color_id,'size_id'=>$v?->size_id,'variant_label'=>$v?->sku,'quantity'=>$l['qty'],'unit_price'=>$l['price'],'line_total'=>$l['paise']*$l['qty']/100,'options'=>['variant_id'=>$v?->id,'tracked'=>$l['tracked'],'color_name'=>$v?->color?->name,'size_name'=>$v?->size?->name]]);

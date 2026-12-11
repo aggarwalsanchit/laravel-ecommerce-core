@@ -33,9 +33,9 @@ class BrandController extends Controller implements HasMiddleware
     {
         return [
             'auth:admin',
-            new Middleware('permission:view_brands', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest']),
+            new Middleware('permission:view_brands', only: ['index', 'show', 'analytics', 'pendingRequests', 'viewRequest', 'export']),
             new Middleware('permission:create_brands', only: ['create', 'store']),
-            new Middleware('permission:edit_brands', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'bulkAction', 'approveRequest', 'rejectRequest']),
+            new Middleware('permission:edit_brands', only: ['edit', 'update', 'toggleStatus', 'toggleFeatured', 'approveRequest', 'rejectRequest']),
             new Middleware('permission:delete_brands', only: ['destroy', 'deleteRequest']),
         ];
     }
@@ -45,7 +45,12 @@ class BrandController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $query = Brand::with(['categories', 'products', 'dailyAnalytics']);
+        $query = Brand::with('categories')->withCount('products')
+            ->withSum('dailyAnalytics as total_views', 'view_count')
+            ->withSum('dailyAnalytics as total_orders', 'order_count')
+            ->withSum('dailyAnalytics as total_revenue', 'total_revenue')
+            ->withAvg('dailyAnalytics as avg_rating', 'avg_rating')
+            ->withSum('dailyAnalytics as review_count', 'review_count');
 
         // Search filter
         if ($request->filled('search')) {
@@ -74,6 +79,7 @@ class BrandController extends Controller implements HasMiddleware
         // Sort
         $sortBy = $request->get('sort_by', 'order');
         $sortOrder = $request->get('sort_order', 'asc');
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
 
         switch ($sortBy) {
             case 'name':
@@ -83,22 +89,19 @@ class BrandController extends Controller implements HasMiddleware
                 $query->orderBy('code', $sortOrder);
                 break;
             case 'products_count':
-                $query->withCount('products')->orderBy('products_count', $sortOrder);
+                $query->orderBy('products_count', $sortOrder);
                 break;
             default:
                 $query->orderBy('order', 'asc');
         }
 
-        $brands = $query->paginate(15);
+        $brands = $query->orderBy('id')->paginate(15);
 
         // Add aggregated analytics using relationship
         foreach ($brands as $brand) {
-            $brand->products_count = $brand->products()->count();
-            $brand->total_views = $brand->dailyAnalytics->sum('view_count');
-            $brand->total_orders = $brand->dailyAnalytics->sum('order_count');
-            $brand->total_revenue = $brand->dailyAnalytics->sum('total_revenue');
-            $brand->avg_rating = $brand->dailyAnalytics->avg('avg_rating') ?? 0;
-            $brand->review_count = $brand->dailyAnalytics->sum('review_count');
+            foreach (['total_views', 'total_orders', 'total_revenue', 'avg_rating', 'review_count'] as $metric) {
+                $brand->{$metric} = $brand->{$metric} ?? 0;
+            }
         }
 
         // Statistics using relationships
@@ -657,7 +660,9 @@ class BrandController extends Controller implements HasMiddleware
         ]);
 
         $action = $request->action;
-        $brandIds = json_decode($request->brand_ids);
+        abort_unless(auth('admin')->user()?->can($action === 'delete' ? 'delete_brands' : 'edit_brands'), 403);
+        $brandIds = json_decode($request->brand_ids, true);
+        validator(['ids' => $brandIds], ['ids' => 'required|array|list|min:1|max:100', 'ids.*' => 'required|integer|min:1|distinct'])->validate();
 
         $brands = Brand::whereIn('id', $brandIds)->get();
         $count = 0;
@@ -756,15 +761,11 @@ class BrandController extends Controller implements HasMiddleware
      */
     public function export()
     {
-        $brands = Brand::with(['dailyAnalytics'])->orderBy('name')->get();
-
-        // Add analytics data
-        foreach ($brands as $brand) {
-            $brand->total_views = $brand->dailyAnalytics->sum('view_count');
-            $brand->total_orders = $brand->dailyAnalytics->sum('order_count');
-            $brand->total_revenue = $brand->dailyAnalytics->sum('total_revenue');
-            $brand->products_count = $brand->products()->count();
-        }
+        $brands = Brand::withCount('products')
+            ->withSum('dailyAnalytics as total_views', 'view_count')
+            ->withSum('dailyAnalytics as total_orders', 'order_count')
+            ->withSum('dailyAnalytics as total_revenue', 'total_revenue')
+            ->lazyById(200);
 
         $filename = 'brands-export-' . now()->format('Y-m-d') . '.csv';
 
@@ -777,11 +778,11 @@ class BrandController extends Controller implements HasMiddleware
             $file = fopen('php://output', 'w');
 
             // Add headers
-            fputcsv($file, ['ID', 'Name', 'Code', 'Slug', 'Products', 'Views', 'Orders', 'Revenue', 'Status', 'Featured', 'Created At']);
+            fputcsv($file, ['ID', 'Name', 'Code', 'Slug', 'Products', 'Views', 'Orders', 'Revenue', 'Status', 'Featured', 'Created At'], ',', '"', '');
 
             // Add data
             foreach ($brands as $brand) {
-                fputcsv($file, [
+                fputcsv($file, array_map([\App\Support\SensitiveData::class, 'csvCell'], [
                     $brand->id,
                     $brand->name,
                     $brand->code,
@@ -793,7 +794,7 @@ class BrandController extends Controller implements HasMiddleware
                     $brand->status ? 'Active' : 'Inactive',
                     $brand->is_featured ? 'Yes' : 'No',
                     $brand->created_at->format('Y-m-d H:i:s')
-                ]);
+                ]), ',', '"', '');
             }
 
             fclose($file);

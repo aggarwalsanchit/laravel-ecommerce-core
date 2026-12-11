@@ -34,7 +34,7 @@
                                 <h6 class="mb-0">Total Sizes</h6>
                                 <h2 class="mb-0">{{ $totalSizes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-ruler" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-ruler panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -47,7 +47,7 @@
                                 <h6 class="mb-0">Active Sizes</h6>
                                 <h2 class="mb-0">{{ $activeSizes ?? 0 }}</h2>
                             </div>
-                            <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-circle-check panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -60,7 +60,7 @@
                                 <h6 class="mb-0">Total Views</h6>
                                 <h2 class="mb-0">{{ number_format($totalViews ?? 0) }}</h2>
                             </div>
-                            <i class="ti ti-eye" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-eye panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -73,7 +73,7 @@
                                 <h6 class="mb-0">Total Revenue</h6>
                                 <h2 class="mb-0">${{ number_format($totalRevenue ?? 0, 2) }}</h2>
                             </div>
-                            <i class="ti ti-chart-line" style="font-size: 40px; opacity: 0.5;"></i>
+                            <i class="ti ti-chart-line panel-u4-icon-40"></i>
                         </div>
                     </div>
                 </div>
@@ -186,7 +186,7 @@
                                             <td><span class="fw-bold">{{ number_format($size->total_views ?? 0) }}</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No view data available</p></td></tr>
+                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-chart-bar panel-u4-icon-48"></i><p class="mt-2">No view data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -222,7 +222,7 @@
                                             <td class="text-success fw-bold">${{ number_format($size->total_revenue ?? 0, 2) }}</td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No revenue data available</p></td></tr>
+                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-chart-line panel-u4-icon-48"></i><p class="mt-2">No revenue data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -260,7 +260,7 @@
                                             <td><span class="badge bg-info">{{ number_format($size->usage_count) }} products</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-package-off" style="font-size: 48px; opacity: 0.5;"></i><p class="mt-2">No usage data available</p></td></tr>
+                                        <tr><td colspan="5" class="text-center py-4 table-empty"><i class="ti ti-package-off panel-u4-icon-48"></i><p class="mt-2">No usage data available</p></td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -317,48 +317,12 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-function approveAllPending() {
-    let pendingIds = @json($pendingIds ?? []);
-    if (pendingIds.length === 0) {
-        Swal.fire({ icon: 'info', title: 'No Pending Sizes', text: 'There are no pending sizes to approve.', confirmButtonColor: '#6c757d' });
-        return;
-    }
-    Swal.fire({
-        title: 'Approve All Pending?',
-        text: `Are you sure you want to approve ${pendingIds.length} pending size(s)?`,
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        confirmButtonText: 'Yes, approve all!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: '{{ route("admin.sizes.bulk-action") }}',
-                type: 'POST',
-                data: { _token: '{{ csrf_token() }}', action: 'approve', size_ids: JSON.stringify(pendingIds) },
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire({ icon: 'success', title: 'Success!', text: response.message, timer: 1500, showConfirmButton: false }).then(() => location.reload());
-                    }
-                },
-                error: function() {
-                    Swal.fire({ icon: 'error', title: 'Error!', text: 'Failed to approve sizes.', confirmButtonColor: '#d33' });
-                }
-            });
-        }
-    });
-}
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-sizes-analytics-2.js') }}?v=f98e3b6f6f"
+        data-u4-0="{{ json_encode(($pendingIds ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode((route("admin.sizes.bulk-action")), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-<style>
-    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
-    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
-    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1); }
-    .bg-info-subtle { background-color: rgba(13, 202, 240, 0.1); }
-    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
-    .display-4 { font-size: 2.5rem; font-weight: 300; line-height: 1.2; }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-sizes-analytics-6f434ed0be.css') }}?v=6f434ed0be">
 @endpush

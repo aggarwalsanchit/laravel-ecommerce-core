@@ -9,13 +9,15 @@ class CheckoutCouponService {
   return $this->evaluate($d,$userId,$lines);
  }
  private function evaluate(?Discount $d,int $userId,array $lines): array {
-  if(!$d || !$d->status || ($d->start_date && now()->lt($d->start_date)) || ($d->end_date && now()->gt($d->end_date)) || !in_array($d->discount_type,['percentage','fixed_amount'],true) || $d->free_shipping_only || $d->user_groups || !in_array($d->target_type,['all_products','products','categories','subcategories','colors','sizes','min_purchase','holiday_special','custom_attributes'],true)) $this->fail();
+  if(!$d || !$d->status || ($d->start_date && now()->lt($d->start_date)) || ($d->end_date && now()->gte($d->end_date)) || !in_array($d->discount_type,['percentage','fixed_amount','buy_x_get_y'],true) || $d->free_shipping_only || $d->user_groups || !in_array($d->target_type,['all_products','products','categories','subcategories','brands','colors','sizes','min_purchase','holiday_special','custom_attributes'],true)) $this->fail();
   if($d->total_usage_limit!==null && $d->used_count >= $d->total_usage_limit) $this->fail();
   if($d->max_usage_per_user!==null && DB::table('checkout_coupon_redemptions')->where('discount_id',$d->id)->where('user_id',$userId)->count() >= $d->max_usage_per_user) $this->fail();
   if($d->shop_id !== null){foreach($lines as $line){if((int)$line['product']->shop_id !== (int)$d->shop_id) $this->fail();}}
-  $eligible=0;$total=0;
-  foreach($lines as $l){$amount=$l['paise']*$l['qty'];$total+=$amount;$ok=match($d->target_type){'colors'=>in_array($l['variant']?->color_id,array_map('intval',$d->target_ids??[]),true),'sizes'=>in_array($l['variant']?->size_id,array_map('intval',$d->target_ids??[]),true),default=>$d->isProductEligible($l['product'])};if($ok)$eligible+=$amount;}
+  $eligible=0;$total=0;$free=0;
+  if($d->discount_type==='buy_x_get_y' && (!in_array($d->target_type,['products','categories','subcategories','brands','colors','sizes','custom_attributes'],true) || !$d->buy_quantity || !$d->get_quantity || $d->buy_quantity+$d->get_quantity>1000))$this->fail();
+  foreach($lines as $l){$amount=$l['paise']*$l['qty'];$total+=$amount;$ok=match($d->target_type){'colors'=>in_array($l['variant']?->color_id,array_map('intval',$d->target_ids??[]),true),'sizes'=>in_array($l['variant']?->size_id,array_map('intval',$d->target_ids??[]),true),default=>$d->isProductEligible($l['product'])};if($ok){$eligible+=$amount;if($d->discount_type==='buy_x_get_y')$free+=intdiv($l['qty'],$d->buy_quantity+$d->get_quantity)*$d->get_quantity*$l['paise'];}}
   if(!$eligible || $total < (int)round((float)$d->min_purchase_amount*100))$this->fail();
+  if($d->discount_type==='buy_x_get_y'){if($free<=0 || $free>$eligible)$this->fail();return ['discount'=>$d,'amount'=>$free];}
   $value=(int)round((float)$d->discount_value*100);if($value<=0 || ($d->discount_type==='percentage' && $value>10000))$this->fail();
   $amount=$d->discount_type==='percentage'?intdiv($eligible,10000)*$value+intdiv(($eligible%10000)*$value,10000):min($eligible,$value);
   if($amount<=0)$this->fail();return ['discount'=>$d,'amount'=>$amount];

@@ -154,15 +154,5 @@
 @endsection
 
 @push('styles')
-<style>
-    .table-borderless td, .table-borderless th {
-        padding: 0.5rem 0;
-    }
-    .rounded-circle {
-        transition: transform 0.2s;
-    }
-    .rounded-circle:hover {
-        transform: scale(1.02);
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-colors-show-5b9af2b9a0.css') }}?v=5b9af2b9a0">
 @endpush

@@ -3,7 +3,7 @@
 @section('title', 'Order Details')
 
 @section('content')
-<div class="page-content">
+<div class="page-content" data-panel-ajax-region="order-detail">
     <div class="page-container">
         @php
             $routePrefix = $panel === 'admin' ? 'admin' : 'vendor';
@@ -389,8 +389,8 @@
                         @if(in_array($order->status, ['packed','shipped','out_for_delivery']) && auth($panel)->user()->can($panel === 'admin' ? 'update_all_orders' : 'update_order_status'))
                             <hr>
                             <h6 class="mb-3">Add / Update Manual Tracking</h6>
-                            @php($manual = $order->shipments->firstWhere('service_level', 'manual'))
-                            <form method="POST" action="{{ route($routePrefix . '.orders.tracking', $order) }}" class="row g-3">
+                            @php $manual = $order->shipments->firstWhere('service_level', 'manual'); @endphp
+                            <form data-panel-ajax-mutation method="POST" action="{{ route($routePrefix . '.orders.tracking', $order) }}" class="row g-3">
                                 @csrf
                                 <div class="col-md-6">
                                     <label class="form-label">Courier</label>
@@ -463,7 +463,7 @@
                             <div class="border rounded p-3 h-100">
                                 <h6 class="mb-2">Advance Order Status</h6>
                                 <p class="text-muted mb-3">Move this order to the next workflow status.</p>
-                                <form method="POST" action="{{ route($routePrefix . '.orders.update-status', $order) }}">
+                                <form data-panel-ajax-mutation method="POST" action="{{ route($routePrefix . '.orders.update-status', $order) }}">
                                     @csrf
                                     <input type="hidden" name="status" value="{{ $next }}">
                                     <button class="btn btn-primary">

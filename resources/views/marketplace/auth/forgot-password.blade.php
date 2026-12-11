@@ -94,37 +94,6 @@
 @endsection
 
 @push('scripts')
-    <script>
-        const form = document.getElementById('forgotForm');
-        const button = document.getElementById('submitBtn');
-
-        if (form && button) {
-            let isSubmitting = false;
-
-            form.addEventListener('submit', function(e) {
-                if (isSubmitting) {
-                    e.preventDefault();
-                    return false;
-                }
-
-                isSubmitting = true;
-                button.disabled = true;
-                const originalContent = button.innerHTML;
-                button.setAttribute('data-original', originalContent);
-                button.innerHTML =
-                    '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Sending...';
-
-                return true;
-            });
-
-            @if ($errors->any())
-                button.disabled = false;
-                isSubmitting = false;
-                const original = button.getAttribute('data-original');
-                if (original) {
-                    button.innerHTML = original;
-                }
-            @endif
-        }
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-auth-forgot-password-1.js') }}?v=a014c5cf4a"
+        data-u4-0="{{ json_encode(($errors->any()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush

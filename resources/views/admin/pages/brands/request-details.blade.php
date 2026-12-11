@@ -184,31 +184,10 @@
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-
-
-
-    </script>
+    
 @include('admin.pages.catalog-review-script', ['catalogReviewKind' => 'brands'])
 @endpush
 
 @push('styles')
-    <style>
-        .table-borderless td,
-        .table-borderless th {
-            padding: 0.5rem 0;
-        }
-
-        .bg-success-subtle {
-            background-color: rgba(25, 135, 84, 0.1);
-        }
-
-        .bg-danger-subtle {
-            background-color: rgba(220, 53, 69, 0.1);
-        }
-
-        .bg-warning-subtle {
-            background-color: rgba(255, 193, 7, 0.1);
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-brands-request-details-a456691063.css') }}?v=a456691063">
 @endpush

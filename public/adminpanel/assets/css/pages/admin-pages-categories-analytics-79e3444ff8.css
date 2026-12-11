@@ -1,0 +1,25 @@
+.bg-purple {
+            background-color: #6f42c1 !important;
+        }
+
+        .bg-pink {
+            background-color: #d63384 !important;
+        }
+
+        .bg-purple-subtle {
+            background-color: rgba(111, 66, 193, 0.1);
+        }
+
+        .bg-pink-subtle {
+            background-color: rgba(214, 51, 132, 0.1);
+        }
+
+        .table-responsive {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .btn-group-sm .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+        }

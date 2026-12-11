@@ -1,7 +1,8 @@
-@php($admin = auth('admin')->user())
+@php $admin = auth('admin')->user(); @endphp
 {{-- resources/views/admin/permissions/partials/permissions-table.blade.php --}}
 <table class="table table-hover text-nowrap mb-0">
     <thead class="bg-dark-subtle">
+        <tr>
         <th class="ps-3" style="width: 50px;">
             <input type="checkbox" class="form-check-input" id="selectAll">
         </th>
@@ -93,9 +94,9 @@
             </tr>
         @empty
             <tr>
-                <td colspan="7" class="text-center py-5 table-empty">
+                <td colspan="8" class="text-center py-5 table-empty">
                     <div class="empty-state">
-                        <i class="ti ti-lock-off" style="font-size: 48px; opacity: 0.5;"></i>
+                        <i class="ti ti-lock-off panel-u4-icon-48"></i>
                         <h5 class="mt-3">No Permissions Found</h5>
                         <p class="text-muted">Get started by creating a new permission.</p>
                         @if ($admin->can('create_permissions'))

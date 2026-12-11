@@ -1,0 +1,35 @@
+.bg-purple {
+            background-color: #6f42c1 !important;
+        }
+
+        .bg-pink {
+            background-color: #d63384 !important;
+        }
+
+        .text-purple {
+            color: #6f42c1 !important;
+        }
+
+        .table-responsive {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .table-responsive::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .table-responsive::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .table-responsive::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+        .table-responsive::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }

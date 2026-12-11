@@ -1,0 +1,114 @@
+.nav-tabs .nav-link {
+            color: #6c757d;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #0d6efd;
+            border-bottom: 2px solid #0d6efd;
+        }
+
+        .invalid-feedback {
+            display: block;
+            font-size: 0.875em;
+            margin-top: 0.25rem;
+        }
+
+        .badge {
+            font-weight: normal;
+        }
+
+        .category-level-edit {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .choices {
+            margin-bottom: 0;
+            width: 100%;
+        }
+
+        .choices__inner {
+            border-radius: 0.375rem;
+            min-height: 38px;
+        }
+
+        .choices__list--multiple .choices__item {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .image-preview-item {
+            transition: transform 0.2s;
+        }
+
+        .image-preview-item:hover {
+            transform: translateY(-3px);
+        }
+
+        /* Fix for tier pricing table */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #tiers-table {
+            min-width: 500px;
+        }
+
+        #tiers-table th,
+        #tiers-table td {
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        /* Fix for form actions */
+        .form-actions {
+            position: sticky;
+            bottom: 0;
+            background: white;
+            padding: 15px 0;
+            margin-top: 20px;
+            border-top: 1px solid #e9ecef;
+            z-index: 10;
+        }
+
+        /* Ensure all tabs are visible */
+        .tab-pane {
+            overflow: visible;
+        }
+
+        /* Fix for SEO fields */
+        #seo .form-control,
+        #seo .form-select {
+            margin-bottom: 10px;
+        }
+
+        /* Ensure buttons are visible */
+        .d-flex.justify-content-end {
+            margin-top: 20px !important;
+            padding-top: 15px !important;
+            border-top: 1px solid #e9ecef;
+        }
+
+        /* Fix for tier pricing input fields */
+        #tiers-table input {
+            width: 100%;
+            min-width: 100px;
+        }
+
+        /* Ensure all content is visible */
+        .card-body {
+            overflow: visible;
+        }
+
+        /* Fix for Select2 dropdown */
+        .select2-container {
+            width: 100% !important;
+        }
+
+        /* Ensure tabs content doesn't overflow */
+        .tab-content {
+            overflow: visible;
+        }

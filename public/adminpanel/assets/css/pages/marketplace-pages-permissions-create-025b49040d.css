@@ -1,0 +1,12 @@
+textarea {
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        #preview {
+            font-size: 12px;
+        }
+
+        .alert ul {
+            padding-left: 20px;
+        }

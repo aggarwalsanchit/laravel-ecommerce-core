@@ -58,6 +58,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
     });
 
     Route::middleware(['admin.auth'])->group(function () {
+        Route::post('/lock-screen', [\App\Http\Controllers\Admin\LockScreenController::class, 'lock'])->name('lock-screen.lock');
+        Route::get('/lock-screen', [\App\Http\Controllers\Admin\LockScreenController::class, 'show'])->name('lock-screen.show');
+        Route::post('/lock-screen/unlock', [\App\Http\Controllers\Admin\LockScreenController::class, 'unlock'])->middleware('throttle:10,1,admin-unlock')->name('lock-screen.unlock');
+
+        Route::get('/product-inline/lookup',[\App\Http\Controllers\ProductInlineCatalogController::class,'lookup'])->middleware('throttle:60,1')->name('product-inline.lookup');
         Route::get('/database-backups', [\App\Http\Controllers\Admin\DatabaseBackupController::class,'index'])->name('database-backups.index');
         Route::post('/database-backups', [\App\Http\Controllers\Admin\DatabaseBackupController::class,'store'])->middleware('throttle:2,5,admin-database-backup')->name('database-backups.store');
         Route::get('/cms-faq/{kind}', [\App\Http\Controllers\Admin\CmsSupportController::class,'index'])->name('cms-faq.index');
@@ -66,6 +71,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('/cms-faq/{kind}/{id}', [\App\Http\Controllers\Admin\CmsSupportController::class,'destroy'])->whereNumber('id')->name('cms-faq.destroy');
         Route::get('/cms-enquiries', [\App\Http\Controllers\Admin\CmsSupportController::class,'enquiries'])->name('cms-enquiries.index');
         Route::patch('/cms-enquiries/{id}', [\App\Http\Controllers\Admin\CmsSupportController::class,'status'])->whereNumber('id')->name('cms-enquiries.status');
+        if (config('storefront.enabled')) {
+            Route::get('/storefront-builder/product-details', [\App\Http\Controllers\StorefrontProductDesignController::class,'index'])->name('storefront-products.index');
+            Route::get('/storefront-builder/product-details/{id}', [\App\Http\Controllers\StorefrontProductDesignController::class,'edit'])->whereNumber('id')->name('storefront-products.edit');
+            Route::post('/storefront-builder/product-details/{id}', [\App\Http\Controllers\StorefrontProductDesignController::class,'save'])->whereNumber('id')->middleware('throttle:20,1')->name('storefront-products.save');
+            Route::get('/storefront-builder/product-reference/{design}', [\App\Http\Controllers\StorefrontProductDesignController::class,'reference'])->name('storefront-products.reference');
+            Route::get('/storefront-builder/product-tags', [\App\Http\Controllers\StorefrontProductTagController::class,'index'])->name('storefront-tags.index');
+            Route::post('/storefront-builder/product-tags', [\App\Http\Controllers\StorefrontProductTagController::class,'store'])->middleware('throttle:20,1')->name('storefront-tags.store');
+            Route::put('/storefront-builder/product-tags/{id}', [\App\Http\Controllers\StorefrontProductTagController::class,'update'])->whereNumber('id')->middleware('throttle:30,1')->name('storefront-tags.update');
+            Route::post('/storefront-builder/product-details/{id}/tags', [\App\Http\Controllers\StorefrontProductTagController::class,'storeForProduct'])->whereNumber('id')->middleware('throttle:20,1')->name('storefront-tags.product');
+            Route::get('/storefront-builder/page-content/{page}', [\App\Http\Controllers\Admin\StorefrontPageCopyController::class,'index'])->where('page','about|faq|contact')->name('storefront-copy.index');
+            Route::put('/storefront-builder/page-content/{page}', [\App\Http\Controllers\Admin\StorefrontPageCopyController::class,'save'])->where('page','about|faq|contact')->middleware('throttle:15,1')->name('storefront-copy.save');
+            Route::post('/storefront-builder/page-content/{page}/reset', [\App\Http\Controllers\Admin\StorefrontPageCopyController::class,'reset'])->where('page','about|faq|contact')->middleware('throttle:5,1')->name('storefront-copy.reset');
+            Route::get('/storefront-builder/pages/{group}', [\App\Http\Controllers\Admin\StorefrontPagesController::class,'index'])->where('group','catalog|checkout|account|auth|support')->name('storefront-pages.index');
+            Route::get('/storefront-layout', [\App\Http\Controllers\Admin\StorefrontLayoutController::class,'index'])->name('storefront-layout.index');
+            Route::post('/storefront-layout', [\App\Http\Controllers\Admin\StorefrontLayoutController::class,'save'])->middleware('throttle:15,1,storefront-layout-save')->name('storefront-layout.save');
+            Route::post('/storefront-layout/preview', [\App\Http\Controllers\Admin\StorefrontLayoutController::class,'preview'])->middleware('throttle:30,1,storefront-layout-preview')->name('storefront-layout.preview');
+            Route::get('/storefront-layout/reference/{design}', [\App\Http\Controllers\Admin\StorefrontLayoutController::class,'reference'])->where('design','[a-z0-9-]+')->middleware('throttle:60,1,storefront-layout-reference')->name('storefront-layout.reference');
+        }
         Route::get('/homepage-sections', [\App\Http\Controllers\Admin\HomepageSectionController::class,'index'])->name('homepage-sections.index');
         Route::post('/homepage-sections/{key}', [\App\Http\Controllers\Admin\HomepageSectionController::class,'save'])->middleware('throttle:30,1,homepage-section-save')->name('homepage-sections.save');
         Route::get('/homepage-features/{kind}', [\App\Http\Controllers\Admin\HomepageFeatureController::class,'index'])->name('homepage-features.index');
@@ -528,13 +551,31 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
         // Route::post('logout', [VendorAuthController::class, 'logout'])->name('logout');
         // Password Reset Routes
         Route::get('forgot-password', [VendorForgotPasswordController::class, 'showForgotForm'])->name('password.request');
-        Route::post('forgot-password', [VendorForgotPasswordController::class, 'sendResetLink'])->middleware('throttle:20,1,vendor-password-email')->name('password.email');
+        Route::post('forgot-password', [VendorForgotPasswordController::class, 'sendResetLink'])->middleware('throttle:5,1,vendor-password-email')->name('password.email');
         Route::get('reset-password/{token}', [VendorResetPasswordController::class, 'showResetForm'])->name('password.reset');
-        Route::post('reset-password', [VendorResetPasswordController::class, 'reset'])->middleware('throttle:20,1,vendor-password-update')->name('password.update');
+        Route::post('reset-password', [VendorResetPasswordController::class, 'reset'])->middleware('throttle:5,1,vendor-password-update')->name('password.update');
     });
 
     // Authenticated Vendor Routes
     Route::middleware('vendor.auth')->group(function () {
+        Route::get('/product-inline/lookup',[\App\Http\Controllers\ProductInlineCatalogController::class,'lookup'])->middleware(['vendor.verified','throttle:60,1'])->name('product-inline.lookup');
+        Route::middleware(['vendor.verified','throttle:30,1'])->group(function(){
+            Route::get('/wholesale-contacts',[\App\Http\Controllers\Vendor\WholesaleContactController::class,'index'])->name('wholesale-contacts.index');
+            Route::get('/wholesale-contacts/search',[\App\Http\Controllers\Vendor\WholesaleContactController::class,'search'])->name('wholesale-contacts.search');
+            Route::post('/wholesale-contacts',[\App\Http\Controllers\Vendor\WholesaleContactController::class,'save'])->name('wholesale-contacts.save');
+            Route::delete('/wholesale-contacts/{id}',[\App\Http\Controllers\Vendor\WholesaleContactController::class,'destroy'])->whereNumber('id')->name('wholesale-contacts.destroy');
+        });
+        if (config('storefront.enabled')) {
+            Route::get('/storefront-builder/product-details', [\App\Http\Controllers\StorefrontProductDesignController::class,'index'])->middleware('vendor.verified')->name('storefront-products.index');
+            Route::get('/storefront-builder/product-details/{id}', [\App\Http\Controllers\StorefrontProductDesignController::class,'edit'])->whereNumber('id')->middleware('vendor.verified')->name('storefront-products.edit');
+            Route::post('/storefront-builder/product-details/{id}', [\App\Http\Controllers\StorefrontProductDesignController::class,'save'])->whereNumber('id')->middleware('throttle:20,1')->middleware('vendor.verified')->name('storefront-products.save');
+            Route::get('/storefront-builder/product-reference/{design}', [\App\Http\Controllers\StorefrontProductDesignController::class,'reference'])->middleware('vendor.verified')->name('storefront-products.reference');
+            Route::get('/storefront-builder/product-tags', [\App\Http\Controllers\StorefrontProductTagController::class,'index'])->middleware('vendor.verified')->name('storefront-tags.index');
+            Route::post('/storefront-builder/product-tags', [\App\Http\Controllers\StorefrontProductTagController::class,'store'])->middleware('throttle:20,1')->middleware('vendor.verified')->name('storefront-tags.store');
+            Route::put('/storefront-builder/product-tags/{id}', [\App\Http\Controllers\StorefrontProductTagController::class,'update'])->whereNumber('id')->middleware('throttle:30,1')->middleware('vendor.verified')->name('storefront-tags.update');
+            Route::post('/storefront-builder/product-details/{id}/tags', [\App\Http\Controllers\StorefrontProductTagController::class,'storeForProduct'])->whereNumber('id')->middleware('throttle:20,1')->middleware('vendor.verified')->name('storefront-tags.product');
+        }
+
         Route::post('/email-verification', [\App\Http\Controllers\PanelEmailVerificationController::class,'send'])->middleware('throttle:3,1')->name('email.send');
         Route::get('/email-verification/{id}/{hash}', [\App\Http\Controllers\PanelEmailVerificationController::class,'verify'])->middleware(['signed','throttle:10,1'])->whereNumber('id')->name('email.verify');
         
@@ -548,6 +589,8 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
         Route::middleware('vendor.verified')->group(function(){
         Route::get('/shop-coupons', [\App\Http\Controllers\Vendor\ShopCouponController::class,'index'])->middleware('vendor.permission:view_discounts')->name('shop-coupons.index');
         Route::post('/shop-coupons', [\App\Http\Controllers\Vendor\ShopCouponController::class,'store'])->middleware('vendor.permission:create_discounts')->name('shop-coupons.store');
+        Route::patch('/shop-coupons/{coupon}', [\App\Http\Controllers\Vendor\ShopCouponController::class,'update'])->whereNumber('coupon')->middleware('vendor.permission:edit_discounts')->name('shop-coupons.update');
+        Route::post('/shop-coupons/{coupon}/enable', [\App\Http\Controllers\Vendor\ShopCouponController::class,'enable'])->whereNumber('coupon')->middleware('vendor.permission:edit_discounts')->name('shop-coupons.enable');
         Route::post('/shop-coupons/{coupon}/disable', [\App\Http\Controllers\Vendor\ShopCouponController::class,'disable'])->whereNumber('coupon')->middleware('vendor.permission:edit_discounts')->name('shop-coupons.disable');
         Route::get('/inventory', [\App\Http\Controllers\InventoryController::class,'index'])->middleware('vendor.permission:view_products')->name('inventory.index');
         Route::post('/inventory/adjust', [\App\Http\Controllers\InventoryController::class,'adjust'])->middleware('vendor.permission:view_products')->name('inventory.adjust');
@@ -570,6 +613,14 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             'index'
         ])->middleware('vendor.permission:view_dashboard')
             ->name('dashboard');
+
+        Route::post('phone/send', [\App\Http\Controllers\Vendor\VendorPhoneController::class, 'send'])->middleware(['auth:vendor','throttle:6,1,vendor-phone-send'])->block(20,20)->name('phone.send');
+        Route::post('phone/confirm', [\App\Http\Controllers\Vendor\VendorPhoneController::class, 'confirm'])->middleware(['auth:vendor','throttle:10,1,vendor-phone-confirm'])->block(20,20)->name('phone.confirm');
+        Route::post('bank/ifsc-check', [VendorApprovedController::class, 'checkIfsc'])->middleware(['auth:vendor','throttle:15,1,vendor-ifsc-check'])->name('bank.ifsc-check');
+        Route::post('tax/check', [VendorApprovedController::class, 'checkTaxIdentifiers'])->middleware(['auth:vendor','throttle:10,1,vendor-tax-check'])->name('tax.check');
+
+        Route::post('location/search', [\App\Http\Controllers\Vendor\MapLookupController::class, 'lookup'])->middleware(['auth:vendor','throttle:30,1,vendor-map'])->name('location.search');
+        Route::get('location/postal-code/{pin}', [\App\Http\Controllers\Vendor\PostalCodeController::class, 'show'])->middleware(['auth:vendor','throttle:30,1,vendor-postal'])->where('pin', '[1-9][0-9]{5}')->name('location.postal-code');
 
         Route::get('complete-profile', [
             VendorApprovedController::class,
@@ -859,6 +910,7 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
         Route::post('/shipping-settings', [\App\Http\Controllers\BasicShippingController::class,'vendorSave'])->middleware(['vendor.verified','vendor.permission:manage_store_settings','throttle:10,1,vendor-shipping'])->name('shipping.save');
         Route::post('/orders/{order}/tracking', [\App\Http\Controllers\BasicShippingController::class,'vendorTracking'])->middleware(['vendor.verified','vendor.permission:view_orders','vendor.permission:update_order_status'])->name('orders.tracking');
         // Shop Settings
+        Route::post('/settings/delivery', [\App\Http\Controllers\Vendor\DeliverySettingsController::class,'save'])->middleware(['vendor.verified','vendor.permission:manage_store_settings','throttle:20,1'])->name('settings.delivery.save');
         Route::get('/settings/business-profile', [VendorApprovedController::class, 'verifiedProfile'])->middleware(['vendor.verified', 'vendor.permission:manage_store_settings'])->name('settings.business-profile');
         Route::post('/settings/business-profile', [VendorApprovedController::class, 'saveVerifiedProfile'])->middleware(['vendor.verified', 'vendor.permission:manage_store_settings', 'throttle:10,1,vendor-business-profile'])->name('settings.business-profile.save');
         Route::get('/settings', [\App\Http\Controllers\ManagementRepairController::class,'settings'])->middleware(['vendor.verified', 'vendor.permission:manage_store_settings'])->name('settings.edit');
@@ -872,6 +924,7 @@ Route::prefix('marketplace')->name('vendor.')->group(function () {
             Route::get('/export-low-stock', [VendorProductController::class, 'exportLowStock'])->middleware('vendor.permission:export_products')->name('export-low-stock');
 
             // Toggle status
+            Route::post('/bulk-action', [VendorProductController::class, 'bulkAction'])->name('bulk-action');
             Route::post('/{id}/toggle-status', [VendorProductController::class, 'toggleStatus'])->name('toggle-status');
         });
         Route::resource('products', VendorProductController::class)->middleware('vendor.verified');
@@ -922,12 +975,19 @@ Route::middleware(\App\Http\Middleware\ActiveCustomer::class)->name('frontend.')
     Route::get('/shops/{slug}', [FrontProductController::class,'shop'])->name('shops.show');
     // Home / product listing
     Route::get('/', [HomeController::class, 'index'])->name('home');
+        if (config('storefront.enabled')) {
+        Route::get('/storefront/products/{product:slug}', [\App\Http\Controllers\Frontend\StorefrontProductController::class,'show'])->name('storefront.products.show')->missing(fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Frontend\ProductSlugRedirectController::class)->redirect($request));
+        Route::get('/storefront/stock-alerts/{alert}/confirm', [\App\Http\Controllers\Frontend\StorefrontStockAlertController::class,'confirm'])->whereNumber('alert')->middleware(['signed','throttle:30,1'])->name('storefront.stock-alert.confirm');
+        Route::post('/storefront/products/{product}/stock-alert', [\App\Http\Controllers\Frontend\StorefrontStockAlertController::class,'store'])->middleware('throttle:5,1')->name('storefront.products.stock-alert');
+        Route::post('/storefront/products/{product}/bundle', [\App\Http\Controllers\Frontend\StorefrontProductController::class,'bundle'])->middleware('throttle:20,1')->name('storefront.products.bundle');
+        Route::get('/storefront', [\App\Http\Controllers\Frontend\StorefrontHomeController::class,'index'])->name('storefront.home');
+        }
 
     // Products
     Route::get('/products', [FrontProductController::class, 'index'])->name('products.index');
     Route::post('/products/{id}/share-event', [\App\Http\Controllers\EngagementController::class,'share'])->whereNumber('id')->middleware('throttle:30,1,frontend-share-event')->name('share-event');
     Route::post('/products/{id}/engagement', [\App\Http\Controllers\EngagementController::class,'interaction'])->whereNumber('id')->middleware('throttle:60,1,frontend-engagement')->name('interaction');
-    Route::get('/products/{product:slug}', [FrontProductController::class, 'show'])->name('products.show');
+    Route::get('/products/{product:slug}', [FrontProductController::class, 'show'])->name('products.show')->missing(fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Frontend\ProductSlugRedirectController::class)->redirect($request));
 
     Route::get('/faqs', [\App\Http\Controllers\Frontend\CmsSupportController::class,'faqs'])->name('faqs');
     Route::post('/contact-enquiries', [\App\Http\Controllers\Frontend\CmsSupportController::class,'contact'])->middleware('throttle:3,1,frontend-contact-enquiry')->name('contact.store');
@@ -945,7 +1005,7 @@ Route::middleware(\App\Http\Middleware\ActiveCustomer::class)->name('frontend.')
 
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,frontend-checkout-store')->name('checkout.store');
-    Route::get('/checkout/payment/{attempt}', [\App\Http\Controllers\Frontend\PrepaidCheckoutController::class,'show'])->name('prepaid.show');
+    Route::get('/checkout/payment/{attempt}', [\App\Http\Controllers\Frontend\PrepaidCheckoutController::class,'show'])->middleware('throttle:30,1,prepaid-status')->name('prepaid.show');
     Route::post('/checkout/payment/{attempt}/verify', [\App\Http\Controllers\Frontend\PrepaidCheckoutController::class,'verify'])->middleware('throttle:20,1')->name('prepaid.verify');
     Route::post('/orders/{order}/pay', [\App\Http\Controllers\Frontend\RazorpayController::class,'start'])->middleware('throttle:10,1,frontend-payment-start')->name('payment.start');
     Route::post('/orders/{order}/verify-payment', [\App\Http\Controllers\Frontend\RazorpayController::class,'verify'])->middleware('throttle:20,1,frontend-payment-verify')->name('payment.verify');
@@ -1005,3 +1065,14 @@ Route::middleware(\App\Http\Middleware\ActiveCustomer::class)->name('frontend.')
 });
 
 Route::post('/webhooks/razorpay',[\App\Http\Controllers\Frontend\RazorpayController::class,'webhook'])->name('webhooks.razorpay');
+
+require __DIR__.'/delivery-management.php';
+
+// Shared moderation media access retains the controller's authorization checks.
+Route::get('/review-photos/{rating}/{index}', [\App\Http\Controllers\Frontend\StorefrontReviewController::class, 'photo'])->whereNumber('rating')->whereNumber('index')->middleware('throttle:60,1')->name('frontend.reviews.photo');
+
+if (config('storefront.enabled')) {
+    foreach (['storefront-pages.php', 'storefront-newsletter.php', 'storefront-menu.php'] as $file) {
+        require_once __DIR__.'/'.$file;
+    }
+}

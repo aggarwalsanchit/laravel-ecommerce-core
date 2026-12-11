@@ -1,4 +1,4 @@
-@php($admin = auth('admin')->user())
+@php $admin = auth('admin')->user(); @endphp
 {{-- resources/views/admin/roles/partials/roles-table.blade.php --}}
 <table class="table table-hover text-nowrap mb-0">
     <thead class="bg-dark-subtle">
@@ -111,7 +111,7 @@
             <tr>
                 <td colspan="8" class="text-center py-5 table-empty">
                     <div class="empty-state">
-                        <i class="ti ti-shield-off" style="font-size: 48px; opacity: 0.5;"></i>
+                        <i class="ti ti-shield-off panel-u4-icon-48"></i>
                         <h5 class="mt-3">No Roles Found</h5>
                         <p class="text-muted">Get started by creating a new role.</p>
                         @if ($admin->can('create_roles'))

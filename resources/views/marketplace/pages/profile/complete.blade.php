@@ -213,14 +213,17 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-md-6">
+                                        <div class="col-md-12">
                                             <div class="mb-3">
-                                                <label class="form-label">Shop Email <span
+                                                <label class="form-label">Shop Address <span
                                                         class="text-danger">*</span></label>
-                                                <input type="email" name="shop_email" class="form-control"
-                                                    value="{{ old('shop_email', $shop->shop_email) }}"
+                                                <input type="text" id="shop_address" name="shop_address" class="form-control" autocomplete="off"
+                                                    value="{{ old('shop_address', $shop->shop_address) }}"
                                                     data-required="true">
                                             </div>
+                                        </div>
+                                        <div class="col-12">
+                                            @include('marketplace.pages.profile.location-map')
                                         </div>
                                         <div class="col-md-3">
                                             <div class="mb-3">
@@ -231,12 +234,57 @@
                                                     <option value="">Select Country</option>
                                                     @foreach ($countries ?? [] as $country)
                                                     <option value="{{ $country->id }}"
-                                                        data-phonecode="{{ $country->phonecode }}"
+                                                        data-phonecode="{{ $country->phonecode }}" data-iso2="{{ $country->iso2 }}"
                                                         {{ old('country_id', $shop->shop_country) == $country->id ? 'selected' : '' }}>
                                                         {{ $country->name }}
                                                     </option>
                                                     @endforeach
                                                 </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label class="form-label">State <span
+                                                        class="text-danger">*</span></label>
+                                                <select name="state_id" id="state_id"
+                                                    class="form-select" data-required="true">
+                                                    <option value="">Select State</option>
+                                                    @foreach ($states ?? [] as $state)
+                                                    <option value="{{ $state->id }}"
+                                                        {{ old('state_id', $shop->shop_state) == $state->id ? 'selected' : '' }}>
+                                                        {{ $state->name }}
+                                                    </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label class="form-label">City <span
+                                                        class="text-danger">*</span></label>
+                                                <input type="text" name="shop_city" class="form-control"
+                                                    value="{{ old('shop_city', $shop->shop_city) }}"
+                                                    data-required="true">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label for="shop_postal_code" class="form-label">Postal Code <span
+                                                        class="text-danger">*</span></label>
+                                                <input type="text" id="shop_postal_code" name="shop_postal_code" class="form-control" autocomplete="postal-code" aria-describedby="postal-check-status" maxlength="20" data-lookup-url="{{ route('vendor.location.postal-code', ['pin' => '123456']) }}"
+                                                    value="{{ old('shop_postal_code', $shop->shop_postal_code) }}"
+                                                    data-required="true">
+                                                <div id="postal-check-status" class="panel-postal-status" role="status" aria-live="polite"></div>
+                                                <button type="button" id="postal-check-retry" class="btn btn-sm btn-outline-secondary mt-2" hidden>Check again</button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Shop Email <span
+                                                        class="text-danger">*</span></label>
+                                                <input type="email" name="shop_email" class="form-control"
+                                                    value="{{ old('shop_email', $shop->shop_email) }}"
+                                                    data-required="true">
                                             </div>
                                         </div>
                                         <div class="col-md-3">
@@ -249,15 +297,30 @@
                                                     readonly data-required="true">
                                             </div>
                                         </div>
-                                        <div class="col-md-6">
+                                        <div class="col-md-3">
                                             <div class="mb-3">
                                                 <label class="form-label">Shop Phone <span
                                                         class="text-danger">*</span></label>
-                                                <input type="text" name="shop_phone" class="form-control"
+                                                <input type="text" name="shop_phone" id="vendor-otp-phone" class="form-control"
                                                     value="{{ old('shop_phone', $shop->shop_phone) }}"
                                                     data-required="true">
                                             </div>
                                         </div>
+                                        @if(config('vendor_phone.enabled'))
+                                        <div class="col-12 mb-3" id="vendor-phone-verification"
+                                            data-send="{{ route('vendor.phone.send') }}" data-confirm="{{ route('vendor.phone.confirm') }}"
+                                            data-api-key="{{ config('vendor_phone.api_key') }}" data-auth-domain="{{ config('vendor_phone.auth_domain') }}"
+                                            data-project-id="{{ config('vendor_phone.project_id') }}" data-app-id="{{ config('vendor_phone.app_id') }}"
+                                            data-csrf="{{ csrf_token() }}" data-verified="{{ \App\Services\VendorPhoneVerification::verified((int)$shop->id, \App\Services\VendorPhoneVerification::number(old('shop_phone_code',$shop->shop_phone_code),old('shop_phone',$shop->shop_phone))) ? '1' : '0' }}">
+                                            <div class="d-flex gap-2 flex-wrap align-items-center">
+                                                <button type="button" class="btn btn-outline-primary" data-otp-send>Send verification code</button>
+                                                <input class="form-control vendor-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="SMS verification code" placeholder="6-digit code" data-otp-code hidden>
+                                                <button type="button" class="btn btn-primary" data-otp-confirm hidden>Verify mobile</button>
+                                            </div>
+                                            <div id="vendor-phone-captcha"></div>
+                                            <small data-otp-status role="status" aria-live="polite"></small>
+                                        </div>
+                                        @endif
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">Shop WhatsApp</label>
@@ -289,49 +352,7 @@
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">State <span
-                                                        class="text-danger">*</span></label>
-                                                <select name="state_id" id="state_id"
-                                                    class="form-select" data-required="true">
-                                                    <option value="">Select State</option>
-                                                    @foreach ($states ?? [] as $state)
-                                                    <option value="{{ $state->id }}"
-                                                        {{ old('state_id', $shop->shop_state) == $state->id ? 'selected' : '' }}>
-                                                        {{ $state->name }}
-                                                    </option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">City <span
-                                                        class="text-danger">*</span></label>
-                                                <input type="text" name="shop_city" class="form-control"
-                                                    value="{{ old('shop_city', $shop->shop_city) }}"
-                                                    data-required="true">
-                                            </div>
-                                        </div>
-                                        <div class="col-md-12">
-                                            <div class="mb-3">
-                                                <label class="form-label">Shop Address <span
-                                                        class="text-danger">*</span></label>
-                                                <input type="text" name="shop_address" class="form-control"
-                                                    value="{{ old('shop_address', $shop->shop_address) }}"
-                                                    data-required="true">
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <div class="mb-3">
-                                                <label class="form-label">Postal Code <span
-                                                        class="text-danger">*</span></label>
-                                                <input type="text" name="shop_postal_code" class="form-control"
-                                                    value="{{ old('shop_postal_code', $shop->shop_postal_code) }}"
-                                                    data-required="true">
-                                            </div>
-                                        </div>
+
 
                                         {{-- Categories Multi-Select --}}
                                         <div class="col-md-12">
@@ -387,7 +408,7 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">GST Number</label>
-                                                <input type="text" name="gst_number" class="form-control"
+                                                <input type="text" name="gst_number" class="form-control" maxlength="15" autocomplete="off" spellcheck="false"
                                                     value="{{ old('gst_number', $shop->taxInfo->gst_number ?? '') }}">
                                             </div>
                                         </div>
@@ -426,7 +447,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">PAN Number <span
                                                         class="text-danger">*</span></label>
-                                                <input type="text" name="pan_number" class="form-control"
+                                                <input type="text" name="pan_number" class="form-control" maxlength="10" autocomplete="off" spellcheck="false"
                                                     value="{{ old('pan_number', $shop->taxInfo->pan_number ?? '') }}"
                                                     data-required="true">
                                             </div>
@@ -441,6 +462,12 @@
                                             </div>
                                         </div>
 
+                                        <div class="col-12 mb-3" id="vendor-tax-check" data-url="{{ route('vendor.tax.check') }}">
+                                            <div class="small" data-tax-status role="status" aria-live="polite">Enter PAN to check its format and duplicate registration.</div>
+                                            <div class="small text-muted mt-1">Government identity verification requires manual review. Format checks do not establish ownership.</div>
+                                            <a href="https://eportal.incometax.gov.in/iec/foservices/#/pre-login/verifyYourPAN/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary mt-2">Verify on Income Tax Portal</a>
+                                            <a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary mt-2">Verify GSTIN on GST Portal</a>
+                                        </div>
                                         <h6 class="border-bottom pb-2 mb-3 mt-3">International Tax</h6>
                                         <div class="col-md-4">
                                             <div class="mb-3">
@@ -521,6 +548,9 @@
                                             </div>
                                         </div>
                                         <h6 class="border-bottom pb-2 mb-3">Bank Account Details</h6>
+                                        <div class="col-12 mb-3" id="vendor-bank-check" data-url="{{ route('vendor.bank.ifsc-check') }}">
+                                            <div class="small text-muted" role="status" aria-live="polite" data-bank-status>Enter IFSC to look up the bank branch. Account ownership requires manual review.</div>
+                                        </div>
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label class="form-label">Account Holder Name <span
@@ -534,7 +564,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Account Number <span
                                                         class="text-danger">*</span></label>
-                                                <input type="text" name="account_number" class="form-control"
+                                                <input type="text" name="account_number" class="form-control" inputmode="numeric" autocomplete="off"
                                                     value="{{ old('account_number', $shop->bankInfo->account_number ?? '') }}"
                                                     data-required="true">
                                             </div>
@@ -561,7 +591,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">IFSC Code <span
                                                         class="text-danger">*</span></label>
-                                                <input type="text" name="ifsc_code" class="form-control"
+                                                <input type="text" name="ifsc_code" class="form-control" maxlength="11" autocomplete="off"
                                                     value="{{ old('ifsc_code', $shop->bankInfo->ifsc_code ?? '') }}"
                                                     data-required="true">
                                             </div>
@@ -864,420 +894,36 @@
 @endsection
 
 @push('scripts')
+@if(config('vendor_phone.enabled'))
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+<script src="{{ asset('adminpanel/assets/js/pages/vendor-phone-otp.js') }}?v=1" defer></script>
+@endif
+<script src="{{ asset('adminpanel/assets/js/pages/vendor-tax-check.js') }}?v=2" defer></script>
+<script src="{{ asset('adminpanel/assets/js/pages/vendor-bank-check.js') }}?v=1" defer></script>
+@if(in_array(\App\Models\WebsiteSetting::current()?->map_provider,['ola','google'],true))
+
+<script src="{{ asset('adminpanel/assets/js/pages/vendor-dual-map.js') }}?v=4-coordinate-fill" defer></script>
+@endif
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
-<script>
-    const countrySelect = document.getElementById('country_id');
-    if (countrySelect && typeof Choices !== 'undefined') {
-        const countryChoices = new Choices(countrySelect, {searchEnabled: true, shouldSort: true, allowHTML: false, itemSelectText: ''});
-        countrySelect.closest('.choices')?.classList.add('country-choices');
-    }
-    // Initialize Choices.js for categories multi-select
-    const categoriesSelect = document.getElementById('categories_select');
-    if (categoriesSelect) {
-        new Choices(categoriesSelect, {
-            removeItemButton: true,
-            placeholder: 'Select categories...',
-            placeholderValue: 'Select categories...',
-            searchEnabled: true,
-            searchChoices: true,
-            searchResultLimit: 10,
-            shouldSort: false,
-            itemSelectText: '',
-        });
-    }
-
-    function previewImage(input, previewId) {
-        if (input.files && input.files[0]) {
-            var reader = new FileReader();
-            reader.onload = function(e) {
-                $('#' + previewId).html('<img src="' + e.target.result + '" width="80" class="rounded border">');
-            };
-            reader.readAsDataURL(input.files[0]);
-        }
-    }
-
-    function previewDocument(input, previewId) {
-        if (input.files && input.files[0]) {
-            var file = input.files[0];
-            var fileType = file.type;
-            var fileName = file.name;
-
-            if (fileType === 'application/pdf') {
-                $('#' + previewId).html('<a href="' + URL.createObjectURL(file) +
-                    '" target="_blank" class="btn btn-sm btn-outline-danger"><i class="ti ti-file-type-pdf"></i> View PDF: ' +
-                    '</a>');
-                $('#' + previewId + ' a').append(document.createTextNode(fileName));
-            } else if (fileType.startsWith('image/')) {
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    $('#' + previewId).html('<img src="' + e.target.result +
-                        '" width="80" class="rounded border">');
-                };
-                reader.readAsDataURL(file);
-            }
-            $(input).data('has-new-file', true);
-        }
-    }
-
-    // Auto-generate slug from shop name
-    $('#shop_name').on('keyup', function() {
-        if (@json($verifiedProfile)) return;
-        let slug = $(this).val().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        $('#shop_slug').val(slug);
-    });
-
-    // Country change - update phone code and load states
-    $('#country_id').on('change', function() {
-        const countryId = this.value;
-
-        // Phone code from native <option>
-        const selectedOption = this.querySelector(`option[value="${countryId}"]`);
-        if (selectedOption?.dataset.phonecode) {
-            $('#shop_phone_code').val(selectedOption.dataset.phonecode);
-        }
-
-        const state = $('#state_id');
-        state.empty().append(new Option('Select State', '')).prop('disabled', true);
-        if (!countryId) {
-            $('#shop_phone_code').val('');
-            return;
-        }
-        $.get('{{ route("get.states") }}', {
-                country_id: countryId
-            })
-            .done(function(response) {
-                if ($('#country_id').val() !== countryId) return;
-                response.forEach(item => state.append(new Option(item.name, item.id)));
-                state.prop('disabled', false);
-            });
-    });
-
-    // Trigger on page load to set initial phone code
-    if ($('#country_id').val()) {
-        let initialPhonecode = $('#country_id').find(':selected').data('phonecode');
-        if (initialPhonecode) {
-            $('#shop_phone_code').val(initialPhonecode);
-        }
-    }
-
-    $(document).ready(function() {
-        let formSubmitting = false;
-        let tabs = ['personal', 'shop', 'tax', 'bank', 'documents'];
-
-        function updateButtonText() {
-            if (@json($verifiedProfile)) {
-                $('#submitBtn').html(['tax','bank'].includes($('#currentTab').val()) ? '<i class="ti ti-device-floppy"></i> Submit Changes for Review' : '<i class="ti ti-device-floppy"></i> Save Changes');
-                return;
-            }
-            $('#submitBtn').html($('#currentTab').val() === 'documents' ?
-                '<i class="ti ti-check"></i> Save & Submit for Approval' :
-                '<i class="ti ti-device-floppy"></i> Save & Continue');
-        }
-        updateButtonText();
-        $('#profileTabs button').on('shown.bs.tab', function() {
-            $('#currentTab').val(this.id.replace('-tab', ''));
-            $('#prevBtn').toggle(getCurrentTabIndex() > 0);
-            updateButtonText();
-        });
-        if (@json($verifiedProfile)) {
-            const requestedTab = new URLSearchParams(window.location.search).get('tab');
-            if (tabs.includes(requestedTab)) showTabByIndex(tabs.indexOf(requestedTab));
-        }
-        $('.step-item').on('click', function() {
-            showTabByIndex(tabs.indexOf($(this).data('tab')));
-        });
-
-        function getCurrentTabIndex() {
-            return tabs.indexOf($('#currentTab').val());
-        }
-
-        function showTabByIndex(index) {
-            if (index >= 0 && index < tabs.length) {
-                bootstrap.Tab.getOrCreateInstance(document.getElementById(tabs[index] + '-tab')).show();
-            }
-        }
-
-        $('#prevBtn').on('click', function() {
-            let currentIndex = getCurrentTabIndex();
-            if (currentIndex > 0) {
-                showTabByIndex(currentIndex - 1);
-            }
-        });
-
-        $('.document-input').each(function() {
-            let hasExisting = $(this).siblings('.mt-2').find('.badge.bg-success').length > 0;
-            if (hasExisting) {
-                $(this).data('has-existing', true);
-            }
-        });
-
-        $('#profileForm').on('submit', function(e) {
-            e.preventDefault();
-            if (formSubmitting) return false;
-
-            let currentTabValue = $('#currentTab').val();
-            let isValid = true;
-            let firstInvalid = null;
-
-            $('#' + currentTabValue + ' [data-required="true"]:enabled').each(function() {
-                let $field = $(this);
-                let fieldType = $field.attr('type');
-                let fieldValue = $field.val();
-                let tagName = $field.prop('tagName');
-
-                $field.removeClass('is-invalid');
-                $field.next('.invalid-feedback').remove();
-
-                if (fieldType === 'file') {
-                    let hasExisting = $field.data('has-existing') === true || $field.data(
-                        'has-existing') === 'true';
-                    let hasNewFile = $field[0].files.length > 0;
-
-                    // Check if there's an existing file or a new file uploaded
-                    if (!hasExisting && !hasNewFile && (!fieldValue || fieldValue === '')) {
-                        $field.addClass('is-invalid');
-                        $field.after(
-                            '<div class="invalid-feedback d-block">This field is required</div>'
-                        );
-                        isValid = false;
-                        if (!firstInvalid) firstInvalid = $field;
-                    }
-                } else if (tagName === 'SELECT' && $field.prop('multiple')) {
-                    if (!fieldValue || fieldValue.length === 0) {
-                        $field.addClass('is-invalid');
-                        $field.after(
-                            '<div class="invalid-feedback d-block">Please select at least one category</div>'
-                        );
-                        isValid = false;
-                        if (!firstInvalid) firstInvalid = $field;
-                    }
-                } else {
-                    if (!fieldValue || fieldValue.toString().trim() === '') {
-                        $field.addClass('is-invalid');
-                        $field.after(
-                            '<div class="invalid-feedback d-block">This field is required</div>'
-                        );
-                        isValid = false;
-                        if (!firstInvalid) firstInvalid = $field;
-                    }
-                }
-            });
-
-            if (!isValid) {
-                if (firstInvalid) {
-                    $('html, body').animate({
-                        scrollTop: firstInvalid.offset().top - 150
-                    }, 500);
-                    firstInvalid.focus();
-                }
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Validation Error',
-                    text: 'Please fill all required fields',
-                    confirmButtonColor: '#d33'
-                });
-                return false;
-            }
-
-            formSubmitting = true;
-            let formData = new FormData();
-            formData.append('_token', $(this).find('[name="_token"]').val());
-            $('#' + currentTabValue).find('input, select, textarea').each(function() {
-                if (!this.name || this.disabled) return;
-                if (this.type === 'file') Array.from(this.files).forEach(file => formData.append(this.name, file));
-                else if (this.type === 'checkbox' || this.type === 'radio') {
-                    if (this.checked) formData.append(this.name, this.value);
-                } else if (this.multiple) Array.from(this.selectedOptions).forEach(option => formData.append(this.name, option.value));
-                else formData.append(this.name, this.value);
-            });
-            let btn = $('#submitBtn');
-            let originalText = btn.html();
-            btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
-            btn.prop('disabled', true);
-            formData.set('tab', $('#currentTab').val());
-
-            $.ajax({
-                url: $(this).attr('action'),
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                success: function(response) {
-                    if (response.success) {
-                        $('#progressBar').css('width', response.completion_percentage +
-                            '%');
-                        $('#completionPercentage').text(response.completion_percentage);
-
-                        // Update button text based on new percentage
-                        updateButtonText(response.completion_percentage);
-
-                        $('#' + currentTabValue + ' input[type="file"]').each(function() {
-                            if (this.files.length) {
-                                $(this).data('has-existing', true).val('');
-                            }
-                        });
-
-                        Swal.fire({
-                                icon: 'success',
-                                title: 'Success!',
-                                text: response.message,
-                                timer: 1500,
-                                showConfirmButton: false
-                            })
-                            .then(() => {
-                                if (response.reload) {
-                                    const url = new URL(window.location.href);
-                                    url.searchParams.set('tab', currentTabValue);
-                                    window.location.href = url.toString();
-                                } else if (response.is_complete && response.redirect_url) {
-                                    window.location.href = response.redirect_url;
-                                } else if (response.next_tab) {
-                                    let nextTabIndex = tabs.indexOf(response.next_tab);
-                                    if (nextTabIndex !== -1) showTabByIndex(
-                                        nextTabIndex);
-                                }
-                            });
-                    }
-                    formSubmitting = false;
-                    updateButtonText();
-                    btn.prop('disabled', false);
-                },
-                error: function(xhr) {
-                    formSubmitting = false;
-                    updateButtonText();
-                    btn.prop('disabled', false);
-                    if (xhr.status === 422) {
-                        let errors = xhr.responseJSON.errors;
-                        $.each(errors, function(field, messages) {
-                            let name = field.startsWith('categories.') || field === 'categories' ? 'categories[]' : field.replace(/^documents\.(.+)$/, 'documents[$1]');
-                            let input = $('#' + currentTabValue).find('[name]').filter(function() {
-                                return this.name === name;
-                            });
-                            input.addClass('is-invalid');
-                            if (!input.next('.invalid-feedback').length) {
-                                $('<div>', {
-                                    class: 'invalid-feedback d-block',
-                                    text: messages[0]
-                                }).insertAfter(input.closest('.choices').length ? input.closest('.choices') : input);
-                            }
-                        });
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Validation Error',
-                            text: Object.values(errors || {}).flat().join(' ') || 'Please check the form for errors',
-                            confirmButtonColor: '#d33'
-                        });
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error!',
-                            text: xhr.responseJSON?.message ||
-                                'Something went wrong.',
-                            confirmButtonColor: '#d33'
-                        });
-                    }
-                }
-            });
-        });
-
-        $('input, select, textarea').on('input change', function() {
-            $(this).removeClass('is-invalid');
-            $(this).next('.invalid-feedback').remove();
-        });
-    });
-</script>
+<script src="{{ asset('adminpanel/assets/js/pages/update4-marketplace-pages-profile-complete-4.js') }}?v=ed1f03200b"
+        data-u4-0="{{ json_encode(($verifiedProfile), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode((route("get.states")), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode(($verifiedProfile), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode(($verifiedProfile), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
+<script src="{{ asset('adminpanel/assets/js/pages/vendor-postal-check.js') }}?v=2-fallback" defer></script>
 @endpush
 
 @push('styles')
-<style>
-    .nav-tabs .nav-link {
-        color: #6c757d;
-        border: none;
-        padding: 10px 20px;
-    }
+@if(config('vendor_phone.enabled'))
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/vendor-phone-otp.css') }}?v=1">
+@endif
+@if(in_array(\App\Models\WebsiteSetting::current()?->map_provider,['ola','google'],true))
 
-    .nav-tabs .nav-link.active {
-        color: #0d6efd;
-        border-bottom: 2px solid #0d6efd;
-        background: transparent;
-    }
-
-    .progress {
-        border-radius: 10px;
-    }
-
-    .progress-bar {
-        transition: width 0.3s ease;
-    }
-
-    .step-indicators {
-        margin-bottom: 30px;
-    }
-
-    .step-item {
-        cursor: pointer;
-        position: relative;
-    }
-
-    .step-circle {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #e9ecef;
-        border: 2px solid #dee2e6;
-        color: #6c757d;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 8px;
-        font-weight: bold;
-        transition: all 0.3s;
-    }
-
-    .step-circle.completed {
-        background: #198754;
-        border-color: #198754;
-        color: white;
-    }
-
-    .step-label {
-        font-size: 12px;
-        color: #6c757d;
-    }
-
-    .step-line {
-        height: 2px;
-        background: #dee2e6;
-        margin: 0 -10px;
-        margin-top: 20px;
-    }
-
-    .country-choices .choices__list--dropdown, .country-choices .choices__list[aria-expanded] { width: max(100%, 300px); max-width: min(420px, 85vw); }
-    .country-choices .choices__list--dropdown .choices__item, .country-choices .choices__list[aria-expanded] .choices__item { padding: 10px 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .country-choices .choices__list--single .choices__item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .choices {
-        margin-bottom: 0;
-    }
-
-    .choices__inner {
-        background-color: #fff;
-        border-radius: 0.375rem;
-        min-height: 38px;
-    }
-
-    .choices__input {
-        background-color: #fff;
-    }
-
-    .form-control.is-invalid,
-    .choices.is-invalid .choices__inner {
-        border-color: #dc3545;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/vendor-dual-map.css') }}?v=2-address-first">
+@endif
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/vendor-postal-check.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/marketplace-pages-profile-complete-235206670f.css') }}?v=235206670f">
 @endpush

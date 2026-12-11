@@ -1,0 +1,11 @@
+.btn-group-sm .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .empty-state {
+        padding: 40px 20px;
+        text-align: center;
+    }

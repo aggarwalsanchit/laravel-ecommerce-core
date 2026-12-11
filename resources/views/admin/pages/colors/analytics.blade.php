@@ -34,7 +34,7 @@
                                     <h6 class="mb-0">Total Colors</h6>
                                     <h2 class="mb-0">{{ $totalColors ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-palette" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-palette panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -47,7 +47,7 @@
                                     <h6 class="mb-0">Active Colors</h6>
                                     <h2 class="mb-0">{{ $activeColors ?? 0 }}</h2>
                                 </div>
-                                <i class="ti ti-circle-check" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-circle-check panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -60,7 +60,7 @@
                                     <h6 class="mb-0">Total Views</h6>
                                     <h2 class="mb-0">{{ number_format($totalViews ?? 0) }}</h2>
                                 </div>
-                                <i class="ti ti-eye" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-eye panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -73,7 +73,7 @@
                                     <h6 class="mb-0">Total Revenue</h6>
                                     <h2 class="mb-0">${{ number_format($totalRevenue ?? 0, 2) }}</h2>
                                 </div>
-                                <i class="ti ti-chart-line" style="font-size: 40px; opacity: 0.5;"></i>
+                                <i class="ti ti-chart-line panel-u4-icon-40"></i>
                             </div>
                         </div>
                     </div>
@@ -153,7 +153,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-chart-bar" style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-chart-bar panel-u4-icon-48"></i>
                                                     <p class="mt-2">No view data available</p>
                                                 </td>
                                             </tr>
@@ -203,7 +203,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-chart-line" style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-chart-line panel-u4-icon-48"></i>
                                                     <p class="mt-2">No revenue data available</p>
                                                 </td>
                                             </tr>
@@ -255,8 +255,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-package-off"
-                                                        style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-package-off panel-u4-icon-48"></i>
                                                     <p class="mt-2">No usage data available</p>
                                                 </td>
                                             </tr>
@@ -323,8 +322,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="5" class="text-center py-4 table-empty">
-                                                    <i class="ti ti-circle-check"
-                                                        style="font-size: 48px; opacity: 0.5;"></i>
+                                                    <i class="ti ti-circle-check panel-u4-icon-48"></i>
                                                     <p class="mt-2">No pending colors</p>
                                                 </td>
                                             </tr>
@@ -404,191 +402,16 @@
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        function approveColor(colorId) {
-            Swal.fire({
-                title: 'Approve Color?',
-                text: 'Are you sure you want to approve this color?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/colors') }}/' + colorId + '/approve',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}'
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Approved!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to approve color.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        function showRejectModal(colorId, colorName) {
-            Swal.fire({
-                title: 'Reject Color',
-                html: `
-                    <p>Are you sure you want to reject <strong>"${colorName}"</strong>?</p>
-                    <textarea id="rejectionReason" class="swal2-textarea" placeholder="Please provide a rejection reason..." rows="3"></textarea>
-                `,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, reject it!',
-                preConfirm: () => {
-                    const reason = document.getElementById('rejectionReason').value;
-                    if (!reason) {
-                        Swal.showValidationMessage('Please provide a rejection reason');
-                        return false;
-                    }
-                    return {
-                        reason: reason
-                    };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('admin/colors') }}/' + colorId + '/reject',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            rejection_reason: result.value.reason
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Rejected!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to reject color.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        function approveAllPending() {
-            let pendingIds = @json($pendingColors->pluck('id')->toArray() ?? []);
-
-            if (pendingIds.length === 0) {
-                Swal.fire({
-                    icon: 'info',
-                    title: 'No Pending Colors',
-                    text: 'There are no pending colors to approve.',
-                    confirmButtonColor: '#6c757d'
-                });
-                return;
-            }
-
-            Swal.fire({
-                title: 'Approve All Pending?',
-                text: `Are you sure you want to approve ${pendingIds.length} pending color(s)?`,
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#28a745',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, approve all!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ route('admin.colors.bulk-action') }}',
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            action: 'approve',
-                            color_ids: JSON.stringify(pendingIds)
-                        },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Success!',
-                                    text: response.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-                        error: function(xhr) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error!',
-                                text: xhr.responseJSON?.message || 'Failed to approve colors.',
-                                confirmButtonColor: '#d33'
-                            });
-                        }
-                    });
-                }
-            });
-        }
-    </script>
+    <script src="{{ asset('adminpanel/assets/js/pages/update4-admin-pages-colors-analytics-2.js') }}?v=258d7331da"
+        data-u4-0="{{ json_encode((url('admin/colors')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-1="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-2="{{ json_encode((url('admin/colors')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-3="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-4="{{ json_encode(($pendingColors->pluck('id')->toArray() ?? []), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-5="{{ json_encode((route('admin.colors.bulk-action')), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"
+        data-u4-6="{{ json_encode((csrf_token()), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) }}"></script>
 @endpush
 
 @push('styles')
-    <style>
-        .bg-primary-subtle {
-            background-color: rgba(13, 110, 253, 0.1);
-        }
-
-        .bg-success-subtle {
-            background-color: rgba(25, 135, 84, 0.1);
-        }
-
-        .bg-warning-subtle {
-            background-color: rgba(255, 193, 7, 0.1);
-        }
-
-        .bg-danger-subtle {
-            background-color: rgba(220, 53, 69, 0.1);
-        }
-
-        .bg-info-subtle {
-            background-color: rgba(13, 202, 240, 0.1);
-        }
-
-        .btn-group-sm .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('adminpanel/assets/css/pages/admin-pages-colors-analytics-dde6d21631.css') }}?v=dde6d21631">
 @endpush
